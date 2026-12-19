@@ -3,6 +3,7 @@ import { HAKKA_DIALECTS } from './hakka.js';
 import { NAN_RAW, HAK_RAW, CMN_RAW, OVERLAY_META } from '../data/dict.js';
 import { INDIGENOUS_LANGUAGES } from '../data/indigenous.js';
 import { moeDataPath, moeDictionary } from './moe-data.js';
+import { isTap } from './gesture.js';
 
 // MOE datasets are lazy-loaded per language (Mandarin per Zhuyin shard,
 // Hakka per dialect) so first paint and offline install stay small; the
@@ -80,7 +81,26 @@ function render() {
     }
     if (c.src) li.title = c.status && c.status !== 'reviewed' ? `${c.src}（未校對）` : c.src;
     if (i === state.sel) li.className = 'sel';
-    li.addEventListener('pointerdown', (e) => { e.preventDefault(); commit(i); });
+    // Tap to commit, swipe to scroll: only commit on pointerup if the
+    // finger stayed within the tap threshold. Committing on pointerdown
+    // made the strip unscrollable on phones (first touch chose the word).
+    // preventDefault on pointerdown keeps focus/caret in the textarea;
+    // touch-action: pan-x (style.css) still lets the browser take over
+    // horizontal scrolling, which fires pointercancel and clears `start`.
+    let start = null;
+    li.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    li.addEventListener('pointerup', (e) => {
+      const s = start;
+      start = null;
+      if (s && e.pointerId === s.id && isTap(s, { x: e.clientX, y: e.clientY })) {
+        e.preventDefault();
+        commit(i);
+      }
+    });
+    li.addEventListener('pointercancel', () => { start = null; });
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
