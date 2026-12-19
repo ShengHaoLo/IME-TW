@@ -11,6 +11,10 @@ const loading = new Set(LANGS);
 
 const $ = (id) => document.getElementById(id);
 const pad = $('pad');
+// Android IME shell injects window.AndroidIME (commit/deleteBefore/moveCaret).
+// When present this page is the system keyboard: no pad, text goes to the host app.
+const IME = typeof window !== 'undefined' ? window.AndroidIME : null;
+if (IME) document.body.classList.add('ime-mode');
 const popup = $('popup');
 const LONG_PRESS_MS = 380;
 
@@ -77,11 +81,13 @@ const graphemes = (s) => (typeof Intl.Segmenter === 'function'
 // ---- Text output ----
 
 function insert(text) {
+  if (IME) { IME.commit(text); return; }
   pad.setRangeText(text, pad.selectionStart, pad.selectionEnd, 'end');
   pad.dispatchEvent(new Event('input'));
 }
 
 function deleteBeforeCaret() {
+  if (IME) { IME.deleteBefore(); return; }
   const s = pad.selectionStart;
   if (s !== pad.selectionEnd) pad.setRangeText('', s, pad.selectionEnd, 'end');
   else if (s > 0) {
@@ -104,14 +110,16 @@ function emit(text) {
 }
 
 function retract(len, direct) {
-  if (!direct) { state.buffer = state.buffer.slice(0, -len); refresh(); } else {
+  if (!direct) { state.buffer = state.buffer.slice(0, -len); refresh(); } else if (IME) {
+    for (let i = 0; i < len; i++) IME.deleteBefore();
+  } else {
     const s = pad.selectionStart;
     pad.setRangeText('', s - len, s, 'end');
     pad.dispatchEvent(new Event('input'));
   }
 }
 
-const prevChar = () => pad.value[pad.selectionStart - 1] ?? '';
+const prevChar = () => (IME ? '' : pad.value[pad.selectionStart - 1] ?? '');
 
 // Typed punctuation: full-width in Chinese mode, but "3.14" and "10:30" keep their half-width marks.
 function punctText(ch) {
@@ -130,6 +138,7 @@ function typePunct(ch) {
 function moveCaret(d) {
   state.cycle = null;
   if (state.buffer) commit();
+  if (IME) { IME.moveCaret(d); return; }
   const p = Math.max(0, Math.min(pad.value.length, pad.selectionStart + d));
   pad.setSelectionRange(p, p);
 }
@@ -158,7 +167,7 @@ function refresh() {
 
 // Next-word suggestions: words that followed the last one before, then compounds starting with the text so far.
 function suggest() {
-  const before = pad.value.slice(0, pad.selectionStart);
+  const before = IME ? lastWord : pad.value.slice(0, pad.selectionStart);
   const out = [];
   const seen = new Set();
   const add = (c) => { if (!seen.has(c.text)) { seen.add(c.text); out.push(c); } };
@@ -1074,7 +1083,7 @@ for (const lang of LANGS.filter((l) => l !== 'ind')) {
 }
 setInd(state.ind);
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if (!IME && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   // A page left open across a deploy keeps running the old code; when a
   // new service worker takes over, offer a one-tap reload instead of
   // silently staying stale. The footer version shows which build runs.

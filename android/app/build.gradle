@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'org.shenghaolo.imetw'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'org.shenghaolo.imetw'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+    sourceSets { main { assets.srcDirs = ['src/main/assets', "$buildDir/generated/imeAssets"] } }
+}
+// Bundle the PWA keyboard (single source of truth at repo root) into the APK.
+tasks.register('copyImeAssets', Copy) {
+    from(rootDir.parentFile) {
+        include 'index.html', 'style.css', 'manifest.webmanifest'
+        include 'src/**', 'data/**', 'icons/**'
+    }
+    into "$buildDir/generated/imeAssets/ime"
+}
+preBuild.dependsOn copyImeAssets
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
