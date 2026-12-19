@@ -81,7 +81,8 @@ function outText(c) {
 }
 
 // What the user taught the keyboard: candidates they reordered, words they picked, which word followed which.
-const learn = { pref: store.get('pref') || {}, uni: store.get('uni') || {}, bi: store.get('bi') || {} };
+const learn = { pref: store.get('pref') || {}, uni: store.get('uni') || {}, bi: store.get('bi') || {}, tri: store.get('tri') || {} };
+let prevWord2 = ''; // word before lastWord, for trigram learning
 let lastWord = ''; // last word committed from the candidate bar, for learning word pairs
 
 function bump(map, key, by = 1) {
@@ -90,7 +91,7 @@ function bump(map, key, by = 1) {
   if (keys.length > 4000) for (const k of keys) { map[k] = Math.floor(map[k] / 2); if (!map[k]) delete map[k]; }
 }
 
-const saveLearn = () => { store.set('pref', learn.pref); store.set('uni', learn.uni); store.set('bi', learn.bi); };
+const saveLearn = () => { store.set('pref', learn.pref); store.set('uni', learn.uni); store.set('bi', learn.bi); store.set('tri', learn.tri); };
 const prefer = (text) => Math.min(6, Math.log(1 + (learn.uni[text] || 0)) * 2);
 
 const graphemes = (s) => (typeof Intl.Segmenter === 'function'
@@ -185,7 +186,7 @@ function personalise(list) {
 }
 
 function refresh() {
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, { typo: store.get('typo') !== false }));
+  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, { typo: store.get('typo') !== false, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
   state.sel = 0;
   render();
 }
@@ -332,7 +333,13 @@ function learnWord(text) {
     learn.bi[lastWord] = learn.bi[lastWord] || {};
     bump(learn.bi[lastWord], text);
   }
+  if (prevWord2 && lastWord) {
+    const key = `${prevWord2} ${lastWord}`;
+    learn.tri[key] = learn.tri[key] || {};
+    bump(learn.tri[key], text);
+  }
   bump(learn.uni, text);
+  prevWord2 = lastWord;
   lastWord = text;
   saveLearn();
 }
@@ -1173,7 +1180,7 @@ function renderDict() {
   }) : [Object.assign(document.createElement('span'), { textContent: '（尚無學習資料）' })]));
 }
 $('dict-clear').addEventListener('click', () => {
-  learn.pref = {}; learn.uni = {}; learn.bi = {}; saveLearn(); renderDict();
+  learn.pref = {}; learn.uni = {}; learn.bi = {}; learn.tri = {}; saveLearn(); renderDict();
 });
 const heightInput = $('kbd-height');
 heightInput.value = store.get('keyH') || 46;

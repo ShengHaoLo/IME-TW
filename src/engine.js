@@ -122,6 +122,7 @@ export class Dictionary {
     this.index = new Map();
     this.entries = entries;
     this.textList = null;
+    this.textSet = null;
     entries.forEach((e, i) => { e.o = i; });
     for (const e of entries) {
       for (const k of e.keys) {
@@ -366,6 +367,34 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
     : [...sentences, ...first, ...near, ...rest];
   for (const [e, lang] of ordered) add(e.text, e.reading, lang, e.src, e.latin ?? latinOf(e, lang));
   const dictList = [...merged.values()];
+  // Context LM re-ranking (local, lightweight): personal bigram/trigram
+  // counts + dictionary compound continuation (e.g. 台 + 灣 = 臺灣 in the
+  // dictionary). Weights: trigram 3, bigram 2, compound 4 (log-count
+  // scaled); language priority and original rank break ties, and typo
+  // corrections stay after normal candidates.
+  if (opts.context || opts.bigram || opts.trigram) {
+    const bi = (opts.bigram && opts.context) ? (opts.bigram[opts.context] || {}) : {};
+    const tri = (opts.trigram && opts.prev2) ? (opts.trigram[opts.prev2] || {}) : {};
+    const bonus = (c) => {
+      let b = 0;
+      if (bi[c.text]) b += 2 * Math.log1p(bi[c.text]);
+      if (tri[c.text]) b += 3 * Math.log1p(tri[c.text]);
+      if (opts.context) {
+        for (const lang of order) {
+          const d = dicts[lang];
+          if (!d || lang === 'eng' || lang === 'ind') continue;
+          if (!d.textSet) d.textSet = new Set(d.entries.map((e) => e.text));
+          if (d.textSet.has(opts.context + c.text) || d.textSet.has(opts.context.replaceAll('台', '臺') + c.text)) { b += 4; break; }
+        }
+      }
+      return b;
+    };
+    const scored = dictList.map((c, i) => [c, i, bonus(c)]);
+    if (scored.some(([, , b]) => b > 0)) {
+      scored.sort((a, b) => b[2] - a[2] || a[1] - b[1]);
+      dictList.splice(0, dictList.length, ...scored.map(([c]) => c));
+    }
+  }
   const extras = [];
   if (/^[A-Za-z0-9'-]+$/.test(buffer)) {
     const tps = tlToTps(buffer);
