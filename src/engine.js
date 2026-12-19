@@ -1,13 +1,20 @@
 // Input engine: script conversion + dictionary lookup. No DOM access, so it is testable in Node.
+// Language-specific logic lives in hakka.js / indigenous.js; data in data/.
+
+import { hakMarked, hakkaDialect } from './hakka.js';
+import { normalizeIndigenous } from './indigenous.js';
 
 // ---- Taiwanese Hokkien: Tâi-lô (TL) -> Taiwan Phonetic Symbols (extended Bopomofo) ----
 
 const INITIALS = [
   ['tsh', 'ㄘ'], ['chh', 'ㄘ'], ['ts', 'ㄗ'], ['ch', 'ㄗ'], ['ph', 'ㄆ'], ['th', 'ㄊ'], ['kh', 'ㄎ'], ['ng', 'ㄫ'],
   ['p', 'ㄅ'], ['b', 'ㆠ'], ['m', 'ㄇ'], ['t', 'ㄉ'], ['n', 'ㄋ'], ['l', 'ㄌ'],
-  ['k', 'ㄍ'], ['g', 'ㆣ'], ['h', 'ㄏ'], ['s', 'ㄙ'], ['j', 'ㆡ'], ['ji', 'ㆢ'], ['tshi', 'ㄑ'], ['chhi', 'ㄑ'], ['tsi', 'ㄐ'], ['chi', 'ㄐ'], ['si', 'ㄒ'], ['z', 'ㆡ'], ['zi', 'ㆢ'];
+  ['k', 'ㄍ'], ['g', 'ㆣ'], ['h', 'ㄏ'], ['s', 'ㄙ'], ['j', 'ㆡ']];
+  // MOE TL has 18 initials (ts=ㄗ, tsh=ㄘ, s=ㄙ, j=ㆡ); there are no separate
+  // palatal initials ㄐ/ㄑ/ㄒ/ㆢ in the scheme, so tsi -> ㄗㄧ, not ㄐㄧ.
 
-// Longest match first.
+// Longest match first (see FINALS.sort below, so e.g. 'ok'/'kh' win over
+// their single-letter pieces).
 const FINALS = [
   ['ainn', 'ㆮ'], ['aunn', 'ㆯ'], ['ann', 'ㆩ'], ['enn', 'ㆥ'], ['onn', 'ㆧ'],
   ['inn', 'ㆪ'], ['unn', 'ㆫ'], ['ang', 'ㄤ'], ['ong', 'ㆲ'], ['ing', 'ㄧㄥ'],
@@ -17,6 +24,8 @@ const FINALS = [
   ['a', 'ㄚ'], ['i', 'ㄧ'], ['u', 'ㄨ'], ['e', 'ㆤ'], ['o', 'ㄜ'], ['m', 'ㆬ'],
   ['p', 'ㆴ'], ['t', 'ㆵ'], ['k', 'ㆻ'], ['kh', 'ㆶ'], ['h', 'ㆷ'],
 ];
+
+FINALS.sort((a, b) => b[0].length - a[0].length);
 
 const TPS_TONES = { 1: '', 2: 'ˋ', 3: '˪', 4: '', 5: 'ˊ', 7: '˫', 8: '˙' };
 const TL_MARKS = { 2: '\u0301', 3: '\u0300', 5: '\u0302', 7: '\u0304', 8: '\u030D' };
@@ -55,7 +64,7 @@ export function tlToTps(text) {
   const out = [];
   for (const s of syls) {
     const p = parseSyllable(s);
-    if (!p) return null;
+    if (!p || !(p.tone in TPS_TONES)) return null; // TL tones: 1-5, 7, 8 only
     out.push(p.initial + p.final + TPS_TONES[p.tone]);
   }
   return out.join(' ');
@@ -114,12 +123,21 @@ export class Dictionary {
   }
 
   // Exact matches first, then entries whose key starts with the buffer.
+  // Keys are sorted, so the prefix range is found by binary search — this
+  // stays fast if a full MOE dataset (tens of thousands of entries) is imported.
   lookup(key, limit = 30) {
     if (!key) return [];
     const out = [...(this.index.get(key) || [])];
-    for (const k of this.keys) {
-      if (out.length >= limit) break;
-      if (k !== key && k.startsWith(key)) out.push(...this.index.get(k));
+    let lo = 0;
+    let hi = this.keys.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (this.keys[mid] < key) lo = mid + 1; else hi = mid;
+    }
+    for (let i = lo; i < this.keys.length && out.length < limit; i += 1) {
+      const k = this.keys[i];
+      if (!k.startsWith(key)) break;
+      if (k !== key) out.push(...this.index.get(k));
     }
     return out.slice(0, limit);
   }
@@ -129,41 +147,76 @@ export class Dictionary {
 
 const letters = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 
-// Raw rows: [text, reading, source]. `key` is the toneless lookup key.
-export function buildEntries(raw, mode) {
-  return raw.map(([text, reading, src]) => ({
-    text,
-    reading,
-    src,
-    key: mode === 'cmn' ? stripBpmfTone(reading) : letters(reading),
-  }));
+// Raw rows: [text, reading, source, meta?]. `key` is the toneless lookup key.
+// meta carries review status / dialect (see dict-validate.js); defaultMeta
+// applies to rows without their own meta.
+export function buildEntries(raw, mode, defaultMeta = {}) {
+  return raw.map(([text, reading, src, rowMeta]) => {
+    const meta = { ...defaultMeta, ...(rowMeta || {}) };
+    return {
+      text,
+      reading,
+      src,
+      meta,
+      status: meta.status,
+      dialect: meta.dialect,
+      key: mode === 'cmn' ? stripBpmfTone(reading) : letters(reading),
+    };
+  });
 }
 
-export function candidates(mode, buffer, dicts) {
+const entryCandidate = (e) => ({
+  text: e.text,
+  label: e.dialect ? `${e.reading}・${hakkaDialect(e.dialect)?.name || e.dialect}` : e.reading,
+  src: e.src,
+  status: e.status,
+});
+
+// options: { hakDialect } for Hakka tone marks / dialect ranking.
+export function candidates(mode, buffer, dicts, options = {}) {
   if (!buffer) return [];
   const out = [];
   const seen = new Set();
   const push = (c) => {
-    if (seen.has(c.text)) return;
+    if (!c.text || seen.has(c.text)) return;
     seen.add(c.text);
     out.push(c);
   };
 
   if (mode === 'cmn') {
-    for (const e of dicts.cmn.lookup(stripBpmfTone(buffer))) push({ text: e.text, label: e.reading, src: e.src });
+    for (const e of dicts.cmn.lookup(stripBpmfTone(buffer))) push(entryCandidate(e));
     push({ text: buffer, label: '注音' });
     return out;
   }
 
-  const dict = mode === 'nan' ? dicts.nan : dicts.hak;
-  for (const e of dict.lookup(letters(buffer))) push({ text: e.text, label: e.reading, src: e.src });
-  if (mode === 'nan') {
-    const tps = tlToTps(buffer);
-    const marked = tlMarked(buffer);
-    if (tps) push({ text: tps, label: '方音符號' });
-    if (marked) push({ text: marked, label: 'Tâi-lô' });
-  } else {
-    push({ text: buffer.replace(/[0-9]/g, ''), label: 'Pinyin' });
+  if (mode === 'ind') {
+    // No lexicon yet (see data/indigenous.js): offer a future dictionary if
+    // one is provided, otherwise only the normalised typed text.
+    if (dicts.ind) for (const e of dicts.ind.lookup(letters(buffer))) push(entryCandidate(e));
+    push({ text: normalizeIndigenous(buffer), label: '族語拼音（尚無詞庫）' });
+    return out;
   }
+
+  if (mode === 'hak') {
+    const dialectId = options.hakDialect || 'sixian';
+    const found = dicts.hak.lookup(letters(buffer));
+    // Entries tagged with the selected dialect rank first; untagged seed
+    // entries (dialect unspecified) stay visible after them.
+    const ranked = [...found].sort((a, b) =>
+      (b.dialect === dialectId) - (a.dialect === dialectId));
+    for (const e of ranked) push(entryCandidate(e));
+    const marked = hakMarked(buffer, dialectId);
+    const name = hakkaDialect(dialectId)?.name || '客語';
+    if (marked) push({ text: marked, label: `客語拼音・${name}` });
+    else push({ text: buffer.replace(/[0-9]/g, ''), label: 'Pinyin' });
+    return out;
+  }
+
+  // nan
+  for (const e of dicts.nan.lookup(letters(buffer))) push(entryCandidate(e));
+  const tps = tlToTps(buffer);
+  const marked = tlMarked(buffer);
+  if (tps) push({ text: tps, label: '方音符號' });
+  if (marked) push({ text: marked, label: 'Tâi-lô' });
   return out;
 }

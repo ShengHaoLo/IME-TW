@@ -12,11 +12,12 @@
 <body>
   <header>
     <h1>臺灣語言輸入法 <small>IME-TW</small></h1>
-    <nav id="modes" role="tablist" aria-label="輸入語言">
-      <button role="tab" data-mode="nan" aria-selected="true">臺語 TL</button>
-      <button role="tab" data-mode="hak" aria-selected="false">客語 Pinyin</button>
-      <button role="tab" data-mode="cmn" aria-selected="false">華語 ㄅㄆㄇ</button>
-      <button role="tab" data-mode="raw" aria-selected="false">直接輸入</button>
+    <nav id="modes" aria-label="輸入語言">
+      <button data-mode="nan" aria-pressed="true">臺語 TL</button>
+      <button data-mode="hak" aria-pressed="false">客語 Pinyin</button>
+      <button data-mode="cmn" aria-pressed="false">華語 ㄅㄆㄇ</button>
+      <button data-mode="ind" aria-pressed="false">原住民族語</button>
+      <button data-mode="raw" aria-pressed="false">直接輸入</button>
     </nav>
   </header>
 
@@ -30,6 +31,15 @@
 
     <div id="hint"></div>
 
+    <div id="subbar" hidden>
+      <label id="hak-dialect-wrap" hidden>腔調
+        <select id="hak-dialect" aria-label="客語腔調"></select>
+      </label>
+      <label id="ind-lang-wrap" hidden>族語
+        <select id="ind-lang" aria-label="原住民族語語言"></select>
+      </label>
+    </div>
+
     <section id="kbd" aria-label="螢幕鍵盤"></section>
 
     <div class="tools">
@@ -42,7 +52,7 @@
   </main>
 
   <footer>
-    字典來源：教育部臺灣閩南語常用詞辭典、臺灣客家語常用詞辭典、重編國語辭典修訂本（目前為種子資料，詳見 README）。
+    字典來源：教育部臺灣閩南語常用詞辭典、臺灣客家語常用詞辭典、重編國語辭典修訂本（目前為未校對的種子資料；原住民族語尚無詞庫，詳見 README）。
   </footer>
 
   <script type="module" src="src/app.js"></script>

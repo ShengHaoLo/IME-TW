@@ -1,10 +1,15 @@
-// Seed dictionary. Rows: [text, reading, source].
+// Seed dictionary. Rows: [text, reading, source, meta?].
+// Every seed entry is seed-unreviewed (see SEED_META): readings have NOT been
+// checked entry-by-entry against the MOE dictionaries yet (issue #2).
+// Run `npm run validate` for the structural/provenance report.
 // Hokkien readings are Tâi-lô with tone digits, following the Ministry of Education (MOE)
 // 臺灣閩南語常用詞辭典 (https://sutian.moe.edu.tw/). Hakka readings follow the MOE
 // 臺灣客家語常用詞辭典 (https://hakka.dict.moe.edu.tw/) romanization; Mandarin follows the
 // 重編國語辭典修訂本 (https://dict.revised.moe.edu.tw/).
 // This is a small hand-entered seed set: verify and extend it from the MOE data releases
 // (mind each dataset's licence) before treating it as authoritative.
+
+export const SEED_META = { status: 'seed-unreviewed' };
 
 const NAN = 'MOE 臺灣閩南語常用詞辭典';
 const HAK = 'MOE 臺灣客家語常用詞辭典';

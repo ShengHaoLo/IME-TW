@@ -1,0 +1,128 @@
+// MOE dataset import pipeline (pure logic; CLI wrapper in tools/import-moe.mjs).
+//
+// Importing is gated on provenance: the caller must state the source and its
+// licence. This module never fetches anything and never marks data reviewed;
+// imported rows are stamped imported-unreviewed until a human reviews them
+// (see docs/DATA.md). Malformed rows are rejected with reasons, not dropped
+// silently and not guessed at.
+
+import { validateRawEntries } from './dict-validate.js';
+
+const TEXT_HEADERS = ['text', '詞目', '字詞', '漢字', '詞', 'word'];
+const READING_HEADERS = ['reading', '讀音', '音讀', '拼音', '注音', '音標', '羅馬字'];
+
+// Minimal RFC-4180-style delimited parser: quoted fields, "" escapes, CRLF, BOM.
+export function parseDelimited(text, delimiter) {
+  const src = String(text).replace(/^\uFEFF/, '');
+  const delim = delimiter || detectDelimiter(src);
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { field += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delim) { row.push(field); field = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && src[i + 1] === '\n') i += 1;
+      row.push(field); field = '';
+      rows.push(row); row = [];
+    } else field += ch;
+  }
+  if (quoted) throw new Error('CSV 引號未閉合');
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+
+function detectDelimiter(src) {
+  const firstLine = src.split(/\r?\n/, 1)[0] || '';
+  const counts = ['\t', ',', ';'].map((d) => [d, firstLine.split(d).length - 1]);
+  counts.sort((a, b) => b[1] - a[1]);
+  return counts[0][1] > 0 ? counts[0][0] : ',';
+}
+
+const TL_TONE_MARKS = { '\u0301': '2', '\u0300': '3', '\u0302': '5', '\u0304': '7', '\u030D': '8' };
+
+// MOE sources write readings with tone marks (tsia̍h, tâi-uân), while the
+// engine's canonical form is tone digits (tsiah8, tai5-uan5). Convert here so
+// real MOE exports import cleanly. Also maps POJ-style o͘ -> oo and ⁿ -> nn.
+// Unknown diacritics are left in place so validation rejects the row loudly.
+export function normalizeNanReading(reading) {
+  return reading.split(/[\s-]+/).filter(Boolean).map((syl) => {
+    let tone = '';
+    let body = '';
+    for (const ch of syl.normalize('NFD')) {
+      if (TL_TONE_MARKS[ch]) tone = TL_TONE_MARKS[ch];
+      else if (ch === '\u0358') body += 'o'; // o͘ -> oo
+      else if (ch === '\u207F') body += 'nn'; // ⁿ nasalisation
+      else body += ch;
+    }
+    return body + tone;
+  }).join('-');
+}
+
+// Convert parsed rows (first row = header) into dictionary raw rows.
+// Returns { entries, rejected: [{ line, reason }] }.
+export function rowsToEntries(rows, options) {
+  const { mode, source, licence, sourceUrl, dialect, textCol, readingCol } = options;
+  if (!source || !licence) throw new Error('匯入必須標示來源 (source) 與授權 (licence)');
+  if (!rows.length) throw new Error('輸入沒有任何資料列');
+  const header = rows[0].map((h) => h.trim());
+  const find = (name, aliases) => (name ? header.indexOf(name) : header.findIndex((h) => aliases.includes(h)));
+  const ti = find(textCol, TEXT_HEADERS);
+  const ri = find(readingCol, READING_HEADERS);
+  if (ti < 0 || ri < 0) {
+    throw new Error(`找不到詞/讀音欄位，表頭為 [${header.join(', ')}]；可用 --text-col / --reading-col 指定`);
+  }
+
+  const meta = {
+    status: 'imported-unreviewed', source, licence,
+    ...(sourceUrl ? { sourceUrl } : {}), ...(dialect ? { dialect } : {}),
+  };
+  const entries = [];
+  const rejected = [];
+  const seen = new Set();
+  rows.slice(1).forEach((row, i) => {
+    const line = i + 2; // 1-based, after header
+    const text = (row[ti] || '').trim();
+    let reading = (row[ri] || '').trim().toLowerCase();
+    if (mode === 'nan') reading = normalizeNanReading(reading);
+    if (!text || !reading) { rejected.push({ line, reason: '詞或讀音為空' }); return; }
+    const pair = `${text}\u0000${reading}`;
+    if (seen.has(pair)) { rejected.push({ line, reason: `重複條目：${text} / ${reading}` }); return; }
+    seen.add(pair);
+    entries.push([text, reading, source, meta]);
+  });
+
+  // Structural validation per mode; invalid rows are rejected, not imported.
+  const { errors } = validateRawEntries(entries, mode);
+  if (errors.length) {
+    const bad = new Map(errors.map((e) => [e.index, e.message]));
+    const kept = [];
+    entries.forEach((entry, i) => {
+      if (bad.has(i)) rejected.push({ line: null, reason: `${entry[0]} / ${entry[1]}：${bad.get(i)}` });
+      else kept.push(entry);
+    });
+    return { entries: kept, rejected };
+  }
+  return { entries, rejected };
+}
+
+// Render entries as an ES module in the data/dict.js row format.
+export function toDictModule(entries, { mode, source, licence, sourceUrl } = {}) {
+  const head = [
+    '// Generated by tools/import-moe.mjs — do not hand-edit; re-run the import instead.',
+    `// Mode: ${mode}  Source: ${source}  Licence: ${licence}`,
+    ...(sourceUrl ? [`// Source URL: ${sourceUrl}`] : []),
+    '// Status: imported-unreviewed. A human must review these entries against',
+    '// the source and update meta.status before they are treated as authoritative.',
+    '',
+    'export const IMPORTED_RAW = [',
+  ];
+  const body = entries.map((row) => `  ${JSON.stringify(row)},`);
+  return [...head, ...body, '];', ''].join('\n');
+}
