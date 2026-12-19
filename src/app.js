@@ -1,14 +1,39 @@
-import { Dictionary, buildEntries, candidates, ZHUYIN_LAYOUT } from './engine.js';
+import { buildEntries, candidates, ZHUYIN_LAYOUT } from './engine.js';
 import { HAKKA_DIALECTS } from './hakka.js';
-import { NAN_RAW, HAK_RAW, CMN_RAW, SEED_META } from '../data/dict.js';
+import { NAN_RAW, HAK_RAW, CMN_RAW, OVERLAY_META } from '../data/dict.js';
 import { INDIGENOUS_LANGUAGES } from '../data/indigenous.js';
+import { moeDataPath, moeDictionary } from './moe-data.js';
 
-const dicts = {
-  nan: new Dictionary(buildEntries(NAN_RAW, 'nan', SEED_META)),
-  hak: new Dictionary(buildEntries(HAK_RAW, 'hak', SEED_META)),
-  cmn: new Dictionary(buildEntries(CMN_RAW, 'cmn', SEED_META)),
-  // ind: no lexicon yet; candidates() falls back to normalised typed text.
+// MOE datasets are lazy-loaded per language (Mandarin per Zhuyin shard,
+// Hakka per dialect) so first paint and offline install stay small; the
+// service worker caches a data file only after it has been used.
+// Overlay entries (our own corrections) rank before imported ones.
+const OVERLAY = {
+  nan: buildEntries(NAN_RAW, 'nan', OVERLAY_META),
+  hak: buildEntries(HAK_RAW, 'hak', OVERLAY_META),
+  cmn: buildEntries(CMN_RAW, 'cmn', OVERLAY_META),
 };
+const dictCache = new Map(); // data path -> Promise<Dictionary>
+const dicts = {}; // mode -> Dictionary currently in use
+const dictPath = {}; // mode -> data path dicts[mode] was built from
+
+function loadDict(mode) {
+  const path = moeDataPath(mode, { hakDialect: state.hakDialect, buffer: state.buffer });
+  if (!path || dictPath[mode] === path) return;
+  dictPath[mode] = path;
+  delete dicts[mode]; // don't show the previous dialect/shard while loading
+  if (!dictCache.has(path)) {
+    dictCache.set(path, import(path)
+      .then((mod) => moeDictionary(mod, OVERLAY[mode]))
+      .catch(() => null));
+  }
+  dictCache.get(path).then((dict) => {
+    if (!dict) { delete dictPath[mode]; return; } // allow retry on next use
+    if (dictPath[mode] !== path) return; // a newer shard/dialect won
+    dicts[mode] = dict;
+    if (state.mode === mode) refresh();
+  });
+}
 
 const $ = (id) => document.getElementById(id);
 const pad = $('pad');
@@ -34,13 +59,16 @@ function insert(text) {
 }
 
 function refresh() {
+  loadDict(state.mode); // no-op unless mode/dialect/shard changed
   state.cands = candidates(state.mode, state.buffer, dicts, { hakDialect: state.hakDialect });
   state.sel = 0;
   render();
 }
 
 function render() {
-  $('buffer').textContent = state.buffer;
+  const wantPath = moeDataPath(state.mode, { hakDialect: state.hakDialect, buffer: state.buffer });
+  const loading = wantPath && dictPath[state.mode] === wantPath && !dicts[state.mode];
+  $('buffer').textContent = state.buffer + (loading ? '（詞庫載入中…）' : '');
   const list = $('cands');
   list.replaceChildren(...state.cands.map((c, i) => {
     const li = document.createElement('li');

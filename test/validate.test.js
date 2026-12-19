@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateRawEntries, validateAll } from '../src/dict-validate.js';
-import { NAN_RAW, HAK_RAW, CMN_RAW, SEED_META } from '../data/dict.js';
+import { NAN_RAW, HAK_RAW, CMN_RAW, OVERLAY_META } from '../data/dict.js';
 
-test('seed dictionary is structurally valid but honestly unreviewed', () => {
+test('overlay dictionary is structurally valid but honestly unreviewed', () => {
   const { errorCount, results } = validateAll([
-    { mode: 'nan', raw: NAN_RAW, meta: SEED_META },
-    { mode: 'hak', raw: HAK_RAW, meta: SEED_META },
-    { mode: 'cmn', raw: CMN_RAW, meta: SEED_META },
+    { mode: 'nan', raw: NAN_RAW, meta: OVERLAY_META },
+    { mode: 'hak', raw: HAK_RAW, meta: OVERLAY_META },
+    { mode: 'cmn', raw: CMN_RAW, meta: OVERLAY_META },
   ]);
   assert.equal(errorCount, 0);
   for (const r of results) {
@@ -15,6 +15,7 @@ test('seed dictionary is structurally valid but honestly unreviewed', () => {
     assert.equal(r.stats.unreviewed, r.stats.total);
   }
   assert.equal(results[1].stats.noDialect, HAK_RAW.length);
+  assert.ok(NAN_RAW.length > 0); // overlay supplies MOE-missing common words
 });
 
 test('missing review status is an error, not a silent pass', () => {
