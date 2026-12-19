@@ -7,6 +7,8 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.Toast
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -25,7 +27,7 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
         }
         layout.addView(TextView(this).apply {
-            text = "IME-TW 臺灣語言輸入法\n\n1. 點「開啟輸入法設定」，啟用 IME-TW（系統會跳警告，這是所有第三方輸入法都有的）。\n2. 點「切換輸入法」，選 IME-TW。\n\n完全離線：本 App 沒有網路權限，學習資料只存在手機裡。"
+            text = "IME-TW 臺灣語言輸入法\n\n1. 點「開啟輸入法設定」，啟用 IME-TW（系統會跳警告，這是所有第三方輸入法都有的）。\n2. 點「切換輸入法」，選 IME-TW。\n\n鍵盤完全離線：打字與學習資料只存在手機裡，永遠不上傳。只有下方的更新檢查會連 github.com 查版本與下載新版 APK，可以關閉。"
             textSize = 16f
         })
         layout.addView(Button(this).apply {
@@ -56,7 +58,74 @@ class MainActivity : Activity() {
         layout.addView(orderList)
         renderOrder()
 
+        // --- Update check section ---
+        layout.addView(TextView(this).apply {
+            text = "\n更新"
+            textSize = 18f
+        })
+        val versionText = TextView(this).apply {
+            text = "目前版本：${UpdateChecker.currentVersionName(this@MainActivity)}"
+            textSize = 14f
+        }
+        layout.addView(versionText)
+        val statusText = TextView(this).apply { textSize = 14f }
+        layout.addView(Button(this).apply {
+            text = "檢查更新"
+            setOnClickListener {
+                statusText.text = "檢查中…"
+                Thread {
+                    val latest = UpdateChecker.fetchLatest()
+                    runOnUiThread {
+                        when {
+                            latest == null ->
+                                statusText.text = "檢查失敗（網路或版本檔尚未發布），稍後再試。"
+                            latest.versionCode > UpdateChecker.currentVersionCode(this@MainActivity) -> {
+                                statusText.text = "有新版 ${latest.versionName}，下載中…"
+                                downloadAndInstall(statusText)
+                            }
+                            else -> statusText.text = "已是最新版。"
+                        }
+                    }
+                }.start()
+            }
+        })
+        layout.addView(statusText)
+        layout.addView(CheckBox(this).apply {
+            text = "自動檢查更新（每日一次，有新版通知我）"
+            isChecked = UpdateChecker.autoCheckEnabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                UpdateChecker.setAutoCheck(this@MainActivity, checked)
+                if (checked && android.os.Build.VERSION.SDK_INT >= 33) {
+                    requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+                }
+            }
+        })
+        layout.addView(TextView(this).apply {
+            text = "更新檢查只會連 github.com 讀取版本檔與下載 APK，不傳送任何打字或使用資料。"
+            textSize = 12f
+        })
+        UpdateChecker.schedule(this)
+        if (intent?.getBooleanExtra("download_update", false) == true) {
+            statusText.text = "下載新版中…"
+            downloadAndInstall(statusText)
+        }
+
         setContentView(ScrollView(this).apply { addView(layout) })
+    }
+
+    private fun downloadAndInstall(status: TextView) {
+        Thread {
+            val apk = UpdateChecker.downloadApk(this)
+            runOnUiThread {
+                if (apk == null) {
+                    status.text = "下載失敗，稍後再試。"
+                    Toast.makeText(this, "下載失敗", Toast.LENGTH_SHORT).show()
+                } else {
+                    status.text = "下載完成，請確認安裝。"
+                    startActivity(UpdateChecker.installIntent(this, apk))
+                }
+            }
+        }.start()
     }
 
     override fun onResume() {
