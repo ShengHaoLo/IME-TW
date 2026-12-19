@@ -21,11 +21,12 @@ adb wait-for-device || fail "wait-for-device"
 echo "== install $APK =="; ls -l "$APK" || fail "apk missing"
 adb install -r "$APK" || fail "adb install"
 echo "== ime list before =="; adb shell ime list -s || true
-echo "::notice title=ime-list-a::$(adb shell ime list -a | grep -A2 -i imetw | tr '\n' ' ')"
+echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '\n' ' ')"
+echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
 REAL_ID=$(adb shell ime list -a | sed -n 's/.*mId=\([^ ]*imetw[^ ]*\).*/\1/p' | head -1 | tr -d '\r')
 echo "real ime id: $REAL_ID"
 [ -n "$REAL_ID" ] && IME="$REAL_ID"
-adb shell ime enable "$IME" || fail "ime enable $IME"
+adb shell ime enable "$IME" 2>&1 | tee /tmp/ime-enable.out; grep -qi "enabled\|already" /tmp/ime-enable.out || fail "ime enable $IME: $(cat /tmp/ime-enable.out)"
 adb shell ime set "$IME" || fail "ime set $IME"
 adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
 
