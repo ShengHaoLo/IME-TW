@@ -113,11 +113,21 @@ export const DACHEN_MAP = Object.fromEntries(
 export const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）【】《》', '“”‘’()[]{}', '@#$%&*+=/'];
 
-// Double-tap conversion in 大千 mode: voiceless -> voiced (方音符號
-// ㆠ b / ㆣ g / ㆡ j) and vowel -> nasalized vowel. Long-press variants
-// remain available for everything else.
+// Double-tap conversion in 大千 mode.
+// Voiced: ㄅ->ㆠ, ㄍ->ㆣ, ㄗ->ㆡ, ㄐ->ㆢ. ㄓ is NOT voiced:
+// double-tap gives the empty rhyme ㄭ. A third tap on ㄓ/ㄗ within
+// the window restores two plain symbols (ㄓㄓ / ㄗㄗ).
+// Vowel -> nasalized vowel: ㄚ->ㆩ etc.
+// After a vowel, ㄇ/ㄋ/ㄦ double-tap become nasal codas:
+//   ㄇ: ㄚ->ㆰ, ㆦ->ㆱ, other vowels +ㆬ (labial nasal coda -m)
+//   ㄋ: ㄚ->ㄢ, ㄛ->ㆲ (back-vowel nasal rhyme ong), other vowels +ㄣ
+//   ㄦ: ㄚ->ㄤ, ㆦ->ㆲ, other vowels +ㆭ (velar nasal coda -ng)
+// After a vowel, ㄅ/ㄉ/ㄍ/ㄏ double-tap become checked-tone codas
+// (入聲韻尾): ㄅ->ㆴ (-p), ㄉ->ㆵ (-t), ㄍ->ㆶ (-k), ㄏ->ㆷ (-h).
+// Without a preceding vowel ㄇ/ㄋ/ㄦ/ㄅ/ㄉ/ㄍ/ㄏ keep their plain
+// initial meaning (ㄅ/ㄍ double-tap still gives voiced ㆠ/ㆣ there).
 export const DOUBLE_TAP = {
-  'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆡ',
+  'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆢ', 'ㄓ': 'ㄭ',
   'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
   // Tone double-tap: 陰平/陽平 are separate Dachen positions, so no
   // yin/yang toggle there. The 陽平 key (ˊ) double-taps to 超升調 ˥
@@ -126,23 +136,49 @@ export const DOUBLE_TAP = {
   // 陰上ˇ <-> 陽上ˋ, 陰去˪ <-> 陽去˫, 陽入˙ -> 陰去˪.
   'ˊ': '˥', '˥': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
 };
-export const doubleTapTarget = (key) => DOUBLE_TAP[key] || null;
+export const VOWELS = 'ㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㆦㆤㆨㆩㆧㆥㆪㆫㆮㆯ';
+const CODA = {
+  'ㄇ': { 'ㄚ': 'ㆰ', 'ㆦ': 'ㆱ', suffix: 'ㆬ' },
+  'ㄋ': { 'ㄚ': 'ㄢ', 'ㄛ': 'ㆲ', suffix: 'ㄣ' },
+  'ㄦ': { 'ㄚ': 'ㄤ', 'ㆦ': 'ㆲ', suffix: 'ㆭ' },
+  'ㄅ': { suffix: 'ㆴ' }, 'ㄉ': { suffix: 'ㆵ' },
+  'ㄍ': { suffix: 'ㆶ' }, 'ㄏ': { suffix: 'ㆷ' },
+};
+// Plan for a double-tap of `key` after `prev` (the symbol before it):
+// { from, to, preview } — conversion replaces buffer suffix `from`
+// with `to`; `preview` is what the key face shows after the first tap.
+export function doubleTapPlan(key, prev = '') {
+  const coda = CODA[key];
+  if (coda) {
+    if (!prev || !VOWELS.includes(prev)) return null;
+    const fused = coda[prev];
+    return fused
+      ? { from: prev + key, to: fused, preview: fused }
+      : { from: prev + key, to: prev + coda.suffix, preview: coda.suffix };
+  }
+  const target = DOUBLE_TAP[key];
+  return target ? { from: key, to: target, preview: target } : null;
+}
+export const doubleTapTarget = (key, prev = '') => doubleTapPlan(key, prev)?.preview || null;
 
 // State machine: first tap emits the plain symbol and arms conversion
 // (UI previews the target on the key); a second tap of the same key
 // within the window converts; timeout or another key keeps the plain.
+// ㄓ/ㄗ arm a third tap after converting: ㄭ->ㄓㄓ, ㆡ->ㄗㄗ.
 export function createDoubleTap(windowMs = 600) {
-  let pending = null; // { key, target, at }
+  let pending = null; // { key, plan, at }
   return {
-    press(key, now) {
+    press(key, now, prev = '') {
       if (pending && pending.key === key && now - pending.at <= windowMs) {
-        const { target } = pending;
-        pending = null;
-        return { action: 'convert', key, target };
+        const { plan } = pending;
+        const third = (key === 'ㄓ' || key === 'ㄗ') && plan.to !== key + key
+          ? { from: plan.to, to: key + key, preview: key + key } : null;
+        pending = third ? { key, plan: third, at: now } : null;
+        return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: third?.preview || null };
       }
-      const target = doubleTapTarget(key);
-      pending = target ? { key, target, at: now } : null;
-      return { action: 'plain', key, target };
+      const plan = doubleTapPlan(key, prev);
+      pending = plan ? { key, plan, at: now } : null;
+      return { action: 'plain', key, target: plan?.preview || null };
     },
     expire(now) {
       if (pending && now - pending.at > windowMs) pending = null;

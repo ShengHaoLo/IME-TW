@@ -507,30 +507,37 @@ function clearPreview() {
     if (lbl && b.dataset.key) lbl.textContent = b.dataset.key;
   });
 }
+const showDoubleTapPreview = (c, label) => {
+  clearPreview();
+  const btn = [...document.querySelectorAll('.key')].find((b) => b.dataset.key === c);
+  if (btn) {
+    btn.classList.add('preview');
+    btn.querySelector('.lbl').textContent = label;
+  }
+  previewTimer = setTimeout(() => { doubleTap.expire(Date.now()); clearPreview(); }, 650);
+};
 const tapSymbol = (c) => {
   state.cycle = null;
   if (state.kbd !== 'dachen') { emit(c); return; }
-  const r = doubleTap.press(c, Date.now());
+  const prev = [...state.buffer].at(-1) || '';
+  const r = doubleTap.press(c, Date.now(), prev);
   if (r.action === 'convert') {
-    // Replace the plain symbol just emitted with the voiced/nasalized one.
-    if (state.buffer.endsWith(r.key)) {
-      state.buffer = state.buffer.slice(0, -r.key.length) + r.target;
+    // Replace the emitted suffix (plain symbol, or vowel+ㄇ/ㄋ/ㄦ for
+    // nasal codas) with the converted form.
+    const from = r.from || r.key;
+    if (state.buffer.endsWith(from)) {
+      state.buffer = state.buffer.slice(0, -from.length) + r.target;
       refresh();
     }
     clearPreview();
+    // ㄓ/ㄗ: a third tap restores ㄓㄓ/ㄗㄗ; preview that on the key.
+    if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
     return;
   }
   emit(c);
   clearPreview();
-  if (r.target) {
-    // Preview: the key face shows what a second tap will turn it into.
-    const btn = [...document.querySelectorAll('.key')].find((b) => b.dataset.key === c);
-    if (btn) {
-      btn.classList.add('preview');
-      btn.querySelector('.lbl').textContent = r.target;
-    }
-    previewTimer = setTimeout(() => { doubleTap.expire(Date.now()); clearPreview(); }, 650);
-  }
+  // Preview: the key face shows what a second tap will turn it into.
+  if (r.target) showDoubleTapPreview(c, r.target);
 };
 
 function pickVariant(text) {
