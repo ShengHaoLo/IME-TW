@@ -36,12 +36,13 @@ test('timeout or another key keeps plain symbol', () => {
 });
 
 test('tone yin/yang toggle at same key', () => {
-  assert.equal(doubleTapTarget('ˊ'), 'ˉ'); // 陽平 -> 陰平
-  assert.equal(doubleTapTarget('ˉ'), 'ˊ');
+  assert.equal(doubleTapTarget('ˊ'), '˥'); // 陽平 -> 超升調 (陰平 is a separate key)
+  assert.equal(doubleTapTarget('˥'), 'ˊ');
+  assert.equal(doubleTapTarget('ˉ'), null); // 陰平 key does not toggle
   assert.equal(doubleTapTarget('ˇ'), 'ˋ'); // 陰上 -> 陽上
   assert.equal(doubleTapTarget('˪'), '˫'); // 陰去 -> 陽去
   assert.equal(doubleTapTarget('˫'), '˪');
   const dt = createDoubleTap(600);
-  assert.equal(dt.press('ˊ', 0).target, 'ˉ'); // preview shows yang/yin counterpart
+  assert.equal(dt.press('ˊ', 0).target, '˥'); // preview shows 超升調
   assert.equal(dt.press('ˊ', 200).action, 'convert');
 });
