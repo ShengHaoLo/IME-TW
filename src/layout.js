@@ -119,6 +119,10 @@ export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）�
 export const DOUBLE_TAP = {
   'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆡ',
   'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
+  // Tone yin/yang toggle at the same key position (方音符號 tone marks):
+  // 陽平ˊ <-> 陰平ˉ, 陰上ˇ <-> 陽上ˋ (客語/華語上聲), 陰去˪ <-> 陽去˫,
+  // 陽入˙ -> 陰去˪ cycle entry for 入聲 languages without a yin-ru mark.
+  'ˊ': 'ˉ', 'ˉ': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
 };
 export const doubleTapTarget = (key) => DOUBLE_TAP[key] || null;
 
