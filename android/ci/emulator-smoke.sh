@@ -26,8 +26,12 @@ echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' 
 REAL_ID=$(adb shell ime list -a | sed -n 's/.*mId=\([^ ]*imetw[^ ]*\).*/\1/p' | head -1 | tr -d '\r')
 echo "real ime id: $REAL_ID"
 [ -n "$REAL_ID" ] && IME="$REAL_ID"
-adb shell ime enable "$IME" 2>&1 | tee /tmp/ime-enable.out; grep -qi "enabled\|already" /tmp/ime-enable.out || fail "ime enable $IME: $(cat /tmp/ime-enable.out)"
-adb shell ime set "$IME" || fail "ime set $IME"
+for i in 1 2 3 4 5; do
+  adb shell ime enable "$IME" || true
+  adb shell ime set "$IME" && break
+  echo "ime set retry $i"; sleep 2
+done
+adb shell settings get secure default_input_method | grep -F "$IME" || fail "ime set $IME"
 adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
 
 adb shell am start -n "$PKG/.MainActivity" || fail "am start"
