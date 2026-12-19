@@ -1,0 +1,60 @@
+name: Deploy live site
+
+# vigilant-adventure is the live-site source branch; gh-pages is what
+# GitHub Pages serves at shenghaolo.github.io/IME-TW/. Every push to
+# vigilant-adventure runs the tests and, only if they pass, publishes
+# the branch contents to gh-pages. A failing test never touches the
+# live site. main has its own CI (ci.yml) and does not deploy.
+on:
+  push:
+    branches: [vigilant-adventure]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    if: github.ref == 'refs/heads/vigilant-adventure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # No dependencies and no lockfile: nothing to install.
+      - name: Test
+        working-directory: src
+        run: npm test
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: pages
+      - name: Publish to gh-pages
+        run: |
+          rsync -a --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude 'README.md' \
+            --exclude 'package.json' \
+            --exclude 'test' \
+            --exclude 'tools' \
+            src/ pages/
+          touch pages/.nojekyll
+          cd pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to publish.'
+            exit 0
+          fi
+          git commit -m "publish ${GITHUB_SHA::7} from vigilant-adventure"
+          git push origin gh-pages
