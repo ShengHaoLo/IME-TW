@@ -4,52 +4,54 @@
 # input field, taps t-a-i-5 on the on-screen keyboard, screenshots,
 # taps space to commit, and asserts the committed text (台) is in
 # the input field via uiautomator dump.
-set -euo pipefail
+set -uxo pipefail
 APK="${1:?usage: emulator-smoke.sh <apk>}"
 PKG=org.shenghaolo.imetw
 IME="$PKG/.ImeService"
+OUT=/tmp
+mkdir -p "$OUT"
+exec > >(tee "$OUT/ime-smoke.log") 2>&1
 
-adb wait-for-device
-adb install -r "$APK"
-adb shell ime enable "$IME"
-adb shell ime set "$IME"
-adb shell ime list -s | grep -F "$IME"
+snap() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
+dump() { adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true; adb pull "/sdcard/$1.xml" "$OUT/$1.xml" || true; }
+fail() { echo "SMOKE FAIL: $1"; snap ime-fail; dump ime-ui-fail; adb shell ime list -a || true; exit 1; }
 
-adb shell am start -n "$PKG/.MainActivity"
+echo "== devices =="; adb devices || fail "adb devices"
+adb wait-for-device || fail "wait-for-device"
+echo "== install $APK =="; ls -l "$APK" || fail "apk missing"
+adb install -r "$APK" || fail "adb install"
+echo "== ime list before =="; adb shell ime list -s || true
+adb shell ime enable "$IME" || fail "ime enable"
+adb shell ime set "$IME" || fail "ime set"
+adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
+
+adb shell am start -n "$PKG/.MainActivity" || fail "am start"
 sleep 3
-# Tap the test EditText (resource-id test_input) via uiautomator dump.
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-adb pull /sdcard/ui.xml /tmp/ime-ui-before.xml && cp /tmp/ime-ui-before.xml /tmp/ui.xml >/dev/null
-python3 - <<'PY'
-import re, subprocess
-xml = open('/tmp/ui.xml').read()
+dump ime-ui-before
+python3 - "$OUT/ime-ui-before.xml" <<'PY' || fail "tap test_input"
+import re, subprocess, sys
+xml = open(sys.argv[1]).read()
 m = re.search(r'resource-id="org\.shenghaolo\.imetw:id/test_input"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
 assert m, 'test_input not found in UI dump'
 x1,y1,x2,y2 = map(int, m.groups())
 subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)], check=True)
 PY
 sleep 8  # keyboard WebView + dict load
-adb exec-out screencap -p > /tmp/ime-keyboard.png
+snap ime-keyboard
+dump ime-ui-keyboard
 
-# Tap keys by relative position in the keyboard area. Coordinates are
-# fractions of screen size; rows/cols follow the PWA QWERTY layout.
-# This is a smoke test: if layout shifts, screenshot artifact shows it.
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
-# 150ms press: space/candidate commit has a 40-50ms duration floor,
-# and a plain `input tap` can be shorter than that.
-tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
-# NOTE: fractions must be calibrated from /tmp/ime-keyboard.png on
-# first run (keyboard occupies bottom ~45% of screen).
+echo "screen ${W}x${H}"
+tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
 tap_frac 0.45 0.68   # t
 tap_frac 0.05 0.76   # a
 tap_frac 0.75 0.68   # i
 tap_frac 0.45 0.60   # 5
 sleep 1
-adb exec-out screencap -p > /tmp/ime-candidates.png
+snap ime-candidates
 tap_frac 0.50 0.92   # space / commit
 sleep 1
-adb exec-out screencap -p > /tmp/ime-committed.png
-adb shell uiautomator dump /sdcard/ui2.xml >/dev/null
-adb pull /sdcard/ui2.xml /tmp/ime-ui-after.xml && cp /tmp/ime-ui-after.xml /tmp/ui2.xml >/dev/null
-grep -q '台' /tmp/ui2.xml && echo 'SMOKE PASS: 台 committed into input field' \
-  || { echo 'SMOKE FAIL: committed text not found'; cat /tmp/ui2.xml; exit 1; }
+snap ime-committed
+dump ime-ui-after
+grep -q '台' "$OUT/ime-ui-after.xml" && echo 'SMOKE PASS: 台 committed into input field' \
+  || fail "committed text not found"
