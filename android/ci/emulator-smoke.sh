@@ -48,13 +48,13 @@ dump ime-ui-keyboard
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
-tap_frac 0.45 0.68   # t
-tap_frac 0.05 0.76   # a
-tap_frac 0.75 0.68   # i
-tap_frac 0.45 0.60   # 5
+tap_frac 0.45 0.802  # t
+tap_frac 0.08 0.857  # a
+tap_frac 0.73 0.802  # i
+tap_frac 0.45 0.747  # 5
 sleep 1
 snap ime-candidates
-tap_frac 0.50 0.92   # space / commit
+tap_frac 0.50 0.966  # space / commit
 sleep 1
 snap ime-committed
 dump ime-ui-after
