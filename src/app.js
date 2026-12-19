@@ -1,7 +1,7 @@
 import { Dictionary, candidates, predictNext } from './engine.js';
 import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
-  DACHEN_ROWS, DACHEN_MAP, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
+  DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
 } from './layout.js';
 import { normalizeOrder, normalizeOff } from './settings.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
@@ -497,7 +497,41 @@ function tapKey(base, tap = typePlain) {
   tap(c);
 }
 
-const tapSymbol = (c) => { state.cycle = null; emit(c); };
+const doubleTap = createDoubleTap(600);
+let previewTimer = null;
+function clearPreview() {
+  clearTimeout(previewTimer);
+  document.querySelectorAll('.key.preview').forEach((b) => {
+    b.classList.remove('preview');
+    const lbl = b.querySelector('.lbl');
+    if (lbl && b.dataset.key) lbl.textContent = b.dataset.key;
+  });
+}
+const tapSymbol = (c) => {
+  state.cycle = null;
+  if (state.kbd !== 'dachen') { emit(c); return; }
+  const r = doubleTap.press(c, Date.now());
+  if (r.action === 'convert') {
+    // Replace the plain symbol just emitted with the voiced/nasalized one.
+    if (state.buffer.endsWith(r.key)) {
+      state.buffer = state.buffer.slice(0, -r.key.length) + r.target;
+      refresh();
+    }
+    clearPreview();
+    return;
+  }
+  emit(c);
+  clearPreview();
+  if (r.target) {
+    // Preview: the key face shows what a second tap will turn it into.
+    const btn = [...document.querySelectorAll('.key')].find((b) => b.dataset.key === c);
+    if (btn) {
+      btn.classList.add('preview');
+      btn.querySelector('.lbl').textContent = r.target;
+    }
+    previewTimer = setTimeout(() => { doubleTap.expire(Date.now()); clearPreview(); }, 650);
+  }
+};
 
 function pickVariant(text) {
   state.cycle = null;
@@ -546,6 +580,7 @@ function characterKey(base, tap = typePlain) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key';
+  b.dataset.key = base;
   const lbl = document.createElement('span');
   lbl.className = 'lbl';
   lbl.textContent = base;
@@ -829,6 +864,8 @@ function setActive(lang, on) {
 // Called by the Android shell every time the keyboard opens, so changes made
 // in the app settings screen apply immediately (and vice versa via store.set).
 window.__imeReloadSettings = () => {
+  const mode = window.AndroidIME?.getKbdMode?.();
+  if (mode && mode !== state.kbd) setKbd(mode);
   const order = normalizeOrder(bridgeGet('order'), LANGS);
   const off = normalizeOff(bridgeGet('off'), LANGS);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;

@@ -108,6 +108,20 @@ const EXT_TO_TL = {
 const STD_BPMF = /[\u3105-\u312F]/;
 const letters = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 
+// Standard Bopomofo -> Latin key fragments (for 大千 mode lookup across
+// languages: ㄊㄞ -> tai, so 臺語/客語/華語 candidates share one engine).
+const BPMF_TO_LATIN = {
+  'ㄅ':'p','ㄆ':'ph','ㄇ':'m','ㄈ':'f','ㄉ':'t','ㄊ':'th','ㄋ':'n','ㄌ':'l',
+  'ㄍ':'k','ㄎ':'kh','ㄏ':'h','ㄐ':'ts','ㄑ':'tsh','ㄒ':'s','ㄓ':'ts','ㄔ':'tsh',
+  'ㄕ':'s','ㄖ':'j','ㄗ':'ts','ㄘ':'tsh','ㄙ':'s','ㄚ':'a','ㄛ':'o','ㄜ':'e',
+  'ㄝ':'e','ㄞ':'ai','ㄟ':'ei','ㄠ':'au','ㄡ':'ou','ㄢ':'an','ㄣ':'in','ㄤ':'ang',
+  'ㄥ':'eng','ㄦ':'er','ㄧ':'i','ㄨ':'u','ㄩ':'u','ㄫ':'ng',
+};
+export function bpmfToLatinKey(buffer) {
+  let s = [...buffer].map((c) => EXT_TO_TL[c] ?? BPMF_TO_LATIN[c] ?? c).join('');
+  return letters(s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+}
+
 // Toneless lowercase Latin lookup key: o͘ -> oo, ⁿ -> nn, tone marks and tone digits dropped.
 export function toLatinKey(buffer) {
   let s = buffer.replace(/o\u0358/gi, 'oo').replace(/ⁿ/g, 'nn').replace(/ʉ/gi, 'u').replace(/ɨ/gi, 'i');
@@ -335,10 +349,15 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
     const dict = dicts[lang];
     let hits = [];
     if (!dict) hits = [];
-    else if (bpmfOnly) hits = lang === 'cmn' ? dict.lookup(stripBpmfTone(buffer)) : [];
+    else if (bpmfOnly) {
+      // 大千 mode: 華語 by Bopomofo key, other languages via Latin conversion.
+      hits = lang === 'cmn'
+        ? dict.lookup(stripBpmfTone(buffer))
+        : dict.lookup(bpmfToLatinKey(buffer));
+    }
     else if (latin) hits = dict.lookup(latin);
     if (lang === 'nan' && /[1-9]/.test(buffer) && /^[A-Za-z0-9'-]+$/.test(buffer)) hits = preferTone(hits, buffer);
-    const key = bpmfOnly ? stripBpmfTone(buffer) : latin;
+    const key = bpmfOnly ? (lang === 'cmn' ? stripBpmfTone(buffer) : bpmfToLatinKey(buffer)) : latin;
     const isExact = (e) => e.keys.includes(key);
     const ex = hits.filter(isExact);
     const others = hits.filter((e) => !isExact(e));
@@ -363,7 +382,11 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   // A whole-key dictionary match beats an inferred sentence; with none, the sentence leads.
   const anyExact = firstEx.length || exact.length;
   const ordered = anyExact
-    ? [...firstEx, ...first, ...exact, ...sentences, ...near, ...rest]
+    ? (bpmfOnly
+      ? (/[ˇˋˊ˙]/.test(buffer)
+        ? [...exact, ...firstEx, ...first, ...sentences, ...near, ...rest]
+        : [...firstEx, ...exact, ...first, ...sentences, ...near, ...rest])
+      : [...firstEx, ...first, ...exact, ...sentences, ...near, ...rest])
     : [...sentences, ...first, ...near, ...rest];
   for (const [e, lang] of ordered) add(e.text, e.reading, lang, e.src, e.latin ?? latinOf(e, lang));
   const dictList = [...merged.values()];
@@ -404,8 +427,9 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
     if (marked) extras.push({ text: marked, label: 'Tâi-lô', langs: [] });
   }
   const raw = { text: buffer, label: '原樣', langs: [] };
-  const typo = (opts.typo !== false && latin && !bpmfOnly)
-    ? typoCandidates(latin, dicts, order, new Set(dictList.map((c) => c.text)))
+  const typoKey = bpmfOnly ? bpmfToLatinKey(buffer) : latin;
+  const typo = (opts.typo !== false && typoKey)
+    ? typoCandidates(typoKey, dicts, order, new Set(dictList.map((c) => c.text)))
     : [];
 
   // Explicitly typed special characters (ㆠ, ⁿ, tone marks...) should commit as typed first.
