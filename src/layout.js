@@ -112,3 +112,37 @@ export const DACHEN_MAP = Object.fromEntries(
 
 export const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）【】《》', '“”‘’()[]{}', '@#$%&*+=/'];
+
+// Double-tap conversion in 大千 mode: voiceless -> voiced (方音符號
+// ㆠ b / ㆣ g / ㆡ j) and vowel -> nasalized vowel. Long-press variants
+// remain available for everything else.
+export const DOUBLE_TAP = {
+  'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆡ',
+  'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
+};
+export const doubleTapTarget = (key) => DOUBLE_TAP[key] || null;
+
+// State machine: first tap emits the plain symbol and arms conversion
+// (UI previews the target on the key); a second tap of the same key
+// within the window converts; timeout or another key keeps the plain.
+export function createDoubleTap(windowMs = 600) {
+  let pending = null; // { key, target, at }
+  return {
+    press(key, now) {
+      if (pending && pending.key === key && now - pending.at <= windowMs) {
+        const { target } = pending;
+        pending = null;
+        return { action: 'convert', key, target };
+      }
+      const target = doubleTapTarget(key);
+      pending = target ? { key, target, at: now } : null;
+      return { action: 'plain', key, target };
+    },
+    expire(now) {
+      if (pending && now - pending.at > windowMs) pending = null;
+      return pending;
+    },
+    pending: () => pending,
+    reset() { pending = null; },
+  };
+}
