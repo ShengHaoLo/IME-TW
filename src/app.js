@@ -3,7 +3,7 @@ import { HAKKA_DIALECTS } from './hakka.js';
 import { NAN_RAW, HAK_RAW, CMN_RAW, OVERLAY_META } from '../data/dict.js';
 import { INDIGENOUS_LANGUAGES } from '../data/indigenous.js';
 import { moeDataPath, moeDictionary } from './moe-data.js';
-import { isTap } from './gesture.js';
+import { isTap, isCommitPress, TAP_MAX_DISTANCE_PX } from './gesture.js';
 
 // MOE datasets are lazy-loaded per language (Mandarin per Zhuyin shard,
 // Hakka per dialect) so first paint and offline install stay small; the
@@ -81,26 +81,42 @@ function render() {
     }
     if (c.src) li.title = c.status && c.status !== 'reviewed' ? `${c.src}（未校對）` : c.src;
     if (i === state.sel) li.className = 'sel';
-    // Tap to commit, swipe to scroll: only commit on pointerup if the
-    // finger stayed within the tap threshold. Committing on pointerdown
-    // made the strip unscrollable on phones (first touch chose the word).
+    // Deliberate tap to commit, swipe to scroll, graze to ignore: only
+    // commit on pointerup if the finger stayed within the distance
+    // threshold AND pressed at least the minimum duration (isTap), so a
+    // quick brush while reaching for the keyboard does not insert a word.
+    // The pressed style shows which candidate release would choose; it
+    // clears as soon as the finger moves past the threshold (scrolling)
+    // or the browser takes over the gesture (pointercancel).
     // preventDefault on pointerdown keeps focus/caret in the textarea;
     // touch-action: pan-x (style.css) still lets the browser take over
-    // horizontal scrolling, which fires pointercancel and clears `start`.
+    // horizontal scrolling.
     let start = null;
+    const clearPress = () => { start = null; li.classList.remove('pressed'); };
     li.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      start = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (start) return; // one finger owns the press; ignore extra touches
+      start = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, mouse: e.pointerType === 'mouse' };
+      li.classList.add('pressed');
+    });
+    li.addEventListener('pointermove', (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      // Feedback mirrors whether release would commit right now.
+      li.classList.toggle('pressed',
+        Math.hypot(e.clientX - start.x, e.clientY - start.y) <= TAP_MAX_DISTANCE_PX);
     });
     li.addEventListener('pointerup', (e) => {
       const s = start;
-      start = null;
-      if (s && e.pointerId === s.id && isTap(s, { x: e.clientX, y: e.clientY })) {
+      clearPress();
+      if (s && e.pointerId === s.id
+          && isTap(s, { x: e.clientX, y: e.clientY, t: e.timeStamp },
+                   s.mouse ? { minDuration: 0 } : {})) {
         e.preventDefault();
         commit(i);
       }
     });
-    li.addEventListener('pointercancel', () => { start = null; });
+    li.addEventListener('pointercancel', clearPress);
+    li.addEventListener('contextmenu', (e) => e.preventDefault());
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -162,7 +178,19 @@ pad.addEventListener('keydown', (e) => {
   if (press(e.key)) e.preventDefault();
 });
 
-function keyButton(label, sub, onPress, cls = '') {
+// On-screen keys. Letter keys fire on pointerdown for fast typing.
+// Commit keys (space/enter, opts.commit) fire once on pointerup instead:
+// pointer capture keeps the release delivered to the key even if the
+// finger slides off while held, so a long press that drifts still
+// commits exactly once instead of being lost — and never repeats.
+// Backspace (opts.repeat) fires on pointerdown, then repeats while held.
+// Every key captures its pointer, suppresses the long-press context
+// menu/callout, and ignores extra fingers while already pressed.
+// preventDefault keeps focus (and the caret) in the textarea.
+const REPEAT_DELAY_MS = 400;
+let pendingCommit = null; // flush fn of a held commit key, if any
+const REPEAT_INTERVAL_MS = 60;
+function keyButton(label, sub, onPress, cls = '', opts = {}) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `key ${cls}`.trim();
@@ -172,8 +200,56 @@ function keyButton(label, sub, onPress, cls = '') {
     s.textContent = sub;
     b.append(s);
   }
-  // pointerdown + preventDefault keeps focus (and the caret) in the textarea.
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); onPress(); });
+  let active = null; // { id, x, y, t } of the owning pointer
+  let repeatTimer = null;
+  const stopRepeat = () => {
+    if (repeatTimer !== null) { clearTimeout(repeatTimer); clearInterval(repeatTimer); repeatTimer = null; }
+  };
+  let flushSelf = null;
+  const endPress = () => {
+    active = null; stopRepeat(); b.classList.remove('pressed');
+    if (pendingCommit === flushSelf) pendingCommit = null;
+    flushSelf = null;
+  };
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (active) return; // already held by another finger
+    if (pendingCommit) pendingCommit(); // held space/enter commits before this key
+    active = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, mouse: e.pointerType === 'mouse' };
+    try { b.setPointerCapture(e.pointerId); } catch { /* mouse/older browsers */ }
+    b.classList.add('pressed');
+    if (opts.commit) {
+      // Wait for release (see pointerup), unless another key is pressed
+      // first, which flushes this commit to preserve typing order.
+      flushSelf = () => { if (active) { endPress(); onPress(); } };
+      pendingCommit = flushSelf;
+      return;
+    }
+    onPress();
+    if (opts.repeat) {
+      const id = e.pointerId;
+      repeatTimer = setTimeout(() => {
+        if (!active || active.id !== id || !b.isConnected) { stopRepeat(); return; }
+        repeatTimer = setInterval(() => {
+          if (active && active.id === id && b.isConnected) onPress(); else stopRepeat();
+        }, REPEAT_INTERVAL_MS);
+      }, REPEAT_DELAY_MS);
+    }
+  });
+  b.addEventListener('pointerup', (e) => {
+    if (!active || e.pointerId !== active.id) return;
+    const s = active;
+    endPress(); // clear first: one press can only ever fire once
+    e.preventDefault();
+    if (opts.commit && isCommitPress(s, { x: e.clientX, y: e.clientY, t: e.timeStamp },
+                                     s.mouse ? { minDuration: 0 } : {})) {
+      onPress();
+    }
+  });
+  b.addEventListener('pointercancel', (e) => {
+    if (active && e.pointerId === active.id) endPress(); // system took the gesture; no commit
+  });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
   return b;
 }
 
@@ -182,13 +258,14 @@ function insertKey(ch) {
 }
 
 function buildKeyboard() {
+  pendingCommit = null;
   const kbd = $('kbd');
   kbd.replaceChildren();
   if (state.mode === 'raw') {
     // Direct mode: only editing helpers; typing uses the system/physical keyboard.
     const row = document.createElement('div');
     row.className = 'row';
-    row.append(keyButton('空白', '', () => insert(' '), 'wide'), keyButton('⌫', '', backspace, 'fn'), keyButton('↵', '', () => insert('\n'), 'fn'));
+    row.append(keyButton('空白', '', () => insert(' '), 'wide', { commit: true }), keyButton('⌫', '', backspace, 'fn', { repeat: true }), keyButton('↵', '', () => insert('\n'), 'fn', { commit: true }));
     kbd.append(row);
     return;
   }
@@ -201,7 +278,7 @@ function buildKeyboard() {
       else row.append(keyButton(k, '', () => insertKey(k)));
     }
     if (r === ROWS[3]) {
-      row.append(keyButton('⌫', '', backspace, 'fn'));
+      row.append(keyButton('⌫', '', backspace, 'fn', { repeat: true }));
     }
     kbd.append(row);
   }
@@ -210,9 +287,9 @@ function buildKeyboard() {
   if (state.mode !== 'cmn') last.append(keyButton('-', '', () => insertKey('-')));
   if (state.mode === 'ind') last.append(keyButton("'", '喉塞音', () => insertKey("'")));
   last.append(
-    keyButton('空白 / 選字', '', () => { if (!press(' ')) insert(' '); }, 'wide'),
+    keyButton('空白 / 選字', '', () => { if (!press(' ')) insert(' '); }, 'wide', { commit: true }),
     keyButton('↹', '下一個', () => press('ArrowRight'), 'fn'),
-    keyButton('↵', '', () => { if (!press('Enter')) insert('\n'); }, 'fn'),
+    keyButton('↵', '', () => { if (!press('Enter')) insert('\n'); }, 'fn', { commit: true }),
   );
   kbd.append(last);
 }
