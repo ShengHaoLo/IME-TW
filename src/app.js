@@ -534,6 +534,12 @@ const tapSymbol = (c) => {
     if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
     return;
   }
+  if (r.action === 'emit') {
+    // Checked coda after a vowel: emit the coda symbol directly.
+    emit(r.target);
+    if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
+    return;
+  }
   emit(c);
   clearPreview();
   // Preview: the key face shows what a second tap will turn it into.

@@ -98,16 +98,40 @@ test('ㄇ/ㄋ/ㄦ without a preceding vowel keep plain meaning', () => {
   }
 });
 
-test('checked-tone codas after a vowel: ㄅ/ㄉ/ㄍ/ㄏ double-tap', () => {
-  assert.deepEqual(doubleTapPlan('ㄅ', 'ㄚ'), { from: 'ㄚㄅ', to: 'ㄚㆴ', preview: 'ㆴ' }); // -p
-  assert.deepEqual(doubleTapPlan('ㄉ', 'ㄚ'), { from: 'ㄚㄉ', to: 'ㄚㆵ', preview: 'ㆵ' }); // -t
-  assert.deepEqual(doubleTapPlan('ㄍ', 'ㄚ'), { from: 'ㄚㄍ', to: 'ㄚㆶ', preview: 'ㆶ' }); // -k
-  assert.deepEqual(doubleTapPlan('ㄏ', 'ㄚ'), { from: 'ㄚㄏ', to: 'ㄚㆷ', preview: 'ㆷ' }); // -h
+test('checked-tone coda cycle after a vowel: ㄅ four states + cycle', () => {
   const dt = createDoubleTap(600);
-  assert.equal(dt.press('ㄍ', 0, 'ㄧ').target, 'ㆶ'); // preview after vowel
-  const r = dt.press('ㄍ', 200, 'ㄍ');
-  assert.equal(r.from, 'ㄧㄍ');
-  assert.equal(r.target, 'ㄧㆶ');
+  // 1st: 入聲韻尾 alone (emit ㆴ directly), preview next state
+  const r1 = dt.press('ㄅ', 0, 'ㄚ');
+  assert.equal(r1.action, 'emit');
+  assert.equal(r1.target, 'ㆴ');
+  assert.equal(r1.previewTarget, 'ㆴㄅ');
+  // 2nd: coda + voiceless initial of next syllable
+  const r2 = dt.press('ㄅ', 200, 'ㆴ');
+  assert.deepEqual([r2.from, r2.target, r2.previewTarget], ['ㆴ', 'ㆴㄅ', 'ㆴㆠ']);
+  // 3rd: coda + voiced initial
+  const r3 = dt.press('ㄅ', 400, 'ㄅ');
+  assert.deepEqual([r3.from, r3.target, r3.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㄅ']);
+  // 4th: 舒聲韻 (coda dropped) + voiceless initial
+  const r4 = dt.press('ㄅ', 600, 'ㆠ');
+  assert.deepEqual([r4.from, r4.target, r4.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㆴ']);
+  // 5th: cycles back to coda alone
+  const r5 = dt.press('ㄅ', 800, 'ㄅ');
+  assert.deepEqual([r5.from, r5.target], ['ㄅ', 'ㆴ']);
+});
+
+test('checked coda symbols ㄉ/ㄍ/ㄏ and ㄉ/ㄏ voiced step skipped', () => {
+  for (const [key, coda] of [['ㄉ', 'ㆵ'], ['ㄍ', 'ㆶ'], ['ㄏ', 'ㆷ']]) {
+    const dt = createDoubleTap(600);
+    assert.equal(dt.press(key, 0, 'ㄚ').target, coda);
+  }
+  const dt = createDoubleTap(600); // ㄍ voiced initial ㆣ exists
+  dt.press('ㄍ', 0, 'ㄚ');
+  dt.press('ㄍ', 200, 'ㆶ');
+  assert.equal(dt.press('ㄍ', 400, 'ㄍ').target, 'ㆶㆣ');
+  const dt2 = createDoubleTap(600); // ㄉ: no voiced symbol, 3rd = 舒聲韻+清聲母
+  dt2.press('ㄉ', 0, 'ㄚ');
+  assert.equal(dt2.press('ㄉ', 200, 'ㆵ').target, 'ㆵㄉ');
+  assert.equal(dt2.press('ㄉ', 400, 'ㄉ').target, 'ㄉ');
 });
 
 test('ㄅ/ㄉ/ㄍ/ㄏ without a preceding vowel keep initial meaning', () => {
@@ -115,4 +139,6 @@ test('ㄅ/ㄉ/ㄍ/ㄏ without a preceding vowel keep initial meaning', () => {
   assert.equal(doubleTapTarget('ㄍ'), 'ㆣ');
   assert.equal(doubleTapPlan('ㄉ', ''), null);
   assert.equal(doubleTapPlan('ㄏ', 'ㄅ'), null); // after an initial
+  const dt = createDoubleTap(600);
+  assert.equal(dt.press('ㄅ', 0, '').action, 'plain'); // syllable-initial ㄅ, not coda
 });

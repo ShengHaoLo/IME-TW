@@ -122,10 +122,9 @@ export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）�
 //   ㄇ: ㄚ->ㆰ, ㆦ->ㆱ, other vowels +ㆬ (labial nasal coda -m)
 //   ㄋ: ㄚ->ㄢ, ㄛ->ㆲ (back-vowel nasal rhyme ong), other vowels +ㄣ
 //   ㄦ: ㄚ->ㄤ, ㆦ->ㆲ, other vowels +ㆭ (velar nasal coda -ng)
-// After a vowel, ㄅ/ㄉ/ㄍ/ㄏ double-tap become checked-tone codas
-// (入聲韻尾): ㄅ->ㆴ (-p), ㄉ->ㆵ (-t), ㄍ->ㆶ (-k), ㄏ->ㆷ (-h).
-// Without a preceding vowel ㄇ/ㄋ/ㄦ/ㄅ/ㄉ/ㄍ/ㄏ keep their plain
-// initial meaning (ㄅ/ㄍ double-tap still gives voiced ㆠ/ㆣ there).
+// After a vowel, ㄅ/ㄉ/ㄍ/ㄏ cycle through checked-coda states
+// (see CHECKED_CODA in createDoubleTap). Without a preceding vowel
+// they keep their plain initial meaning (ㄅ/ㄍ double-tap = ㆠ/ㆣ).
 export const DOUBLE_TAP = {
   'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆢ', 'ㄓ': 'ㄭ',
   'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
@@ -141,8 +140,6 @@ const CODA = {
   'ㄇ': { 'ㄚ': 'ㆰ', 'ㆦ': 'ㆱ', suffix: 'ㆬ' },
   'ㄋ': { 'ㄚ': 'ㄢ', 'ㄛ': 'ㆲ', suffix: 'ㄣ' },
   'ㄦ': { 'ㄚ': 'ㄤ', 'ㆦ': 'ㆲ', suffix: 'ㆭ' },
-  'ㄅ': { suffix: 'ㆴ' }, 'ㄉ': { suffix: 'ㆵ' },
-  'ㄍ': { suffix: 'ㆶ' }, 'ㄏ': { suffix: 'ㆷ' },
 };
 // Plan for a double-tap of `key` after `prev` (the symbol before it):
 // { from, to, preview } — conversion replaces buffer suffix `from`
@@ -161,20 +158,54 @@ export function doubleTapPlan(key, prev = '') {
 }
 export const doubleTapTarget = (key, prev = '') => doubleTapPlan(key, prev)?.preview || null;
 
+// Checked-tone coda cycle after a vowel (ㄅ/ㄉ/ㄍ/ㄏ):
+//   1st tap: 入聲韻尾 alone            V+ㆴ
+//   2nd tap: coda + next syllable's voiceless initial   V+ㆴㄅ
+//   3rd tap: coda + next syllable's voiced initial      V+ㆴㆠ
+//   4th tap: 舒聲韻 (coda dropped) + voiceless initial  V+ㄅ
+//   5th tap: cycles back to 1st (coda alone).
+// ㄉ/ㄏ have no voiced 方音符號 initial, so their 3rd tap goes
+// straight to the 舒聲韻+清聲母 state (documented for user review).
+export const CHECKED_CODA = { 'ㄅ': 'ㆴ', 'ㄉ': 'ㆵ', 'ㄍ': 'ㆶ', 'ㄏ': 'ㆷ' };
+const VOICED_INITIAL = { 'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ' };
+function checkedNext(key, stage) {
+  const coda = CHECKED_CODA[key];
+  const voiced = VOICED_INITIAL[key];
+  if (stage === 1) return { from: coda, to: coda + key, preview: coda + key, stage: 2 };
+  if (stage === 2 && voiced) return { from: coda + key, to: coda + voiced, preview: coda + voiced, stage: 3 };
+  if (stage === 2 || stage === 3) {
+    const from = stage === 3 ? coda + voiced : coda + key;
+    return { from, to: key, preview: key, stage: 4 };
+  }
+  return { from: key, to: coda, preview: coda, stage: 1 }; // 4 -> cycle to 1
+}
+
 // State machine: first tap emits the plain symbol and arms conversion
 // (UI previews the target on the key); a second tap of the same key
 // within the window converts; timeout or another key keeps the plain.
 // ㄓ/ㄗ arm a third tap after converting: ㄭ->ㄓㄓ, ㆡ->ㄗㄗ.
+// Checked codas: first tap after a vowel emits the coda directly
+// (action 'emit'), further taps walk the cycle above.
 export function createDoubleTap(windowMs = 600) {
-  let pending = null; // { key, plan, at }
+  let pending = null; // { key, plan, at, checkedStage? }
   return {
     press(key, now, prev = '') {
       if (pending && pending.key === key && now - pending.at <= windowMs) {
         const { plan } = pending;
+        if (pending.checkedStage) {
+          const next = checkedNext(key, plan.stage);
+          pending = { key, plan: next, at: now, checkedStage: plan.stage };
+          return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
+        }
         const third = (key === 'ㄓ' || key === 'ㄗ') && plan.to !== key + key
           ? { from: plan.to, to: key + key, preview: key + key } : null;
         pending = third ? { key, plan: third, at: now } : null;
         return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: third?.preview || null };
+      }
+      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
+        const plan = checkedNext(key, 1);
+        pending = { key, plan, at: now, checkedStage: 1 };
+        return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
       const plan = doubleTapPlan(key, prev);
       pending = plan ? { key, plan, at: now } : null;
