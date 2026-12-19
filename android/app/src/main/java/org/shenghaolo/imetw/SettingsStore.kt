@@ -38,6 +38,10 @@ object SettingsStore {
     fun saveOrder(ctx: Context, order: List<String>) =
         setOrderJson(ctx, JSONArray(order).toString())
 
+    fun kbdMode(ctx: Context): String = prefs(ctx).getString("kbd_mode", "qwerty") ?: "qwerty"
+    fun saveKbdMode(ctx: Context, mode: String) =
+        prefs(ctx).edit().putString("kbd_mode", mode).apply()
+
     fun saveOff(ctx: Context, off: List<String>) =
         setOffJson(ctx, JSONArray(off).toString())
 }

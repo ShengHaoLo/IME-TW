@@ -44,6 +44,7 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun getOrder(): String? = SettingsStore.getOrderJson(this@ImeService)
         @JavascriptInterface fun setOrder(json: String) = SettingsStore.setOrderJson(this@ImeService, json)
         @JavascriptInterface fun getOff(): String? = SettingsStore.getOffJson(this@ImeService)
+        @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
     }
 

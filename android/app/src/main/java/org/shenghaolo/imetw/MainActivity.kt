@@ -50,6 +50,26 @@ class MainActivity : Activity() {
         })
 
         layout.addView(TextView(this).apply {
+            text = "\n鍵盤模式"
+            textSize = 18f
+        })
+        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("qwerty" to "羅馬字", "dachen" to "大千注音（改版）").forEach { (mode, label) ->
+            modeRow.addView(Button(this).apply {
+                text = label
+                isEnabled = SettingsStore.kbdMode(this@MainActivity) != mode
+                setOnClickListener {
+                    SettingsStore.saveKbdMode(this@MainActivity, mode)
+                    recreate()
+                }
+            })
+        }
+        layout.addView(modeRow)
+        layout.addView(TextView(this).apply {
+            text = "大千模式含擴充注音/方音符號（長按鍵位），候選與羅馬字共用同一引擎。"
+            textSize = 12f
+        })
+        layout.addView(TextView(this).apply {
             text = "\n語言優先順序"
             textSize = 18f
         })
