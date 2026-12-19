@@ -208,7 +208,7 @@ function render() {
 // touch meant to stop the strip committed too. Here: movement past the
 // threshold is scrolling and never commits; a touch that stops momentum
 // is consumed without committing; only a deliberate, stationary tap
-// (>=90ms for touch, so grazes do not choose) commits.
+// (>=50ms for touch, so grazes do not choose) commits.
 function setupCandidateStrip() {
   const list = $('cands');
   let drag = null;
