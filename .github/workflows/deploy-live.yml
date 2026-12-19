@@ -46,6 +46,8 @@ jobs:
             --exclude 'package.json' \
             --exclude 'test' \
             --exclude 'tools' \
+            --exclude 'android' \
+            --exclude 'docs' \
             src/ pages/
           touch pages/.nojekyll
           cd pages
