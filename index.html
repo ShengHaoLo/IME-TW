@@ -57,6 +57,22 @@
         <button id="toggle-fw" aria-pressed="true">全形標點</button>
         <button id="toggle-native" aria-pressed="false">系統鍵盤</button>
       </div>
+      <h3>Emoji</h3>
+      <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
+      <h3>剪貼簿（本機）</h3>
+      <p class="help">最近輸入的詞句只存在這台裝置，點一下重新插入；可隨時清除，不上傳。</p>
+      <div id="clip-list" class="navrow"></div>
+      <div class="navrow"><button id="clip-clear">清除剪貼簿歷史</button></div>
+      <h3>鍵盤外觀與回饋</h3>
+      <div class="navrow"><label>鍵盤高度 <input id="kbd-height" type="range" min="40" max="58" step="2" aria-label="鍵盤高度"></label></div>
+      <div class="navrow">
+        <button id="toggle-vibrate" aria-pressed="false">震動回饋</button>
+        <button id="toggle-autocap" aria-pressed="true">英文自動大寫</button>
+      </div>
+      <h3>個人字典（學習資料）</h3>
+      <p class="help">學習到的常用詞只存在這台裝置；點詞可刪除。密碼欄不學習。</p>
+      <div id="dict-list" class="navrow"></div>
+      <div class="navrow"><button id="dict-clear">清除全部學習資料</button></div>
       <h3>文字</h3>
       <div class="navrow"><button id="copy">複製</button><button id="clear">清除</button></div>
       <p class="help">空白鍵：點一下輸入空白／選字；長按後左右滑動可切換候選字或移動游標，放開確認；長按時向上滑入面板可拖曳語言排序。</p>
