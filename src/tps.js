@@ -129,51 +129,68 @@ export function toneScore(entry, lang, tones) {
 }
 
 // ---------- 族語注音輔助 (近似發音提示, 不宣稱精確) ----------
-// 羅馬字 -> 近似方音顯示
+// 定案原則: 只用注音+擴充注音, 不穿插羅馬字。
+// q=ㆶ (ㄎ連擊入聲作聲母), '=ㆷ (ㄏ連擊), ^=ㆻ (入聲ㄍ), ʉ=ㆨ (ㄩ連擊),
+// ɨ=ㄭ, ṟ=ㆵ (ㄉ連擊入聲ㄉ), dh=ㆡ, dj=ㆢ, dr=ㄖ, hl=ㆷㄌ, lh=ㄌㆷ,
+// lj=ㄌㆢ, lr=ㄌㄖ, tj=ㄐ, tr=ㄓ, 長音=元音連擊雙寫。
 const IND_APPROX = [
   ['dh', 'ㆡ'], ['dj', 'ㆢ'], ['dr', 'ㄖ'], ['hl', 'ㆷㄌ'], ['lh', 'ㄌㆷ'],
   ['lj', 'ㄌㆢ'], ['lr', 'ㄌㄖ'], ['tj', 'ㄐ'], ['tr', 'ㄓ'],
-  ["'", '·'], ['ʼ', '·'], ['^', 'ˇ'], ['ʉ', 'ㆨ'], ['ɨ', 'ㄭ'],
-  ['ṟ', 'ㄖㄦ'], ['q', 'ㄍㄦ'], [':', 'ˊ'], ['é', 'ㄝ'], ['ē', 'ㄝ'],
+  ["'", 'ㆷ'], ['ʼ', 'ㆷ'], ['^', 'ㆻ'], ['ʉ', 'ㆨ'], ['ɨ', 'ㄭ'],
+  ['ṟ', 'ㆵ'], ['q', 'ㆶ'], ['é', 'ㄝ'], ['ē', 'ㄝ'],
 ];
+const IND_VOWEL_SYM = { a: 'ㄚ', e: 'ㄝ', i: 'ㄧ', o: 'ㄛ', u: 'ㄨ' };
 export function indApprox(word) {
   let s = word.toLowerCase();
+  // 長音 a: -> 元音雙寫 ㄚㄚ
+  s = s.replace(/([aeiou]):/g, (_, v) => IND_VOWEL_SYM[v] + IND_VOWEL_SYM[v]);
   for (const [from, to] of IND_APPROX) s = s.split(from).join(to);
-  return s;
+  // 其餘字母也注音化, 顯示不穿插羅馬字
+  const LETTER = { a:'ㄚ',b:'ㄅ',c:'ㄘ',d:'ㄉ',e:'ㄝ',f:'ㄈ',g:'ㄍ',h:'ㄏ',i:'ㄧ',j:'ㄐ',k:'ㄎ',l:'ㄌ',m:'ㄇ',n:'ㄋ',o:'ㄛ',p:'ㄆ',r:'ㄖ',s:'ㄙ',t:'ㄊ',u:'ㄨ',v:'ㄪ',w:'ㄨ',x:'ㄒ',y:'ㄧ',z:'ㄗ' };
+  return [...s].map((c) => LETTER[c] || c).join('');
 }
-// 近似方音 buffer -> 折疊羅馬字 key 變體 (查 ind 詞庫; key 本身已折疊)
+// 近似注音 buffer -> 折疊羅馬字 key 變體 (查 ind 詞庫; key 本身已折疊)
 const IND_BACK = [
   ['ㆷㄌ', ['hl']], ['ㄌㆷ', ['lh']], ['ㄌㆢ', ['lj']], ['ㄌㄖ', ['lr']],
-  ['ㄖㄦ', ['r']], ['ㄍㄦ', ['q']],
-  ['·', ['']], ['ˇ', ['']], ['ㆨ', ['u']], ['ㄭ', ['i']],
-  ['ㆡ', ['dh', 'dj']], ['ㆢ', ['dj', 'dh']], ['ㄖ', ['dr', 'r']],
-  ['ㄐ', ['tj']], ['ㄓ', ['tr']],
+  ['ㆶ', ['q']], ['ㆷ', ['']], ['ㆻ', ['']], ['ㆨ', ['u']], ['ㄭ', ['i']],
+  ['ㆵ', ['r']],
+  ['ㆡ', ['dh', 'dj']], ['ㆢ', ['dj', 'dh']],
 ];
 const BPMF_FOLD = {
   'ㄅ': 'b', 'ㄆ': 'p', 'ㄇ': 'm', 'ㄈ': 'f', 'ㄉ': 'd', 'ㄊ': 't', 'ㄋ': 'n', 'ㄌ': 'l',
   'ㄍ': 'k', 'ㄎ': 'k', 'ㄏ': 'h', 'ㄑ': 'c', 'ㄒ': 's', 'ㄔ': 'c', 'ㄕ': 's',
   'ㄗ': 'z', 'ㄘ': 'c', 'ㄙ': 's', 'ㄚ': 'a', 'ㄛ': 'o', 'ㄜ': 'e', 'ㄝ': 'e',
   'ㄞ': 'ai', 'ㄟ': 'ei', 'ㄠ': 'au', 'ㄡ': 'ou', 'ㄢ': 'an', 'ㄣ': 'n', 'ㄤ': 'ang',
-  'ㄥ': 'ng', 'ㄦ': 'r', 'ㄧ': 'i', 'ㄨ': 'u', 'ㄩ': 'u', 'ㄫ': 'ng', 'ˊ': '',
+  'ㄥ': 'ng', 'ㄦ': 'r', 'ㄧ': 'i', 'ㄨ': 'u', 'ㄩ': 'u', 'ㄫ': 'ng',
+};
+const FOLD_VARIANTS = {
+  'ㄨ': ['u', 'w'], 'ㄧ': ['i', 'y'], 'ㄪ': ['v'], 'ㄍ': ['g', 'k'],
+  'ㄐ': ['j', 'tj'], 'ㄒ': ['x', 's'], 'ㄓ': ['tr', 'zh'], 'ㄖ': ['dr', 'r'],
+  'ㄗ': ['z'], 'ㄘ': ['c'], 'ㄅ': ['b'], 'ㄉ': ['d'],
 };
 export function indApproxKeys(buffer) {
-  let variants = [''];
-  let i = 0;
   const chars = [...buffer];
-  while (i < chars.length) {
+  const out = new Set();
+  function walk(i, key) {
+    if (out.size >= 16384) return;
+    if (i >= chars.length) { if (key) out.add(key); return; }
+    // 長音雙寫: 同元音符號連續兩個 -> 單元音或雙寫變體
+    if (chars[i] === chars[i + 1] && 'ㄚㄝㄧㄛㄨ'.includes(chars[i])) {
+      const v = BPMF_FOLD[chars[i]];
+      walk(i + 2, key + v);
+      walk(i + 2, key + v + v);
+    }
     const pair = chars.slice(i, i + 2).join('');
-    const hit = IND_BACK.find(([from]) => from === pair) ||
-      IND_BACK.find(([from]) => from === chars[i]);
-    if (hit) {
-      variants = variants.flatMap((v) => hit[1].map((x) => v + x)).slice(0, 32);
-      i += hit[0].length;
-    } else if (BPMF_FOLD[chars[i]] !== undefined) {
-      variants = variants.map((v) => v + BPMF_FOLD[chars[i]]);
-      i++;
-    } else if (/[a-z]/i.test(chars[i])) {
-      variants = variants.map((v) => v + chars[i].toLowerCase());
-      i++;
-    } else i++;
+    const pairHit = IND_BACK.find(([from]) => from === pair);
+    if (pairHit) for (const x of pairHit[1]) walk(i + 2, key + x);
+    const hit = IND_BACK.find(([from]) => from === chars[i]);
+    if (hit) for (const x of hit[1]) walk(i + 1, key + x);
+    else if (chars[i] === 'ㄋ' && chars[i + 1] === 'ㄍ') { walk(i + 2, key + 'ng'); walk(i + 1, key + 'n'); }
+    else if (FOLD_VARIANTS[chars[i]]) for (const v of FOLD_VARIANTS[chars[i]]) walk(i + 1, key + v);
+    else if (BPMF_FOLD[chars[i]] !== undefined) walk(i + 1, key + BPMF_FOLD[chars[i]]);
+    else if (/[a-z]/i.test(chars[i])) walk(i + 1, key + chars[i].toLowerCase());
+    else walk(i + 1, key);
   }
-  return [...new Set(variants)].filter(Boolean);
+  walk(0, '');
+  return [...out];
 }
