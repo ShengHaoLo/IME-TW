@@ -129,8 +129,8 @@ export const DOUBLE_TAP = {
   'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆢ', 'ㄓ': 'ㄭ',
   'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
   // Tone double-tap: 陰平/陽平 are separate Dachen positions, so no
-  // yin/yang toggle there. The 陽平 key (ˊ) double-taps to 超升調 ˥
-  // (high-rising tone, e.g. 海陸客語/部分腔調的超升調; symbol U+02E5),
+  // yin/yang toggle there. The 陽平 key (ˊ) double-taps to 高聲調 ˥
+  // (high-rising tone, e.g. 海陸客語/部分腔調的高聲調; symbol U+02E5),
   // and back. Other tones toggle yin/yang at the same position:
   // 陰上ˇ <-> 陽上ˋ, 陰去˪ <-> 陽去˫, 陽入˙ -> 陰去˪.
   'ˊ': '˥', '˥': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
@@ -166,7 +166,7 @@ export const doubleTapTarget = (key, prev = '') => doubleTapPlan(key, prev)?.pre
 //   5th tap: cycles back to 1st (coda alone).
 // ㄉ/ㄏ have no voiced 方音符號 initial, so their 3rd tap goes
 // straight to the 舒聲韻+清聲母 state (documented for user review).
-export const CHECKED_CODA = { 'ㄅ': 'ㆴ', 'ㄉ': 'ㆵ', 'ㄍ': 'ㆶ', 'ㄏ': 'ㆷ' };
+export const CHECKED_CODA = { 'ㄅ': 'ㆴ', 'ㄉ': 'ㆵ', 'ㄍ': 'ㆻ', 'ㄏ': 'ㆷ' }; // -k 顯示 ㆻ
 const VOICED_INITIAL = { 'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ' };
 function checkedNext(key, stage) {
   const coda = CHECKED_CODA[key];

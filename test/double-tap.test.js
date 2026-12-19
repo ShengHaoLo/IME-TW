@@ -120,14 +120,14 @@ test('checked-tone coda cycle after a vowel: ㄅ four states + cycle', () => {
 });
 
 test('checked coda symbols ㄉ/ㄍ/ㄏ and ㄉ/ㄏ voiced step skipped', () => {
-  for (const [key, coda] of [['ㄉ', 'ㆵ'], ['ㄍ', 'ㆶ'], ['ㄏ', 'ㆷ']]) {
+  for (const [key, coda] of [['ㄉ', 'ㆵ'], ['ㄍ', 'ㆻ'], ['ㄏ', 'ㆷ']]) {
     const dt = createDoubleTap(600);
     assert.equal(dt.press(key, 0, 'ㄚ').target, coda);
   }
   const dt = createDoubleTap(600); // ㄍ voiced initial ㆣ exists
   dt.press('ㄍ', 0, 'ㄚ');
-  dt.press('ㄍ', 200, 'ㆶ');
-  assert.equal(dt.press('ㄍ', 400, 'ㄍ').target, 'ㆶㆣ');
+  dt.press('ㄍ', 200, 'ㆻ');
+  assert.equal(dt.press('ㄍ', 400, 'ㄍ').target, 'ㆻㆣ');
   const dt2 = createDoubleTap(600); // ㄉ: no voiced symbol, 3rd = 舒聲韻+清聲母
   dt2.press('ㄉ', 0, 'ㄚ');
   assert.equal(dt2.press('ㄉ', 200, 'ㆵ').target, 'ㆵㄉ');

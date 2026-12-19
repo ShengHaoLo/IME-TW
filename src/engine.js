@@ -1,4 +1,5 @@
 // Input engine: script conversion + dictionary lookup. No DOM access, so it is testable in Node.
+import { tpsToKeys, toneScore, indApproxKeys, TONE_SYMBOLS } from './tps.js';
 
 // nan Hokkien, hak Hakka, cmn Mandarin, ind the selected Indigenous language, eng English.
 export const LANGS = ['nan', 'hak', 'cmn', 'ind', 'eng'];
@@ -15,11 +16,11 @@ const INITIALS = [
 const FINALS = [
   ['ainn', 'ㆮ'], ['aunn', 'ㆯ'], ['ann', 'ㆩ'], ['enn', 'ㆥ'], ['onn', 'ㆧ'],
   ['inn', 'ㆪ'], ['unn', 'ㆫ'], ['ang', 'ㄤ'], ['ong', 'ㆲ'], ['ing', 'ㄧㄥ'],
-  ['ung', 'ㄨㄥ'], ['eng', 'ㄧㄥ'], ['ok', 'ㆦㆶ'], ['am', 'ㆰ'], ['im', 'ㆬ'],
+  ['ung', 'ㄨㄥ'], ['eng', 'ㆤㆭ'], ['ok', 'ㄛㆻ'], ['am', 'ㆰ'], ['im', 'ㄧㆬ'],
   ['om', 'ㆱ'], ['an', 'ㄢ'], ['in', 'ㄧㄣ'], ['un', 'ㄨㄣ'], ['ai', 'ㄞ'],
   ['au', 'ㄠ'], ['oo', 'ㆦ'], ['ir', 'ㆨ'], ['ee', 'ㆤ'], ['ng', 'ㆭ'],
-  ['a', 'ㄚ'], ['i', 'ㄧ'], ['u', 'ㄨ'], ['e', 'ㆤ'], ['o', 'ㄜ'], ['m', 'ㆬ'],
-  ['p', 'ㆴ'], ['t', 'ㆵ'], ['k', 'ㆶ'], ['h', 'ㆷ'],
+  ['a', 'ㄚ'], ['i', 'ㄧ'], ['u', 'ㄨ'], ['e', 'ㆤ'], ['o', 'ㄛ'], ['m', 'ㆬ'],
+  ['p', 'ㆴ'], ['t', 'ㆵ'], ['k', 'ㆻ'], ['h', 'ㆷ'],
 ];
 
 const TPS_TONES = { 1: '', 2: 'ˋ', 3: '˪', 4: '', 5: 'ˊ', 7: '˫', 8: '˙' };
@@ -348,17 +349,35 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   for (const lang of order) {
     const dict = dicts[lang];
     let hits = [];
+    let keySet = null;
+    let tones = [];
     if (!dict) hits = [];
     else if (bpmfOnly) {
-      // 大千 mode: 華語 by Bopomofo key, other languages via Latin conversion.
-      hits = lang === 'cmn'
-        ? dict.lookup(stripBpmfTone(buffer))
-        : dict.lookup(bpmfToLatinKey(buffer));
+      // 大千 mode: per-language TPS converters (docs/roman-tps-hanzi-correspondence.md).
+      // 華語 by Bopomofo key; 臺/客 via syllable parser variants; 族語近似輔助.
+      tones = [...buffer].filter((c) => TONE_SYMBOLS.includes(c));
+      const variants = lang === 'cmn'
+        ? [{ key: stripBpmfTone(buffer), tones }]
+        : lang === 'ind'
+          ? indApproxKeys(buffer).map((key) => ({ key, tones: [] }))
+          : tpsToKeys(buffer, lang);
+      if (!variants.length && lang !== 'ind') variants.push({ key: bpmfToLatinKey(buffer), tones });
+      keySet = new Set(variants.map((v) => v.key));
+      const seenHit = new Set();
+      for (const v of variants) {
+        for (const e of dict.lookup(v.key)) {
+          if (!seenHit.has(e)) { seenHit.add(e); hits.push(e); }
+        }
+      }
+      if (tones.length) {
+        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones)])
+          .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([e]) => e);
+      }
     }
     else if (latin) hits = dict.lookup(latin);
     if (lang === 'nan' && /[1-9]/.test(buffer) && /^[A-Za-z0-9'-]+$/.test(buffer)) hits = preferTone(hits, buffer);
-    const key = bpmfOnly ? (lang === 'cmn' ? stripBpmfTone(buffer) : bpmfToLatinKey(buffer)) : latin;
-    const isExact = (e) => e.keys.includes(key);
+    const key = bpmfOnly ? [...(keySet || [])][0] : latin;
+    const isExact = (e) => keySet ? e.keys.some((k) => keySet.has(k)) : e.keys.includes(key);
     const ex = hits.filter(isExact);
     const others = hits.filter((e) => !isExact(e));
     if (!bpmfOnly && !ex.length && dict && lang !== 'ind') {
@@ -381,11 +400,15 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   }
   // A whole-key dictionary match beats an inferred sentence; with none, the sentence leads.
   const anyExact = firstEx.length || exact.length;
+  // Typed tones weight exact matches across languages (ㄋㄧˇ -> 你 first).
+  const bufferTones = bpmfOnly ? [...buffer].filter((c) => TONE_SYMBOLS.includes(c)) : [];
+  const exactAll = bufferTones.length
+    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones)])
+      .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([x]) => x)
+    : [...firstEx, ...exact];
   const ordered = anyExact
     ? (bpmfOnly
-      ? (/[ˇˋˊ˙]/.test(buffer)
-        ? [...exact, ...firstEx, ...first, ...sentences, ...near, ...rest]
-        : [...firstEx, ...exact, ...first, ...sentences, ...near, ...rest])
+      ? [...exactAll, ...first, ...sentences, ...near, ...rest]
       : [...firstEx, ...first, ...exact, ...sentences, ...near, ...rest])
     : [...sentences, ...first, ...near, ...rest];
   for (const [e, lang] of ordered) add(e.text, e.reading, lang, e.src, e.latin ?? latinOf(e, lang));
