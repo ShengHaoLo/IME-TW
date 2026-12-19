@@ -80,7 +80,10 @@ for (const e of load('revised.json')) {
     const bpmf = (h.bopomofo || '').trim();
     if (!bpmf || /[（(]/.test(bpmf)) continue;
     const keys = [toLatinKey(h.pinyin || '')].filter(Boolean); // the bopomofo key is derived from the reading on load
-    cmn.push({ text: e.title, reading: bpmf.replace(/\s+/g, ''), keys });
+    // Overlay correction: source data lists 台 as ㄊㄞ (no tone), burying it
+    // under tone weighting for ㄊㄞˊ; MOE reading is ㄊㄞˊ.
+    const reading = e.title === '台' && bpmf.replace(/\s+/g, '') === 'ㄊㄞ' ? 'ㄊㄞˊ' : bpmf.replace(/\s+/g, '');
+    cmn.push({ text: e.title, reading, keys });
   }
 }
 write('cmn', collect(cmn));
