@@ -47,13 +47,17 @@ test('大千候選: 漢字查得到, 聲調加權', () => {
   assert.equal(candidates('ㄋㄧˇ', dicts)[0].text, '你');
 });
 
-test('族語注音輔助近似對應', () => {
-  assert.equal(indApprox("a'"), 'a·');
+test('族語注音輔助近似對應 (定案: 只用注音+擴充注音)', () => {
+  assert.equal(indApprox('q'), 'ㆶ');
+  assert.equal(indApprox("a'"), 'ㄚㆷ');
+  assert.equal(indApprox('^'), 'ㆻ');
   assert.equal(indApprox('ʉ'), 'ㆨ');
   assert.equal(indApprox('ɨ'), 'ㄭ');
-  assert.equal(indApprox('ṟ'), 'ㄖㄦ');
-  assert.equal(indApprox('q'), 'ㄍㄦ');
-  assert.equal(indApprox('a:'), 'aˊ');
-  assert.ok(indApproxKeys('a·').includes('a'));
+  assert.equal(indApprox('ṟ'), 'ㆵ');
+  assert.equal(indApprox('dha'), 'ㆡㄚ');
+  assert.equal(indApprox('a:'), 'ㄚㄚ'); // 長音雙寫
+  assert.ok(indApproxKeys('ㆶㄚ').includes('qa'));
+  assert.ok(indApproxKeys('ㄚㆷ').includes('a'));
   assert.ok(indApproxKeys('ㆨ').includes('u'));
+  assert.ok(indApproxKeys('ㄚㄚ').includes('a'));
 });
