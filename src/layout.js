@@ -189,16 +189,20 @@ function checkedNext(key, stage) {
 }
 
 // State machine: first tap emits the plain symbol and arms conversion
-// (UI previews the target on the key); a second tap of the same key
-// within the window converts; timeout or another key keeps the plain.
+// (UI previews the target on the key); tapping the same key again
+// walks the cycle. NO timeout (confirmed prototype): the armed state
+// persists until a different key, commit, or reset settles it — a
+// 600ms window broke slow taps mid-cycle (ㄓ third tap appended ㄓ
+// after ㄭ instead of replacing it with ㄓㄓ; checked-coda cycle
+// similarly derailed into ㄚㆴㄅㆠ).
 // ㄓ/ㄗ arm a third tap after converting: ㄭ->ㄓㄓ, ㆡ->ㄗㄗ.
 // Checked codas: first tap after a vowel emits the coda directly
 // (action 'emit'), further taps walk the cycle above.
-export function createDoubleTap(windowMs = 600) {
+export function createDoubleTap() {
   let pending = null; // { key, plan, at, checkedStage? }
   return {
     press(key, now, prev = '') {
-      if (pending && pending.key === key && now - pending.at <= windowMs) {
+      if (pending && pending.key === key) {
         const { plan } = pending;
         if (pending.checkedStage) {
           const next = checkedNext(key, plan.stage);
@@ -222,10 +226,7 @@ export function createDoubleTap(windowMs = 600) {
       pending = plan ? { key, plan, at: now } : null;
       return { action: 'plain', key, target: plan?.preview || null };
     },
-    expire(now) {
-      if (pending && now - pending.at > windowMs) pending = null;
-      return pending;
-    },
+    expire() { return pending; }, // no timeout: kept for API compatibility
     pending: () => pending,
     reset() { pending = null; },
   };
