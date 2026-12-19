@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IME-TW Android emulator smoke test.
+# IME-TW Android emulator smoke test. (scrolls to update section before asserting)
 # Installs debug APK, enables+selects IME-TW, opens the app's test
 # input field, taps t-a-i-5 on the on-screen keyboard, screenshots,
 # taps space to commit, and asserts the committed text (台) is in
