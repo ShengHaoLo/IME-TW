@@ -3,14 +3,16 @@
 // is scrolling to later candidates, not choosing the one it first touched.
 // A brush that is too brief is also not a choice: committing a candidate
 // requires a deliberate press, so accidental grazes while reaching for
-// the keyboard do not insert the wrong word.
+// the keyboard do not insert the wrong word. 50ms (lowered from 90ms in
+// v9 after phone testing felt sluggish) still filters ~30ms grazes while
+// a normal quick tap commits immediately on release.
 
 export const TAP_MAX_DISTANCE_PX = 8;
-export const TAP_MIN_DURATION_MS = 90;
+export const TAP_MIN_DURATION_MS = 50;
 // The space/enter keys commit too, but they are large, deliberate targets
 // and fast typists tap them briefly; a shorter floor still filters grazes
 // without making normal space taps feel unresponsive.
-export const COMMIT_KEY_MIN_DURATION_MS = 60;
+export const COMMIT_KEY_MIN_DURATION_MS = 40;
 
 // start/end: { x, y, t } — CSS pixels plus a millisecond timestamp
 // (pointer event clientX/clientY/timeStamp). A tap must stay within the
