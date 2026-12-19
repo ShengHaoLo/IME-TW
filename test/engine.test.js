@@ -38,3 +38,23 @@ test('Mandarin Zhuyin lookup ignores tone marks', () => {
   assert.equal(candidates('cmn', 'ㄋㄧˇ', dicts)[0].text, '你');
   assert.equal(candidates('cmn', 'ㄊㄞ', dicts)[0].text, '臺灣');
 });
+
+test('invalid TL tones return null instead of "undefined"', () => {
+  assert.equal(tlToTps('tai9'), null);
+  assert.equal(tlToTps('tai6'), null);
+  assert.equal(tlToTps(''), '');
+});
+
+test('Hakka seed lookup still works; tone digits give marked candidate', () => {
+  const c = candidates('hak', 'hak-ga', dicts, { hakDialect: 'sixian' });
+  assert.equal(c[0].text, '客家');
+  assert.equal(c[0].status, undefined); // built without SEED_META in this fixture
+  const marked = candidates('hak', 'hag6-ga1', dicts, { hakDialect: 'sixian' });
+  assert.ok(marked.some((x) => x.text === 'hagˋ-gaˊ'));
+});
+
+test('empty buffer yields no candidates in any mode', () => {
+  for (const mode of ['nan', 'hak', 'cmn', 'ind']) {
+    assert.deepEqual(candidates(mode, '', dicts), []);
+  }
+});

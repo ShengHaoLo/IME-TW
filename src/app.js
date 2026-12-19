@@ -1,19 +1,23 @@
 import { Dictionary, buildEntries, candidates, ZHUYIN_LAYOUT } from './engine.js';
-import { NAN_RAW, HAK_RAW, CMN_RAW } from '../data/dict.js';
+import { HAKKA_DIALECTS } from './hakka.js';
+import { NAN_RAW, HAK_RAW, CMN_RAW, SEED_META } from '../data/dict.js';
+import { INDIGENOUS_LANGUAGES } from '../data/indigenous.js';
 
 const dicts = {
-  nan: new Dictionary(buildEntries(NAN_RAW, 'nan')),
-  hak: new Dictionary(buildEntries(HAK_RAW, 'hak')),
-  cmn: new Dictionary(buildEntries(CMN_RAW, 'cmn')),
+  nan: new Dictionary(buildEntries(NAN_RAW, 'nan', SEED_META)),
+  hak: new Dictionary(buildEntries(HAK_RAW, 'hak', SEED_META)),
+  cmn: new Dictionary(buildEntries(CMN_RAW, 'cmn', SEED_META)),
+  // ind: no lexicon yet; candidates() falls back to normalised typed text.
 };
 
 const $ = (id) => document.getElementById(id);
 const pad = $('pad');
-const state = { mode: 'nan', buffer: '', cands: [], sel: 0 };
+const state = { mode: 'nan', buffer: '', cands: [], sel: 0, hakDialect: 'sixian', indLang: '' };
 
 const HINTS = {
   nan: '輸入臺羅，數字為聲調（如 tai5-uan5）。候選含漢字、方音符號與 Tâi-lô。',
-  hak: '輸入客語拼音（如 hak-ga）。候選含漢字與拼音。',
+  hak: '輸入客語拼音，數字為聲調類別 1陰平 2陽平 3上聲 4陰去 5陽去 6陰入 7陽入（如 hag6-ga1）。可切換腔調。',
+  ind: '原住民族語羅馬字輸入（\' 為喉塞音）。目前尚無詞庫，候選為你輸入的拼音；詞庫需授權資料與族語使用者審查後加入。',
   cmn: '以標準注音鍵盤輸入，空白鍵選字。',
   raw: '不轉換，直接輸入。',
 };
@@ -30,7 +34,7 @@ function insert(text) {
 }
 
 function refresh() {
-  state.cands = candidates(state.mode, state.buffer, dicts);
+  state.cands = candidates(state.mode, state.buffer, dicts, { hakDialect: state.hakDialect });
   state.sel = 0;
   render();
 }
@@ -46,7 +50,7 @@ function render() {
       s.textContent = c.label;
       li.append(s);
     }
-    if (c.src) li.title = c.src;
+    if (c.src) li.title = c.status && c.status !== 'reviewed' ? `${c.src}（未校對）` : c.src;
     if (i === state.sel) li.className = 'sel';
     li.addEventListener('pointerdown', (e) => { e.preventDefault(); commit(i); });
     return li;
@@ -85,15 +89,17 @@ function press(key) {
     commit();
     return true;
   }
-  if (buffer && (key === 'ArrowRight' || key === 'ArrowDown')) { state.sel = (state.sel + 1) % state.cands.length; render(); return true; }
-  if (buffer && (key === 'ArrowLeft' || key === 'ArrowUp')) { state.sel = (state.sel - 1 + state.cands.length) % state.cands.length; render(); return true; }
+  if (buffer && state.cands.length && (key === 'ArrowRight' || key === 'ArrowDown')) { state.sel = (state.sel + 1) % state.cands.length; render(); return true; }
+  if (buffer && state.cands.length && (key === 'ArrowLeft' || key === 'ArrowUp')) { state.sel = (state.sel - 1 + state.cands.length) % state.cands.length; render(); return true; }
   if (key.length !== 1) return false;
 
   if (mode === 'cmn') {
     const z = ZHUYIN_LAYOUT[key.toLowerCase()];
     if (!z) return false;
     state.buffer += z;
-  } else if (/[a-z]/i.test(key) || (buffer && /[1-9'-]/.test(key))) {
+  } else if (mode === 'ind' && /[a-z'-]/i.test(key) && (buffer || /[a-z']/i.test(key))) {
+    state.buffer += key.toLowerCase();
+  } else if (mode !== 'ind' && (/[a-z]/i.test(key) || (buffer && /[1-8'-]/.test(key)))) {
     state.buffer += key.toLowerCase();
   } else {
     if (buffer) commitRaw();
@@ -154,6 +160,7 @@ function buildKeyboard() {
   const last = document.createElement('div');
   last.className = 'row';
   if (state.mode !== 'cmn') last.append(keyButton('-', '', () => insertKey('-')));
+  if (state.mode === 'ind') last.append(keyButton("'", '喉塞音', () => insertKey("'")));
   last.append(
     keyButton('空白 / 選字', '', () => { if (!press(' ')) insert(' '); }, 'wide'),
     keyButton('↹', '下一個', () => press('ArrowRight'), 'fn'),
@@ -189,8 +196,12 @@ function buildSymbols() {
 function setMode(mode) {
   commitRaw();
   state.mode = mode;
-  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   $('hint').textContent = HINTS[mode];
+  $('subbar').hidden = mode !== 'hak' && mode !== 'ind';
+  $('hak-dialect-wrap').hidden = mode !== 'hak';
+  $('ind-lang-wrap').hidden = mode !== 'ind';
+  pad.lang = { nan: 'nan', hak: 'hak', cmn: 'cmn', ind: 'und', raw: 'zh-Hant-TW' }[mode] || 'zh-Hant-TW';
   buildKeyboard();
   refresh();
   pad.focus({ preventScroll: true });
@@ -212,6 +223,25 @@ $('toggle-symbols').addEventListener('click', (e) => {
 $('toggle-native').addEventListener('click', () => setNative($('toggle-native').getAttribute('aria-pressed') !== 'true'));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
 $('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; refresh(); pad.focus(); });
+
+for (const d of HAKKA_DIALECTS) {
+  const o = document.createElement('option');
+  o.value = d.id; o.textContent = d.name;
+  $('hak-dialect').append(o);
+}
+$('hak-dialect').value = state.hakDialect;
+$('hak-dialect').addEventListener('change', (e) => { state.hakDialect = e.target.value; refresh(); pad.focus({ preventScroll: true }); });
+{
+  const o = document.createElement('option');
+  o.value = ''; o.textContent = '未指定';
+  $('ind-lang').append(o);
+  for (const l of INDIGENOUS_LANGUAGES) {
+    const opt = document.createElement('option');
+    opt.value = l.slug; opt.textContent = `${l.name}（尚無詞庫）`;
+    $('ind-lang').append(opt);
+  }
+}
+$('ind-lang').addEventListener('change', (e) => { state.indLang = e.target.value; refresh(); pad.focus({ preventScroll: true }); });
 
 const coarse = matchMedia('(pointer: coarse)').matches;
 buildSymbols();

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
+    "validate": "node tools/validate-dict.mjs",
+    "import": "node tools/import-moe.mjs",
     "start": "python3 -m http.server 8080"
   }
 }
