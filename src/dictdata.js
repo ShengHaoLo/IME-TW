@@ -16,7 +16,11 @@ export function parseTsv(tsv, lang) {
   const entries = [];
   for (const line of tsv.split('\n')) {
     if (!line) continue;
-    const [text, reading = '', keys = ''] = line.split('\t');
+    let [text, reading = '', keys = ''] = line.split('\t');
+    // Overlay correction (ND data kept verbatim): source lists 台 as ㄊㄞ
+    // with no tone, burying it under tone weighting for ㄊㄞˊ (rank 32);
+    // MOE reading is ㄊㄞˊ. Also fixed in tools/build-dict.mjs.
+    if (lang === 'cmn' && text === '台' && reading === 'ㄊㄞ') reading = 'ㄊㄞˊ';
     const k = keys ? keys.split(',') : [];
     if (lang === 'cmn') k.push(stripBpmfTone(reading));
     if (lang === 'ind' || lang === 'eng') k.push(toLatinKey(text));

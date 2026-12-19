@@ -346,6 +346,7 @@ function learnWord(text) {
 
 function commit(i = state.sel) {
   state.cycle = null;
+  doubleTap.reset(); clearPreview();
   const c = state.cands[i];
   if (c) {
     if (c.langs.length) learnWord(c.text);
@@ -375,6 +376,7 @@ function reorderCandidates(texts, picked) {
 
 function commitRaw() {
   state.cycle = null;
+  doubleTap.reset(); clearPreview();
   if (state.buffer) insert(state.buffer);
   state.buffer = '';
   refresh();
@@ -497,7 +499,7 @@ function tapKey(base, tap = typePlain) {
   tap(c);
 }
 
-const doubleTap = createDoubleTap(600);
+const doubleTap = createDoubleTap();
 let previewTimer = null;
 function clearPreview() {
   clearTimeout(previewTimer);
@@ -514,7 +516,6 @@ const showDoubleTapPreview = (c, label) => {
     btn.classList.add('preview');
     btn.querySelector('.lbl').textContent = label;
   }
-  previewTimer = setTimeout(() => { doubleTap.expire(Date.now()); clearPreview(); }, 650);
 };
 const tapSymbol = (c) => {
   state.cycle = null;
@@ -770,6 +771,7 @@ function row(...keys) {
 }
 
 function backspace() {
+  doubleTap.reset(); clearPreview();
   if (!press('Backspace')) deleteBeforeCaret();
 }
 

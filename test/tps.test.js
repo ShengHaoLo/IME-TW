@@ -45,6 +45,8 @@ test('大千候選: 漢字查得到, 聲調加權', () => {
   assert.ok(top('ㄉㄨㄥ', ['hak', 'nan', 'cmn', 'ind', 'eng']).includes('東'));
   assert.ok(top('ㄪㆲ', ['hak', 'nan', 'cmn', 'ind', 'eng']).includes('黃'));
   assert.equal(candidates('ㄋㄧˇ', dicts)[0].text, '你');
+  // 台 (cmn ㄊㄞˊ) must be reachable near the top, not buried by tone weight
+  assert.ok(candidates('ㄊㄞˊ', dicts, ['nan', 'hak', 'cmn', 'ind', 'eng']).slice(0, 20).some((c) => c.text === '台'));
 });
 
 test('族語注音輔助近似對應 (定案: 只用注音+擴充注音)', () => {
