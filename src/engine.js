@@ -160,6 +160,7 @@ export function buildEntries(raw, mode, defaultMeta = {}) {
       meta,
       status: meta.status,
       dialect: meta.dialect,
+      toneDigits: reading.replace(/[^0-9]/g, ''),
       key: mode === 'cmn' ? stripBpmfTone(reading) : letters(reading),
     };
   });
@@ -172,7 +173,22 @@ const entryCandidate = (e) => ({
   status: e.status,
 });
 
+// Rank entries whose tone sequence matches the digits the user typed
+// (臺語 tai5-uan5, 客語 hag6-ga1) ahead of toneless matches. Exact-key
+// entries stay ahead of prefix matches (Dictionary.lookup order).
+function rankByTone(found, buffer, key) {
+  const digits = buffer.replace(/[^0-9]/g, '');
+  if (!digits) return found;
+  return [...found].sort((a, b) => {
+    const exact = (b.key === key) - (a.key === key);
+    if (exact) return exact;
+    const match = (e) => (e.toneDigits || '').startsWith(digits);
+    return match(b) - match(a);
+  });
+}
+
 // options: { hakDialect } for Hakka tone marks / dialect ranking.
+// dicts entries may be missing while a lazy data file is still loading.
 export function candidates(mode, buffer, dicts, options = {}) {
   if (!buffer) return [];
   const out = [];
@@ -184,9 +200,18 @@ export function candidates(mode, buffer, dicts, options = {}) {
   };
 
   if (mode === 'cmn') {
-    for (const e of dicts.cmn.lookup(stripBpmfTone(buffer))) push(entryCandidate(e));
+    if (dicts.cmn) {
+      const found = dicts.cmn.lookup(stripBpmfTone(buffer), 200);
+      // If the user typed tone marks, readings starting with the exact
+      // buffer (tones included) rank first.
+      const ranked = /[ˇˋˊ˙]/.test(buffer)
+        ? [...found].sort((a, b) =>
+          b.reading.startsWith(buffer) - a.reading.startsWith(buffer))
+        : found;
+      for (const e of ranked) push(entryCandidate(e));
+    }
     push({ text: buffer, label: '注音' });
-    return out;
+    return out.slice(0, 30);
   }
 
   if (mode === 'ind') {
@@ -199,24 +224,30 @@ export function candidates(mode, buffer, dicts, options = {}) {
 
   if (mode === 'hak') {
     const dialectId = options.hakDialect || 'sixian';
-    const found = dicts.hak.lookup(letters(buffer));
-    // Entries tagged with the selected dialect rank first; untagged seed
-    // entries (dialect unspecified) stay visible after them.
-    const ranked = [...found].sort((a, b) =>
-      (b.dialect === dialectId) - (a.dialect === dialectId));
+    const key = letters(buffer);
+    const found = dicts.hak ? dicts.hak.lookup(key, 200) : [];
+    // Entries tagged with the selected dialect rank first; untagged
+    // overlay entries stay visible after them. Tone digits refine further.
+    const ranked = rankByTone([...found].sort((a, b) =>
+      (b.dialect === dialectId) - (a.dialect === dialectId)), buffer, key);
     for (const e of ranked) push(entryCandidate(e));
     const marked = hakMarked(buffer, dialectId);
     const name = hakkaDialect(dialectId)?.name || '客語';
     if (marked) push({ text: marked, label: `客語拼音・${name}` });
     else push({ text: buffer.replace(/[0-9]/g, ''), label: 'Pinyin' });
-    return out;
+    return out.slice(0, 30);
   }
 
   // nan
-  for (const e of dicts.nan.lookup(letters(buffer))) push(entryCandidate(e));
+  const key = letters(buffer);
+  if (dicts.nan) {
+    for (const e of rankByTone(dicts.nan.lookup(key, 200), buffer, key)) {
+      push(entryCandidate(e));
+    }
+  }
   const tps = tlToTps(buffer);
   const marked = tlMarked(buffer);
   if (tps) push({ text: tps, label: '方音符號' });
   if (marked) push({ text: marked, label: 'Tâi-lô' });
-  return out;
+  return out.slice(0, 30);
 }

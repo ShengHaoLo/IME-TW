@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tlToTps, tlMarked, candidates, Dictionary, buildEntries } from '../src/engine.js';
-import { NAN_RAW, HAK_RAW, CMN_RAW } from '../data/dict.js';
-
+// Small inline fixtures (the real dictionaries are MOE imports, covered
+// by moe-data.test.js; data/dict.js is now just the overlay).
 const dicts = {
-  nan: new Dictionary(buildEntries(NAN_RAW, 'nan')),
-  hak: new Dictionary(buildEntries(HAK_RAW, 'hak')),
-  cmn: new Dictionary(buildEntries(CMN_RAW, 'cmn')),
+  nan: new Dictionary(buildEntries(
+    [['水', 'tsui2', 'fixture'], ['臺灣', 'tai5-uan5', 'fixture']], 'nan')),
+  hak: new Dictionary(buildEntries([['客家', 'hag-ga', 'fixture']], 'hak')),
+  cmn: new Dictionary(buildEntries(
+    [['你', 'ㄋㄧˇ', 'fixture'], ['臺灣', 'ㄊㄞˊㄨㄢ', 'fixture']], 'cmn')),
 };
 
 test('TL to extended Bopomofo', () => {
@@ -45,10 +47,10 @@ test('invalid TL tones return null instead of "undefined"', () => {
   assert.equal(tlToTps(''), '');
 });
 
-test('Hakka seed lookup still works; tone digits give marked candidate', () => {
-  const c = candidates('hak', 'hak-ga', dicts, { hakDialect: 'sixian' });
+test('Hakka lookup works; tone digits give marked candidate', () => {
+  const c = candidates('hak', 'hag-ga', dicts, { hakDialect: 'sixian' });
   assert.equal(c[0].text, '客家');
-  assert.equal(c[0].status, undefined); // built without SEED_META in this fixture
+  assert.equal(c[0].status, undefined); // fixture built without meta
   const marked = candidates('hak', 'hag6-ga1', dicts, { hakDialect: 'sixian' });
   assert.ok(marked.some((x) => x.text === 'hagˋ-gaˊ'));
 });

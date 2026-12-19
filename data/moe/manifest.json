@@ -1,0 +1,345 @@
+{
+  "generatedBy": "tools/import-moe-data.py",
+  "downloaded": "2026-12-19",
+  "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+  "files": {
+    "nan": {
+      "sourceRows": 29592,
+      "kept": 28655,
+      "missingTextOrReading": 888,
+      "duplicatePairs": 49,
+      "file": "data/moe/nan.js",
+      "bytes": 1085532,
+      "mode": "nan",
+      "dictionary": "教育部《臺灣台語常用詞辭典》",
+      "attribution": "中華民國教育部。《臺灣台語常用詞辭典》",
+      "sourceUrl": "https://sutian.moe.edu.tw/zh-hant/siongkuantsuguan",
+      "downloaded": "2026-12-19",
+      "sourceFile": "kautian.ods",
+      "sourceSha256": "7f7f367f5173bd75522e05dc296865d212bfe2145e258cfcfb834750ae3dff8a",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 28655
+    },
+    "hak-sixian": {
+      "sourceRows": 18396,
+      "kept": 18364,
+      "missingTextOrReading": 0,
+      "duplicatePairs": 32,
+      "file": "data/moe/hak-sixian.js",
+      "bytes": 441144,
+      "mode": "hak",
+      "dialect": "sixian",
+      "dictionary": "教育部《臺灣客語辭典》四縣腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（四縣腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-四縣腔.ods",
+      "sourceSha256": "0bd70cc35775fada60c2ec134b3179917728e77567af181a22f29347f26083bd",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 18364
+    },
+    "hak-nan-sixian": {
+      "sourceRows": 18648,
+      "kept": 18585,
+      "missingTextOrReading": 0,
+      "duplicatePairs": 63,
+      "file": "data/moe/hak-nan-sixian.js",
+      "bytes": 453095,
+      "mode": "hak",
+      "dialect": "nan-sixian",
+      "dictionary": "教育部《臺灣客語辭典》南四縣腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（南四縣腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-南四縣腔.ods",
+      "sourceSha256": "27bb395e52b62cbc53573cf06b5d49c61fa5a2a33cba88d563d3c567fd89455b",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 18585
+    },
+    "hak-hailu": {
+      "sourceRows": 18333,
+      "kept": 18284,
+      "missingTextOrReading": 1,
+      "duplicatePairs": 48,
+      "file": "data/moe/hak-hailu.js",
+      "bytes": 450547,
+      "mode": "hak",
+      "dialect": "hailu",
+      "dictionary": "教育部《臺灣客語辭典》海陸腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（海陸腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-海陸腔.ods",
+      "sourceSha256": "c80b526bb1ca4deed82e6494d3a86594e9980d4a00e2420fe6194e56e84874e9",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 18284
+    },
+    "hak-dapu": {
+      "sourceRows": 18265,
+      "kept": 18112,
+      "missingTextOrReading": 1,
+      "duplicatePairs": 152,
+      "file": "data/moe/hak-dapu.js",
+      "bytes": 458813,
+      "mode": "hak",
+      "dialect": "dapu",
+      "dictionary": "教育部《臺灣客語辭典》大埔腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（大埔腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-大埔腔.ods",
+      "sourceSha256": "3f485900e79119f095008f619359de3a1c2753ac3301c2fab9b39613eb0ee0f6",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 18112
+    },
+    "hak-raoping": {
+      "sourceRows": 18505,
+      "kept": 18358,
+      "missingTextOrReading": 0,
+      "duplicatePairs": 147,
+      "file": "data/moe/hak-raoping.js",
+      "bytes": 451921,
+      "mode": "hak",
+      "dialect": "raoping",
+      "dictionary": "教育部《臺灣客語辭典》饒平腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（饒平腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-饒平腔.ods",
+      "sourceSha256": "a71dfe9da7133e17ada3d157312f303388a9e169d85f3b701877c97fbca4eba4",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 18358
+    },
+    "hak-zhaoan": {
+      "sourceRows": 17280,
+      "kept": 16998,
+      "missingTextOrReading": 1,
+      "duplicatePairs": 281,
+      "file": "data/moe/hak-zhaoan.js",
+      "bytes": 425118,
+      "mode": "hak",
+      "dialect": "zhaoan",
+      "dictionary": "教育部《臺灣客語辭典》詔安腔",
+      "attribution": "中華民國教育部。《臺灣客語辭典》（詔安腔詞條）",
+      "sourceUrl": "https://hakkadict.moe.edu.tw/resource_download",
+      "downloaded": "2026-12-19",
+      "sourceFile": "hak-詔安腔.ods",
+      "sourceSha256": "5837165350bc1c9c962b088eb7c7ffeea68d4fbdc604e1eab64f5a98b16f6d0f",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 16998
+    },
+    "cmn": {
+      "sourceRows": 163909,
+      "kept": 162426,
+      "missingTextOrReading": 1481,
+      "duplicatePairs": 2,
+      "shards": {
+        "ㄅ": {
+          "file": "data/moe/cmn-3105.js",
+          "entries": 10737,
+          "bytes": 395090
+        },
+        "ㄆ": {
+          "file": "data/moe/cmn-3106.js",
+          "entries": 4710,
+          "bytes": 163855
+        },
+        "ㄇ": {
+          "file": "data/moe/cmn-3107.js",
+          "entries": 6891,
+          "bytes": 256917
+        },
+        "ㄈ": {
+          "file": "data/moe/cmn-3108.js",
+          "entries": 6520,
+          "bytes": 225813
+        },
+        "ㄉ": {
+          "file": "data/moe/cmn-3109.js",
+          "entries": 10041,
+          "bytes": 376723
+        },
+        "ㄊ": {
+          "file": "data/moe/cmn-310a.js",
+          "entries": 7236,
+          "bytes": 262513
+        },
+        "ㄋ": {
+          "file": "data/moe/cmn-310b.js",
+          "entries": 3131,
+          "bytes": 115266
+        },
+        "ㄌ": {
+          "file": "data/moe/cmn-310c.js",
+          "entries": 9341,
+          "bytes": 342312
+        },
+        "ㄍ": {
+          "file": "data/moe/cmn-310d.js",
+          "entries": 8289,
+          "bytes": 306648
+        },
+        "ㄎ": {
+          "file": "data/moe/cmn-310e.js",
+          "entries": 3457,
+          "bytes": 117524
+        },
+        "ㄏ": {
+          "file": "data/moe/cmn-310f.js",
+          "entries": 8449,
+          "bytes": 308464
+        },
+        "ㄐ": {
+          "file": "data/moe/cmn-3110.js",
+          "entries": 11550,
+          "bytes": 413201
+        },
+        "ㄑ": {
+          "file": "data/moe/cmn-3111.js",
+          "entries": 6324,
+          "bytes": 229754
+        },
+        "ㄒ": {
+          "file": "data/moe/cmn-3112.js",
+          "entries": 9412,
+          "bytes": 336167
+        },
+        "ㄓ": {
+          "file": "data/moe/cmn-3113.js",
+          "entries": 8161,
+          "bytes": 274865
+        },
+        "ㄔ": {
+          "file": "data/moe/cmn-3114.js",
+          "entries": 6691,
+          "bytes": 225388
+        },
+        "ㄕ": {
+          "file": "data/moe/cmn-3115.js",
+          "entries": 8356,
+          "bytes": 295240
+        },
+        "ㄖ": {
+          "file": "data/moe/cmn-3116.js",
+          "entries": 2368,
+          "bytes": 91495
+        },
+        "ㄗ": {
+          "file": "data/moe/cmn-3117.js",
+          "entries": 3472,
+          "bytes": 118763
+        },
+        "ㄘ": {
+          "file": "data/moe/cmn-3118.js",
+          "entries": 2732,
+          "bytes": 90030
+        },
+        "ㄙ": {
+          "file": "data/moe/cmn-3119.js",
+          "entries": 3625,
+          "bytes": 126327
+        },
+        "ㄚ": {
+          "file": "data/moe/cmn-311a.js",
+          "entries": 181,
+          "bytes": 8582
+        },
+        "ㄛ": {
+          "file": "data/moe/cmn-311b.js",
+          "entries": 13,
+          "bytes": 2327
+        },
+        "ㄜ": {
+          "file": "data/moe/cmn-311c.js",
+          "entries": 434,
+          "bytes": 14732
+        },
+        "ㄝ": {
+          "file": "data/moe/cmn-311d.js",
+          "entries": 1,
+          "bytes": 2116
+        },
+        "ㄞ": {
+          "file": "data/moe/cmn-311e.js",
+          "entries": 370,
+          "bytes": 14001
+        },
+        "ㄟ": {
+          "file": "data/moe/cmn-311f.js",
+          "entries": 1,
+          "bytes": 2116
+        },
+        "ㄠ": {
+          "file": "data/moe/cmn-3120.js",
+          "entries": 229,
+          "bytes": 8870
+        },
+        "ㄡ": {
+          "file": "data/moe/cmn-3121.js",
+          "entries": 157,
+          "bytes": 6421
+        },
+        "ㄢ": {
+          "file": "data/moe/cmn-3122.js",
+          "entries": 548,
+          "bytes": 19137
+        },
+        "ㄣ": {
+          "file": "data/moe/cmn-3123.js",
+          "entries": 74,
+          "bytes": 4312
+        },
+        "ㄤ": {
+          "file": "data/moe/cmn-3124.js",
+          "entries": 32,
+          "bytes": 3102
+        },
+        "ㄥ": {
+          "file": "data/moe/cmn-3125.js",
+          "entries": 1,
+          "bytes": 2114
+        },
+        "ㄦ": {
+          "file": "data/moe/cmn-3126.js",
+          "entries": 480,
+          "bytes": 19213
+        },
+        "ㄧ": {
+          "file": "data/moe/cmn-3127.js",
+          "entries": 10335,
+          "bytes": 368227
+        },
+        "ㄨ": {
+          "file": "data/moe/cmn-3128.js",
+          "entries": 4692,
+          "bytes": 168810
+        },
+        "ㄩ": {
+          "file": "data/moe/cmn-3129.js",
+          "entries": 3385,
+          "bytes": 109417
+        }
+      },
+      "mode": "cmn",
+      "dictionary": "教育部《重編國語辭典修訂本》",
+      "attribution": "中華民國教育部（Ministry of Education, R.O.C.）。《重編國語辭典修訂本》（版本編號：dict_revised_2015_20260929）網址：http://dict.revised.moe.edu.tw/",
+      "sourceUrl": "https://language.moe.gov.tw/001/Upload/Files/site_content/M0001/respub/dict_reviseddict_download.html",
+      "version": "dict_revised_2015_20260929",
+      "usageNote": "依《重編國語辭典修訂本》公眾授權使用說明：允許重製、散布、傳輸（含商業利用），不得修改個別條目之詞目、音讀等內容或轉為簡化字；字碼改換或不涉及更改條目內容之調整不在禁止範圍。使用者須完整保留使用說明、確認資料版本；發現原始內容錯誤或遺漏，應無償提供完整資訊予教育部研究及修訂參考。",
+      "downloaded": "2026-12-19",
+      "sourceFile": "dict_revised_2015_20260929.xlsx",
+      "sourceSha256": "bbbac6a820cac000cabf789d81b88338d94aa14f1d7eea6e16b495cf5c8dfa80",
+      "status": "imported-unreviewed",
+      "licence": "創用 CC 姓名標示-禁止改作 3.0 臺灣 (CC BY-ND 3.0 TW)",
+      "entries": 162426,
+      "bytes": 5825852
+    }
+  }
+}
