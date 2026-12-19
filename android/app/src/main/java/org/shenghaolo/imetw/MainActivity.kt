@@ -7,7 +7,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.Toast
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -22,9 +22,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Material-style settings: tonal background, rounded cards.
+        window.statusBarColor = android.graphics.Color.parseColor("#1f6f5c")
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 48, 48, 48)
+            setBackgroundColor(android.graphics.Color.parseColor("#eef2ee"))
         }
         layout.addView(TextView(this).apply {
             text = "IME-TW 臺灣語言輸入法\n\n1. 點「開啟輸入法設定」，啟用 IME-TW（系統會跳警告，這是所有第三方輸入法都有的）。\n2. 點「切換輸入法」，選 IME-TW。\n\n鍵盤完全離線：打字與學習資料只存在手機裡，永遠不上傳。只有下方的更新檢查會連 github.com 查版本與下載新版 APK，可以關閉。"
@@ -54,7 +57,14 @@ class MainActivity : Activity() {
             text = "用 ↑ ↓ 調整順序，候選字會照這個順序排。鍵盤上長按空白鍵也能調整，兩邊會同步。"
             textSize = 14f
         })
-        orderList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        orderList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 48f
+                setColor(android.graphics.Color.WHITE)
+            }
+            setPadding(32, 16, 32, 16)
+        }
         layout.addView(orderList)
         renderOrder()
 
@@ -90,7 +100,7 @@ class MainActivity : Activity() {
             }
         })
         layout.addView(statusText)
-        layout.addView(CheckBox(this).apply {
+        layout.addView(Switch(this).apply {
             text = "自動檢查更新（每日一次，有新版通知我）"
             isChecked = UpdateChecker.autoCheckEnabled(this@MainActivity)
             setOnCheckedChangeListener { _, checked ->

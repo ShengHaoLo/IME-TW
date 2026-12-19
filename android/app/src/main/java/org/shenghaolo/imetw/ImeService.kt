@@ -119,8 +119,32 @@ class ImeService : InputMethodService() {
         super.onStartInputView(info, restarting)
         // Pick up language-order changes made in the app settings screen.
         webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
+        applyDynamicColors()
         // Password fields: host apps switch IME or we simply never learn
         // (learning data is localStorage-only and never leaves the device).
+    }
+
+    /** Material You: feed system dynamic colors into the keyboard CSS
+     *  variables (API 31+; older devices keep the built-in palette). */
+    private fun applyDynamicColors() {
+        if (Build.VERSION.SDK_INT < 31) return
+        fun hex(res: Int) = String.format("#%06X", 0xFFFFFF and getColor(res))
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val js = if (dark) """
+            document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_200)}');
+            document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_700)}');
+            document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_900)}');
+            document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_800)}');
+            document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_700)}');
+        """ else """
+            document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_600)}');
+            document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_100)}');
+            document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_100)}');
+            document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_50)}');
+            document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_100)}');
+        """
+        webView?.evaluateJavascript(js, null)
     }
 
     override fun onDestroy() { webView?.destroy(); super.onDestroy() }
