@@ -23,11 +23,12 @@ test('dachen mode candidates across languages', () => {
   assert.ok(cmn.some((x) => x.text === '你'));
 });
 
-test('all extended Bopomofo U+31A0-31BF reachable from dachen keys', () => {
+test('extended Bopomofo reachable from dachen keys except ㆳㆸ-ㆿ (removed from cycles)', () => {
   const keys = DACHEN_ROWS.join('');
   const reachable = new Set([...keys, ...[...keys].flatMap((k) => variantsFor(k).map((v) => v.text))].join(''));
   const missing = [];
   for (let c = 0x31a0; c <= 0x31bf; c++) {
+    if (c === 0x31b3 || c >= 0x31b8) continue; // ㆳㆸ-ㆿ 移出循環
     if (!reachable.has(String.fromCharCode(c))) missing.push('U+' + c.toString(16));
   }
   assert.deepEqual(missing, []);

@@ -22,7 +22,7 @@ test('double tap within window converts, preview armed after first', () => {
   const second = dt.press('ㄅ', 1300);
   assert.equal(second.action, 'convert');
   assert.equal(second.target, 'ㆠ');
-  assert.equal(dt.pending(), null);
+  assert.equal(second.previewTarget, 'ㄅ'); // closed cycle back to plain
 });
 
 test('timeout or another key keeps plain symbol', () => {
@@ -38,14 +38,13 @@ test('timeout or another key keeps plain symbol', () => {
 });
 
 test('tone yin/yang toggle at same key', () => {
-  assert.equal(doubleTapTarget('ˊ'), '˥'); // 陽平 -> 超升調 (陰平 is a separate key)
-  assert.equal(doubleTapTarget('˥'), 'ˊ');
+  assert.equal(doubleTapTarget('ˊ'), '˥'); // 陽平 -> 高聲調 (陰平 is a separate key)
   assert.equal(doubleTapTarget('ˉ'), null); // 陰平 key does not toggle
   assert.equal(doubleTapTarget('ˇ'), 'ˋ'); // 陰上 -> 陽上
-  assert.equal(doubleTapTarget('˪'), '˫'); // 陰去 -> 陽去
-  assert.equal(doubleTapTarget('˫'), '˪');
+  assert.equal(doubleTapTarget('ˋ'), '˫'); // 陰去 -> 陽去
+  assert.equal(doubleTapTarget('˙'), '˪'); // -> 陰入 -> 陽入
   const dt = createDoubleTap(600);
-  assert.equal(dt.press('ˊ', 0).target, '˥'); // preview shows 超升調
+  assert.equal(dt.press('ˊ', 0).target, '˥'); // preview shows 高聲調
   assert.equal(dt.press('ˊ', 200).action, 'convert');
 });
 
@@ -59,7 +58,7 @@ test('third tap on ㄓ/ㄗ restores two plain symbols', () => {
   assert.equal(third.action, 'convert');
   assert.equal(third.from, 'ㄭ');
   assert.equal(third.target, 'ㄓㄓ');
-  assert.equal(dt.pending(), null);
+  assert.equal(third.previewTarget, 'ㄓ'); // closed cycle
   const dt2 = createDoubleTap(600);
   dt2.press('ㄗ', 0);
   assert.equal(dt2.press('ㄗ', 200).target, 'ㆡ');
@@ -137,8 +136,10 @@ test('checked coda symbols ㄉ/ㄍ/ㄏ and ㄉ/ㄏ voiced step skipped', () => {
 test('ㄅ/ㄉ/ㄍ/ㄏ without a preceding vowel keep initial meaning', () => {
   assert.equal(doubleTapTarget('ㄅ'), 'ㆠ'); // voiced, not coda
   assert.equal(doubleTapTarget('ㄍ'), 'ㆣ');
-  assert.equal(doubleTapPlan('ㄉ', ''), null);
-  assert.equal(doubleTapPlan('ㄏ', 'ㄅ'), null); // after an initial
+  assert.equal(doubleTapTarget('ㄉ'), 'ㆵ'); // 族語 ṟ 入聲聲母
+  assert.equal(doubleTapTarget('ㄏ'), 'ㆷ'); // 族語 ' 入聲聲母
+  assert.equal(doubleTapTarget('ㄎ'), 'ㆶ'); // 族語 q
+  assert.equal(doubleTapTarget('ㄩ'), 'ㆨ'); // 族語 ʉ
   const dt = createDoubleTap(600);
   assert.equal(dt.press('ㄅ', 0, '').action, 'plain'); // syllable-initial ㄅ, not coda
 });

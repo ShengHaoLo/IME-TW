@@ -60,8 +60,8 @@ const EXTRA = {
 
 // Extended Bopomofo for Hokkien sits under the plain Bopomofo letter it resembles (long-press or ⇧).
 const DACHEN_EXTRA = {
-  ㄅ: 'ㆠ', ㄆ: 'ㆴ', ㄇ: 'ㆬㆱ', ㄋ: 'ㆭㄫⁿ', ㄊ: 'ㆵ', ㄌ: 'ㆹ', ㄍ: 'ㆣㆸㆻㆼ', ㄎ: 'ㆶㆽ', ㄏ: 'ㆷ', ㄐ: 'ㆢ',
-  ㄗ: 'ㆡㆺ', ㄚ: 'ㆩㆮㆯㆰㆿ', ㄛ: 'ㆦㆧㆲㆾ', ㄜ: 'ㆤㆥ', ㄧ: 'ㆪㆨㆳ', ㄨ: 'ㆫ',
+  ㄅ: 'ㆠ', ㄆ: 'ㆴ', ㄇ: 'ㆬㆱ', ㄋ: 'ㆭㄫⁿ', ㄊ: 'ㆵ', ㄌ: '', ㄍ: 'ㆣㆻ', ㄎ: 'ㆶ', ㄏ: 'ㆷ', ㄐ: 'ㆢ',
+  ㄗ: 'ㆡ', ㄚ: 'ㆩㆮㆯㆰ', ㄛ: 'ㆦㆧㆲ', ㄜ: 'ㆤㆥ', ㄧ: 'ㆪㆨ', ㄨ: 'ㆫ',
   ˊ: '˪˫', ˇ: '˪', ˋ: '˫', '˙': '˙',
 };
 for (const [key, list] of Object.entries(DACHEN_EXTRA)) EXTRA[key] = [...list].map((c) => [c, 'nan']);
@@ -125,16 +125,24 @@ export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）�
 // After a vowel, ㄅ/ㄉ/ㄍ/ㄏ cycle through checked-coda states
 // (see CHECKED_CODA in createDoubleTap). Without a preceding vowel
 // they keep their plain initial meaning (ㄅ/ㄍ double-tap = ㆠ/ㆣ).
-export const DOUBLE_TAP = {
-  'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆢ', 'ㄓ': 'ㄭ',
-  'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
-  // Tone double-tap: 陰平/陽平 are separate Dachen positions, so no
-  // yin/yang toggle there. The 陽平 key (ˊ) double-taps to 高聲調 ˥
-  // (high-rising tone, e.g. 海陸客語/部分腔調的高聲調; symbol U+02E5),
-  // and back. Other tones toggle yin/yang at the same position:
-  // 陰上ˇ <-> 陽上ˋ, 陰去˪ <-> 陽去˫, 陽入˙ -> 陰去˪.
-  'ˊ': '˥', '˥': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
+// Closed double-tap cycles (confirmed prototype): press walks the
+// states at the same key position (key face previews the next symbol),
+// then returns to the plain symbol. No double-write stage except
+// ㄓ/ㄗ third tap (ㄓㄓ/ㄗㄗ). ㆳㆸ-ㆿ removed from cycles (dictionary
+// never uses them; still in symbol variants).
+// 族語入聲聲母: ㄎ->ㆶ (q), ㄏ->ㆷ ('), ㄍ->ㆣ->ㆻ (^), ㄉ->ㆵ (ṟ), ㄩ->ㆨ (ʉ).
+export const CYCLES = {
+  'ㄅ': ['ㆠ'], 'ㄍ': ['ㆣ', 'ㆻ'], 'ㄗ': ['ㆡ', 'ㄗㄗ'], 'ㄐ': ['ㆢ'], 'ㄓ': ['ㄭ', 'ㄓㄓ'],
+  'ㄎ': ['ㆶ'], 'ㄏ': ['ㆷ'], 'ㄉ': ['ㆵ'], 'ㄩ': ['ㆨ'],
+  'ㄚ': ['ㆩ'], 'ㄛ': ['ㆦ', 'ㆧ'], 'ㄜ': ['ㆥ'], 'ㄧ': ['ㆪ', 'ㆨ'], 'ㄨ': ['ㆫ'],
+  'ㄞ': ['ㆮ'], 'ㄠ': ['ㆯ'], 'ㄝ': ['ㆤ'],
+  // Tone cycles: ˊ陽平 -> ˥高聲調 -> back; ˇ陰上->ˋ陽上->back;
+  // ˋ陰去->˫陽去->back; ˙->˪陰入->˫陽入->back (臺/客; 華語 ˊ 仍陽平第一義).
+  'ˊ': ['˥'], 'ˇ': ['ˋ'], 'ˋ': ['˫'], '˙': ['˪', '˫'],
 };
+export const DOUBLE_TAP = Object.fromEntries(
+  Object.entries(CYCLES).map(([k, v]) => [k, v[0]]),
+);
 export const VOWELS = 'ㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㆦㆤㆨㆩㆧㆥㆪㆫㆮㆯ';
 const CODA = {
   'ㄇ': { 'ㄚ': 'ㆰ', 'ㆦ': 'ㆱ', suffix: 'ㆬ' },
@@ -197,10 +205,13 @@ export function createDoubleTap(windowMs = 600) {
           pending = { key, plan: next, at: now, checkedStage: plan.stage };
           return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
         }
-        const third = (key === 'ㄓ' || key === 'ㄗ') && plan.to !== key + key
-          ? { from: plan.to, to: key + key, preview: key + key } : null;
-        pending = third ? { key, plan: third, at: now } : null;
-        return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: third?.preview || null };
+        // Closed cycle: next state, or back to plain symbol.
+        const states = CYCLES[key] || [];
+        const idx = states.indexOf(plan.to);
+        const nextTo = idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
+        const next = { from: plan.to, to: nextTo, preview: nextTo };
+        pending = { key, plan: next, at: now };
+        return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
       }
       if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
         const plan = checkedNext(key, 1);
