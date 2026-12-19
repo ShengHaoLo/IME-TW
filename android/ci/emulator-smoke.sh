@@ -14,7 +14,7 @@ exec > >(tee "$OUT/ime-smoke.log") 2>&1
 
 snap() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 dump() { adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null 2>&1 || true; adb pull "/sdcard/$1.xml" "$OUT/$1.xml" || true; }
-fail() { echo "SMOKE FAIL: $1"; snap ime-fail; dump ime-ui-fail; adb shell ime list -a || true; exit 1; }
+fail() { echo "SMOKE FAIL: $1"; echo "::error title=SMOKE FAIL::$1"; snap ime-fail; dump ime-ui-fail; for f in "$OUT"/ime-ui-*.xml; do [ -f "$f" ] && echo "::notice title=$f::$(grep -o 'text="[^"]*"' "$f" | head -40 | tr '\n' ' ')"; done; adb shell ime list -s || true; exit 1; }
 
 echo "== devices =="; adb devices || fail "adb devices"
 adb wait-for-device || fail "wait-for-device"
