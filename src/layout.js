@@ -119,10 +119,12 @@ export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）�
 export const DOUBLE_TAP = {
   'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ', 'ㄗ': 'ㆡ', 'ㄐ': 'ㆡ',
   'ㄚ': 'ㆩ', 'ㄜ': 'ㆥ', 'ㄧ': 'ㆪ', 'ㄛ': 'ㆧ', 'ㄨ': 'ㆫ', 'ㄞ': 'ㆮ', 'ㄠ': 'ㆯ',
-  // Tone yin/yang toggle at the same key position (方音符號 tone marks):
-  // 陽平ˊ <-> 陰平ˉ, 陰上ˇ <-> 陽上ˋ (客語/華語上聲), 陰去˪ <-> 陽去˫,
-  // 陽入˙ -> 陰去˪ cycle entry for 入聲 languages without a yin-ru mark.
-  'ˊ': 'ˉ', 'ˉ': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
+  // Tone double-tap: 陰平/陽平 are separate Dachen positions, so no
+  // yin/yang toggle there. The 陽平 key (ˊ) double-taps to 超升調 ˥
+  // (high-rising tone, e.g. 海陸客語/部分腔調的超升調; symbol U+02E5),
+  // and back. Other tones toggle yin/yang at the same position:
+  // 陰上ˇ <-> 陽上ˋ, 陰去˪ <-> 陽去˫, 陽入˙ -> 陰去˪.
+  'ˊ': '˥', '˥': 'ˊ', 'ˇ': 'ˋ', 'ˋ': 'ˇ', '˪': '˫', '˫': '˪', '˙': '˪',
 };
 export const doubleTapTarget = (key) => DOUBLE_TAP[key] || null;
 
