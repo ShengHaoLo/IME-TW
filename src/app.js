@@ -3,6 +3,7 @@ import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
 } from './layout.js';
+import { normalizeOrder, normalizeOff } from './settings.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 
 // Dictionaries load in the background; typing works (conversions only) before they arrive.
@@ -38,18 +39,36 @@ const state = {
   sugg: [],       // next-word suggestions shown while not composing
 };
 
+// On Android the app settings screen and this keyboard share one source of
+// truth: SharedPreferences via the bridge (order/off). localStorage mirrors it
+// and is the fallback on the web; a pre-existing localStorage order (set by
+// long-pressing space before this existed) is migrated into the bridge.
+const bridgeGet = (k) => {
+  try {
+    const raw = k === 'order' ? IME?.getOrder?.() : k === 'off' ? IME?.getOff?.() : null;
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+};
 const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(`ime-tw-${k}`)); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`ime-tw-${k}`, JSON.stringify(v)); } catch { /* ignore */ } },
+  get(k) {
+    const fromBridge = bridgeGet(k);
+    if (fromBridge) return fromBridge;
+    try { return JSON.parse(localStorage.getItem(`ime-tw-${k}`)); } catch { return null; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(`ime-tw-${k}`, JSON.stringify(v)); } catch { /* ignore */ }
+    try {
+      if (k === 'order') IME?.setOrder?.(JSON.stringify(v));
+      if (k === 'off') IME?.setOff?.(JSON.stringify(v));
+    } catch { /* ignore */ }
+  },
 };
 
-const savedOrder = store.get('order');
-if (Array.isArray(savedOrder)) {
-  const known = savedOrder.filter((l) => LANGS.includes(l));
-  state.order = [...new Set([...known, ...LANGS])];
-}
-const savedOff = store.get('off');
-if (Array.isArray(savedOff)) state.off = savedOff.filter((l) => LANGS.includes(l)).slice(0, LANGS.length - 1);
+state.order = normalizeOrder(store.get('order'), LANGS);
+state.off = normalizeOff(store.get('off'), LANGS);
+// Migrate a keyboard-only order into shared storage so the app screen sees it.
+if (IME?.setOrder && !bridgeGet('order')) store.set('order', state.order);
+if (IME?.setOff && !bridgeGet('off') && state.off.length) store.set('off', state.off);
 if (IND_LANGS.some(([c]) => c === store.get('ind'))) state.ind = store.get('ind');
 if (store.get('fullwidth') === false) state.fullwidth = false;
 if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
@@ -789,6 +808,20 @@ function setActive(lang, on) {
   updateHint();
   refresh();
 }
+
+// Called by the Android shell every time the keyboard opens, so changes made
+// in the app settings screen apply immediately (and vice versa via store.set).
+window.__imeReloadSettings = () => {
+  const order = normalizeOrder(bridgeGet('order'), LANGS);
+  const off = normalizeOff(bridgeGet('off'), LANGS);
+  if (order.join() === state.order.join() && off.join() === state.off.join()) return;
+  state.order = order;
+  state.off = off;
+  renderPriority();
+  buildKeyboard();
+  updateHint();
+  refresh();
+};
 
 // ---- Language priority: draggable list in the menu and in the space-bar popup ----
 
