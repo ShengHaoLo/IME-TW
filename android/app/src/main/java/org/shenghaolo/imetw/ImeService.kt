@@ -1,14 +1,19 @@
 package org.shenghaolo.imetw
 
+import android.content.res.Configuration
+import android.graphics.Color
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.LinearLayout
 import androidx.webkit.WebViewAssetLoader
 
 /** System keyboard shell: the existing PWA keyboard runs in a WebView,
@@ -33,6 +38,11 @@ class ImeService : InputMethodService() {
                 currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
             }
         }
+        // Language priority shared with the app settings screen.
+        @JavascriptInterface fun getOrder(): String? = SettingsStore.getOrderJson(this@ImeService)
+        @JavascriptInterface fun setOrder(json: String) = SettingsStore.setOrderJson(this@ImeService, json)
+        @JavascriptInterface fun getOff(): String? = SettingsStore.getOffJson(this@ImeService)
+        @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
     }
 
     override fun onCreateInputView(): View {
@@ -49,11 +59,48 @@ class ImeService : InputMethodService() {
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
         webView = wv
-        return wv
+
+        // Bottom spacer so the gesture bar / system menu symbols never cover
+        // the space row: navigation-bar inset + breathing room, with a floor
+        // for gesture-nav devices that report a tiny inset.
+        val density = resources.displayMetrics.density
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val spacer = View(this).apply {
+            setBackgroundColor(Color.parseColor(if (dark) "#151a18" else "#f6f7f4"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (32 * density).toInt(),
+            )
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(wv, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(spacer)
+        }
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val navBottom = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            } else {
+                @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+            }
+            val minSpacer = (32 * density).toInt()
+            val extra = (12 * density).toInt()
+            spacer.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                maxOf(minSpacer, navBottom + extra),
+            )
+            insets
+        }
+        return root
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // Pick up language-order changes made in the app settings screen.
+        webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
         // Password fields: host apps switch IME or we simply never learn
         // (learning data is localStorage-only and never leaves the device).
     }

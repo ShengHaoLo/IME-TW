@@ -1,0 +1,43 @@
+package org.shenghaolo.imetw
+
+import android.content.Context
+import org.json.JSONArray
+
+/** Single source of truth for language priority, shared by the app settings
+ *  screen and the IME keyboard (via the JS bridge). Values are JSON arrays of
+ *  language codes, e.g. ["hak","cmn","ind","nan","eng"]. */
+object SettingsStore {
+    val LANGS = listOf("nan", "hak", "cmn", "ind", "eng")
+    val LANG_NAME = mapOf(
+        "nan" to "臺語", "hak" to "客語", "cmn" to "華語",
+        "ind" to "族語", "eng" to "英語",
+    )
+
+    private fun prefs(ctx: Context) =
+        ctx.getSharedPreferences("ime-tw-settings", Context.MODE_PRIVATE)
+
+    fun getOrderJson(ctx: Context): String? = prefs(ctx).getString("order", null)
+    fun getOffJson(ctx: Context): String? = prefs(ctx).getString("off", null)
+    fun setOrderJson(ctx: Context, json: String) =
+        prefs(ctx).edit().putString("order", json).apply()
+    fun setOffJson(ctx: Context, json: String) =
+        prefs(ctx).edit().putString("off", json).apply()
+
+    private fun parse(json: String?): List<String> = try {
+        val arr = JSONArray(json ?: "[]")
+        (0 until arr.length()).map { arr.getString(it) }.filter { it in LANGS }
+    } catch (e: Exception) { emptyList() }
+
+    /** Saved order first, any missing languages appended in default order. */
+    fun order(ctx: Context): List<String> =
+        (parse(getOrderJson(ctx)) + LANGS).distinct()
+
+    fun off(ctx: Context): List<String> =
+        parse(getOffJson(ctx)).distinct().take(LANGS.size - 1)
+
+    fun saveOrder(ctx: Context, order: List<String>) =
+        setOrderJson(ctx, JSONArray(order).toString())
+
+    fun saveOff(ctx: Context, off: List<String>) =
+        setOffJson(ctx, JSONArray(off).toString())
+}

@@ -115,4 +115,4 @@ header h1 { flex: 1 1 100%; }
 
 /* Android IME shell: keyboard only, host app owns the text field. */
 body.ime-mode header, body.ime-mode #pad, body.ime-mode footer, body.ime-mode .tools { display: none; }
-body.ime-mode main { padding-top: .25rem; }
+body.ime-mode main { padding-top: .25rem; padding-bottom: calc(env(safe-area-inset-bottom) + .75rem); }
