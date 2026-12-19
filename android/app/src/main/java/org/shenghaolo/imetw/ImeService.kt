@@ -17,7 +17,9 @@ import android.widget.LinearLayout
 import androidx.webkit.WebViewAssetLoader
 
 /** System keyboard shell: the existing PWA keyboard runs in a WebView,
- *  text goes to the host app through this bridge. Fully offline. */
+ *  text goes to the host app through this bridge. Fully offline: the
+ *  WebView is sealed to bundled assets (see network isolation below);
+ *  only the app's update checker may use the network, github.com only. */
 class ImeService : InputMethodService() {
     private var webView: WebView? = null
 
@@ -52,10 +54,26 @@ class ImeService : InputMethodService() {
         val wv = WebView(this)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true // learning data stays on-device
+        // Network isolation: the keyboard must never reach the network.
+        // INTERNET permission exists at app level for the update checker
+        // (UpdateChecker.kt, github.com only); the keyboard path is sealed
+        // here: only bundled assets under appassets.androidplatform.net
+        // load, every other request is answered with an empty response,
+        // and navigation away from the local page is refused.
+        wv.settings.allowFileAccess = false
+        wv.settings.allowContentAccess = false
+        wv.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         wv.addJavascriptInterface(Bridge(), "AndroidIME")
         wv.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(req.url)
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
+                if (req.url.host == "appassets.androidplatform.net") {
+                    return loader.shouldInterceptRequest(req.url)
+                }
+                // Block http/https (and anything else) from the keyboard.
+                return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean =
+                req.url.host != "appassets.androidplatform.net"
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
         webView = wv
@@ -101,8 +119,32 @@ class ImeService : InputMethodService() {
         super.onStartInputView(info, restarting)
         // Pick up language-order changes made in the app settings screen.
         webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
+        applyDynamicColors()
         // Password fields: host apps switch IME or we simply never learn
         // (learning data is localStorage-only and never leaves the device).
+    }
+
+    /** Material You: feed system dynamic colors into the keyboard CSS
+     *  variables (API 31+; older devices keep the built-in palette). */
+    private fun applyDynamicColors() {
+        if (Build.VERSION.SDK_INT < 31) return
+        fun hex(res: Int) = String.format("#%06X", 0xFFFFFF and getColor(res))
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val js = if (dark) """
+            document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_200)}');
+            document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_700)}');
+            document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_900)}');
+            document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_800)}');
+            document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_700)}');
+        """ else """
+            document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_600)}');
+            document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_100)}');
+            document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_100)}');
+            document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_50)}');
+            document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_100)}');
+        """
+        webView?.evaluateJavascript(js, null)
     }
 
     override fun onDestroy() { webView?.destroy(); super.onDestroy() }

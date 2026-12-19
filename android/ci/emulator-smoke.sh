@@ -20,6 +20,11 @@ echo "== devices =="; adb devices || fail "adb devices"
 adb wait-for-device || fail "wait-for-device"
 echo "== install $APK =="; ls -l "$APK" || fail "apk missing"
 adb install -r "$APK" || fail "adb install"
+echo "== reinstall over existing (fixed signing key) =="
+adb install -r "$APK" || fail "adb reinstall over existing install"
+echo "reinstall OK: same signature accepted as update"
+adb shell pm path "$PKG" >/dev/null || fail "package path"
+echo "::notice title=launcher-icon::$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | tr '\n' ' ')"
 echo "== ime list before =="; adb shell ime list -s || true
 echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '\n' ' ')"
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
@@ -41,6 +46,9 @@ snap ime-settings
 grep -q '語言優先順序' "$OUT/ime-ui-before.xml" || fail "settings section missing"
 grep -q '臺語' "$OUT/ime-ui-before.xml" || fail "language rows missing"
 echo "settings UI present in app"
+grep -q '檢查更新' "$OUT/ime-ui-before.xml" || fail "update check UI missing"
+grep -q '目前版本' "$OUT/ime-ui-before.xml" || fail "version text missing"
+echo "update UI present in app"
 python3 - "$OUT/ime-ui-before.xml" <<'PY' || fail "tap test_input"
 import re, subprocess, sys
 xml = open(sys.argv[1]).read()

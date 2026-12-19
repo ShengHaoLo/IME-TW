@@ -9,10 +9,27 @@ android {
         applicationId 'org.shenghaolo.imetw'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        // CI run number makes every published APK newer than the last;
+        // local builds fall back to 1000.
+        versionCode 1000 + (System.getenv('GITHUB_RUN_NUMBER')?.toInteger() ?: 0)
+        versionName "0.2.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
     }
-    buildTypes { release { minifyEnabled false } }
+    signingConfigs {
+        // Fixed debug key (see android/keystore/README.md): CI runners are
+        // ephemeral, so the default debug keystore changed every build and
+        // Android refused to install new APKs over old ones.
+        debug {
+            storeFile file("$buildDir/debug.p12")
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+            storeType 'PKCS12'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
     sourceSets { main { assets.srcDirs = ['src/main/assets', "$buildDir/generated/imeAssets"] } }
@@ -25,5 +42,19 @@ tasks.register('copyImeAssets', Copy) {
     }
     into "$buildDir/generated/imeAssets/ime"
 }
-preBuild.dependsOn copyImeAssets
-dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
+// Decode the committed base64 keystore (text, so it can live in git).
+tasks.register('decodeDebugKeystore') {
+    def b64 = file("$rootDir/keystore/debug.p12.b64")
+    def out = file("$buildDir/debug.p12")
+    inputs.file b64
+    outputs.file out
+    doLast {
+        out.parentFile.mkdirs()
+        out.bytes = b64.text.replaceAll(/\s/, '').decodeBase64()
+    }
+}
+preBuild.dependsOn copyImeAssets, decodeDebugKeystore
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.work:work-runtime-ktx:2.9.0'
+}

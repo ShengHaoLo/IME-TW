@@ -99,7 +99,13 @@ const graphemes = (s) => (typeof Intl.Segmenter === 'function'
 
 // ---- Text output ----
 
+let capNext = false;
 function insert(text) {
+  if (text.length > 1) {
+    const clip = [text, ...(store.get('clip') || []).filter((t) => t !== text)].slice(0, 20);
+    store.set('clip', clip);
+  }
+  if (/[.!?。！？]\s?$/.test(text)) capNext = true;
   if (IME) { IME.commit(text); return; }
   pad.setRangeText(text, pad.selectionStart, pad.selectionEnd, 'end');
   pad.dispatchEvent(new Event('input'));
@@ -179,7 +185,7 @@ function personalise(list) {
 }
 
 function refresh() {
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer));
+  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, { typo: store.get('typo') !== false }));
   state.sel = 0;
   render();
 }
@@ -372,7 +378,11 @@ function commitRaw() {
 function typePlain(c) {
   state.cycle = null;
   if (!state.on) { insert(c); return; }
-  if (/[A-Za-z]/.test(c) || c === "'" || (state.buffer && /[0-9^-]/.test(c))) { state.buffer += c; refresh(); return; }
+  if (/[A-Za-z]/.test(c) || c === "'" || (state.buffer && /[0-9^-]/.test(c))) {
+    if (capNext && store.get('autocap') !== false && !state.buffer && /[a-z]/.test(c)) c = c.toUpperCase();
+    capNext = false;
+    state.buffer += c; refresh(); return;
+  }
   if (state.buffer) commit();
   insert(c);
 }
@@ -1133,3 +1143,73 @@ if (!IME && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   });
   $('update-banner')?.addEventListener('click', () => location.reload());
 }
+
+// ---- Gboard-style basics: emoji, local clipboard, height, haptics, dict ----
+const EMOJI = '😀😁😂🤣😊😍😘😎🤔😴😷🥳😭😡👍👎👏🙏💪🔥✨🎉❤️💔⭐🌙☀️🌧️🍚🍜🍺☕🐶🐱🌸🌿🚗✈️🏠📱💻📚✏️✅❌⚠️💡🎵⚽'.match(/\p{Extended_Pictographic}(?:\uFE0F)?/gu) || [];
+$('emoji-grid').replaceChildren(...EMOJI.map((e) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', `插入 ${e}`);
+  b.addEventListener('click', () => { insert(e); closeMenu(); });
+  return b;
+}));
+function renderClip() {
+  const clip = store.get('clip') || [];
+  $('clip-list').replaceChildren(...(clip.length ? clip.map((t) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = t;
+    b.addEventListener('click', () => { insert(t); closeMenu(); });
+    return b;
+  }) : [Object.assign(document.createElement('span'), { textContent: '（尚無）' })]));
+}
+$('clip-clear').addEventListener('click', () => { store.set('clip', []); renderClip(); });
+function renderDict() {
+  const top = Object.entries(learn.uni).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  $('dict-list').replaceChildren(...(top.length ? top.map(([t, n]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = `${t} ×${n} ✕`;
+    b.setAttribute('aria-label', `刪除學習詞 ${t}`);
+    b.addEventListener('click', () => { delete learn.uni[t]; saveLearn(); renderDict(); });
+    return b;
+  }) : [Object.assign(document.createElement('span'), { textContent: '（尚無學習資料）' })]));
+}
+$('dict-clear').addEventListener('click', () => {
+  learn.pref = {}; learn.uni = {}; learn.bi = {}; saveLearn(); renderDict();
+});
+const heightInput = $('kbd-height');
+heightInput.value = store.get('keyH') || 46;
+document.documentElement.style.setProperty('--key-h', `${heightInput.value}px`);
+heightInput.addEventListener('input', () => {
+  document.documentElement.style.setProperty('--key-h', `${heightInput.value}px`);
+  store.set('keyH', Number(heightInput.value));
+});
+const vibBtn = $('toggle-vibrate');
+vibBtn.setAttribute('aria-pressed', String(store.get('vibrate') === true));
+vibBtn.addEventListener('click', () => {
+  const on = store.get('vibrate') !== true;
+  store.set('vibrate', on);
+  vibBtn.setAttribute('aria-pressed', String(on));
+  if (on) navigator.vibrate?.(15);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (store.get('vibrate') === true && e.target.closest?.('.key')) navigator.vibrate?.(10);
+}, true);
+const capBtn = $('toggle-autocap');
+capBtn.setAttribute('aria-pressed', String(store.get('autocap') !== false));
+capBtn.addEventListener('click', () => {
+  const on = store.get('autocap') === false;
+  store.set('autocap', on);
+  capBtn.setAttribute('aria-pressed', String(on));
+});
+$('menu-btn').addEventListener('click', () => { renderClip(); renderDict(); });
+
+const typoBtn = document.createElement('button');
+typoBtn.type = 'button';
+typoBtn.textContent = 'typo 校正候選';
+typoBtn.setAttribute('aria-pressed', String(store.get('typo') !== false));
+typoBtn.addEventListener('click', () => {
+  const on = store.get('typo') === false;
+  store.set('typo', on);
+  typoBtn.setAttribute('aria-pressed', String(on));
+  refresh();
+});
+$('toggle-autocap').after(typoBtn);
