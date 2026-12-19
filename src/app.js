@@ -185,7 +185,7 @@ function personalise(list) {
 }
 
 function refresh() {
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer));
+  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, { typo: store.get('typo') !== false }));
   state.sel = 0;
   render();
 }
@@ -1201,3 +1201,15 @@ capBtn.addEventListener('click', () => {
   capBtn.setAttribute('aria-pressed', String(on));
 });
 $('menu-btn').addEventListener('click', () => { renderClip(); renderDict(); });
+
+const typoBtn = document.createElement('button');
+typoBtn.type = 'button';
+typoBtn.textContent = 'typo 校正候選';
+typoBtn.setAttribute('aria-pressed', String(store.get('typo') !== false));
+typoBtn.addEventListener('click', () => {
+  const on = store.get('typo') === false;
+  store.set('typo', on);
+  typoBtn.setAttribute('aria-pressed', String(on));
+  refresh();
+});
+$('toggle-autocap').after(typoBtn);
