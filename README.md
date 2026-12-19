@@ -1,5 +1,7 @@
 # IME-TW
 
+[![CI](https://github.com/ShengHaoLo/IME-TW/actions/workflows/ci.yml/badge.svg)](https://github.com/ShengHaoLo/IME-TW/actions/workflows/ci.yml)
+
 Input method editor for Taiwanese languages: Hokkien (臺語), Hakka (客語),
 Mandarin (華語) and an Indigenous-language writing framework (原住民族語),
 with CJK characters, extended Bopomofo (方音符號 ㆠㆣㆦ…) and Latin scripts
