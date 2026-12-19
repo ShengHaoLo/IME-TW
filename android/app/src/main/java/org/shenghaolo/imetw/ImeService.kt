@@ -17,7 +17,9 @@ import android.widget.LinearLayout
 import androidx.webkit.WebViewAssetLoader
 
 /** System keyboard shell: the existing PWA keyboard runs in a WebView,
- *  text goes to the host app through this bridge. Fully offline. */
+ *  text goes to the host app through this bridge. Fully offline: the
+ *  WebView is sealed to bundled assets (see network isolation below);
+ *  only the app's update checker may use the network, github.com only. */
 class ImeService : InputMethodService() {
     private var webView: WebView? = null
 
@@ -52,10 +54,26 @@ class ImeService : InputMethodService() {
         val wv = WebView(this)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true // learning data stays on-device
+        // Network isolation: the keyboard must never reach the network.
+        // INTERNET permission exists at app level for the update checker
+        // (UpdateChecker.kt, github.com only); the keyboard path is sealed
+        // here: only bundled assets under appassets.androidplatform.net
+        // load, every other request is answered with an empty response,
+        // and navigation away from the local page is refused.
+        wv.settings.allowFileAccess = false
+        wv.settings.allowContentAccess = false
+        wv.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         wv.addJavascriptInterface(Bridge(), "AndroidIME")
         wv.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(req.url)
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
+                if (req.url.host == "appassets.androidplatform.net") {
+                    return loader.shouldInterceptRequest(req.url)
+                }
+                // Block http/https (and anything else) from the keyboard.
+                return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean =
+                req.url.host != "appassets.androidplatform.net"
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
         webView = wv
