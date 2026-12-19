@@ -46,9 +46,21 @@ snap ime-settings
 grep -q '語言優先順序' "$OUT/ime-ui-before.xml" || fail "settings section missing"
 grep -q '臺語' "$OUT/ime-ui-before.xml" || fail "language rows missing"
 echo "settings UI present in app"
-grep -q '檢查更新' "$OUT/ime-ui-before.xml" || fail "update check UI missing"
-grep -q '目前版本' "$OUT/ime-ui-before.xml" || fail "version text missing"
-echo "update UI present in app"
+# Update section sits below the language-priority rows; scroll down
+# before asserting it (it is not in the initial UI dump).
+read -r SW SH <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
+echo "screen ${SW}x${SH}"
+swipe_frac() { adb shell input swipe "$(python3 -c "print(int($SW*$1))")" "$(python3 -c "print(int($SH*$2))")" "$(python3 -c "print(int($SW*$3))")" "$(python3 -c "print(int($SH*$4))")" 300; sleep 0.8; }
+for i in 1 2 3 4; do swipe_frac 0.5 0.8 0.5 0.3; done
+dump ime-ui-update
+snap ime-update
+grep -q '檢查更新' "$OUT/ime-ui-update.xml" || fail "update check UI missing after scroll"
+grep -q '目前版本' "$OUT/ime-ui-update.xml" || fail "version text missing after scroll"
+echo "update UI present in app (after scroll)"
+# Scroll back to the top so test_input is tappable again.
+for i in 1 2 3 4 5 6; do swipe_frac 0.5 0.3 0.5 0.85; done
+dump ime-ui-before
+grep -q 'test_input' "$OUT/ime-ui-before.xml" || fail "test_input missing after scroll back"
 python3 - "$OUT/ime-ui-before.xml" <<'PY' || fail "tap test_input"
 import re, subprocess, sys
 xml = open(sys.argv[1]).read()

@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDoubleTap, doubleTapTarget } from '../src/layout.js';
+import { createDoubleTap, doubleTapPlan, doubleTapTarget } from '../src/layout.js';
 
 test('voiced and nasalized targets', () => {
   assert.equal(doubleTapTarget('ㄅ'), 'ㆠ');
   assert.equal(doubleTapTarget('ㄍ'), 'ㆣ');
   assert.equal(doubleTapTarget('ㄗ'), 'ㆡ');
+  assert.equal(doubleTapTarget('ㄐ'), 'ㆢ'); // voiced ㄐ (not ㆡ)
+  assert.equal(doubleTapTarget('ㄓ'), 'ㄭ'); // empty rhyme, not voiced
   assert.equal(doubleTapTarget('ㄚ'), 'ㆩ');
   assert.equal(doubleTapTarget('ㄨ'), 'ㆫ');
   assert.equal(doubleTapTarget('ㄋ'), null);
@@ -16,7 +18,7 @@ test('double tap within window converts, preview armed after first', () => {
   const first = dt.press('ㄅ', 1000);
   assert.equal(first.action, 'plain');
   assert.equal(first.target, 'ㆠ'); // UI previews this on the key
-  assert.equal(dt.pending().target, 'ㆠ');
+  assert.equal(dt.pending().plan.preview, 'ㆠ');
   const second = dt.press('ㄅ', 1300);
   assert.equal(second.action, 'convert');
   assert.equal(second.target, 'ㆠ');
@@ -45,4 +47,98 @@ test('tone yin/yang toggle at same key', () => {
   const dt = createDoubleTap(600);
   assert.equal(dt.press('ˊ', 0).target, '˥'); // preview shows 超升調
   assert.equal(dt.press('ˊ', 200).action, 'convert');
+});
+
+test('third tap on ㄓ/ㄗ restores two plain symbols', () => {
+  const dt = createDoubleTap(600);
+  dt.press('ㄓ', 0);
+  const second = dt.press('ㄓ', 200);
+  assert.equal(second.target, 'ㄭ');
+  assert.equal(second.previewTarget, 'ㄓㄓ');
+  const third = dt.press('ㄓ', 400);
+  assert.equal(third.action, 'convert');
+  assert.equal(third.from, 'ㄭ');
+  assert.equal(third.target, 'ㄓㄓ');
+  assert.equal(dt.pending(), null);
+  const dt2 = createDoubleTap(600);
+  dt2.press('ㄗ', 0);
+  assert.equal(dt2.press('ㄗ', 200).target, 'ㆡ');
+  const third2 = dt2.press('ㄗ', 400);
+  assert.equal(third2.from, 'ㆡ');
+  assert.equal(third2.target, 'ㄗㄗ');
+});
+
+test('nasal codas after a vowel: ㄇ/ㄋ/ㄦ double-tap', () => {
+  // ㄇ labial nasal coda
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄚ'), { from: 'ㄚㄇ', to: 'ㆰ', preview: 'ㆰ' });
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㆦ'), { from: 'ㆦㄇ', to: 'ㆱ', preview: 'ㆱ' });
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄧ'), { from: 'ㄧㄇ', to: 'ㄧㆬ', preview: 'ㆬ' });
+  // ㄋ nasal coda; ㄛ+ㄋㄋ is the back-vowel nasal rhyme ㆲ
+  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄚ'), { from: 'ㄚㄋ', to: 'ㄢ', preview: 'ㄢ' });
+  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄛ'), { from: 'ㄛㄋ', to: 'ㆲ', preview: 'ㆲ' });
+  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄧ'), { from: 'ㄧㄋ', to: 'ㄧㄣ', preview: 'ㄣ' });
+  // ㄦ velar nasal coda ㆭ
+  assert.deepEqual(doubleTapPlan('ㄦ', 'ㄚ'), { from: 'ㄚㄦ', to: 'ㄤ', preview: 'ㄤ' });
+  assert.deepEqual(doubleTapPlan('ㄦ', 'ㆦ'), { from: 'ㆦㄦ', to: 'ㆲ', preview: 'ㆲ' });
+  assert.deepEqual(doubleTapPlan('ㄦ', 'ㄧ'), { from: 'ㄧㄦ', to: 'ㄧㆭ', preview: 'ㆭ' });
+  // state machine carries the contextual plan through
+  const dt = createDoubleTap(600);
+  assert.equal(dt.press('ㄋ', 0, 'ㄛ').target, 'ㆲ'); // preview
+  const r = dt.press('ㄋ', 200, 'ㄋ');
+  assert.equal(r.action, 'convert');
+  assert.equal(r.from, 'ㄛㄋ');
+  assert.equal(r.target, 'ㆲ');
+});
+
+test('ㄇ/ㄋ/ㄦ without a preceding vowel keep plain meaning', () => {
+  for (const key of ['ㄇ', 'ㄋ', 'ㄦ']) {
+    assert.equal(doubleTapPlan(key, ''), null);
+    assert.equal(doubleTapPlan(key, 'ㄅ'), null); // after an initial
+    assert.equal(doubleTapTarget(key), null);
+  }
+});
+
+test('checked-tone coda cycle after a vowel: ㄅ four states + cycle', () => {
+  const dt = createDoubleTap(600);
+  // 1st: 入聲韻尾 alone (emit ㆴ directly), preview next state
+  const r1 = dt.press('ㄅ', 0, 'ㄚ');
+  assert.equal(r1.action, 'emit');
+  assert.equal(r1.target, 'ㆴ');
+  assert.equal(r1.previewTarget, 'ㆴㄅ');
+  // 2nd: coda + voiceless initial of next syllable
+  const r2 = dt.press('ㄅ', 200, 'ㆴ');
+  assert.deepEqual([r2.from, r2.target, r2.previewTarget], ['ㆴ', 'ㆴㄅ', 'ㆴㆠ']);
+  // 3rd: coda + voiced initial
+  const r3 = dt.press('ㄅ', 400, 'ㄅ');
+  assert.deepEqual([r3.from, r3.target, r3.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㄅ']);
+  // 4th: 舒聲韻 (coda dropped) + voiceless initial
+  const r4 = dt.press('ㄅ', 600, 'ㆠ');
+  assert.deepEqual([r4.from, r4.target, r4.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㆴ']);
+  // 5th: cycles back to coda alone
+  const r5 = dt.press('ㄅ', 800, 'ㄅ');
+  assert.deepEqual([r5.from, r5.target], ['ㄅ', 'ㆴ']);
+});
+
+test('checked coda symbols ㄉ/ㄍ/ㄏ and ㄉ/ㄏ voiced step skipped', () => {
+  for (const [key, coda] of [['ㄉ', 'ㆵ'], ['ㄍ', 'ㆶ'], ['ㄏ', 'ㆷ']]) {
+    const dt = createDoubleTap(600);
+    assert.equal(dt.press(key, 0, 'ㄚ').target, coda);
+  }
+  const dt = createDoubleTap(600); // ㄍ voiced initial ㆣ exists
+  dt.press('ㄍ', 0, 'ㄚ');
+  dt.press('ㄍ', 200, 'ㆶ');
+  assert.equal(dt.press('ㄍ', 400, 'ㄍ').target, 'ㆶㆣ');
+  const dt2 = createDoubleTap(600); // ㄉ: no voiced symbol, 3rd = 舒聲韻+清聲母
+  dt2.press('ㄉ', 0, 'ㄚ');
+  assert.equal(dt2.press('ㄉ', 200, 'ㆵ').target, 'ㆵㄉ');
+  assert.equal(dt2.press('ㄉ', 400, 'ㄉ').target, 'ㄉ');
+});
+
+test('ㄅ/ㄉ/ㄍ/ㄏ without a preceding vowel keep initial meaning', () => {
+  assert.equal(doubleTapTarget('ㄅ'), 'ㆠ'); // voiced, not coda
+  assert.equal(doubleTapTarget('ㄍ'), 'ㆣ');
+  assert.equal(doubleTapPlan('ㄉ', ''), null);
+  assert.equal(doubleTapPlan('ㄏ', 'ㄅ'), null); // after an initial
+  const dt = createDoubleTap(600);
+  assert.equal(dt.press('ㄅ', 0, '').action, 'plain'); // syllable-initial ㄅ, not coda
 });
