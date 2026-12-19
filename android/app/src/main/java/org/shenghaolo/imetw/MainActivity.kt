@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -27,6 +28,11 @@ class MainActivity : Activity() {
             setOnClickListener {
                 (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             }
+        })
+        layout.addView(EditText(this).apply {
+            id = R.id.test_input
+            hint = "在這裡試打（例如 tai5，空白選字）"
+            textSize = 18f
         })
         setContentView(layout)
     }
