@@ -21,8 +21,12 @@ adb wait-for-device || fail "wait-for-device"
 echo "== install $APK =="; ls -l "$APK" || fail "apk missing"
 adb install -r "$APK" || fail "adb install"
 echo "== ime list before =="; adb shell ime list -s || true
-adb shell ime enable "$IME" || fail "ime enable"
-adb shell ime set "$IME" || fail "ime set"
+echo "::notice title=ime-list-a::$(adb shell ime list -a | grep -A2 -i imetw | tr '\n' ' ')"
+REAL_ID=$(adb shell ime list -a | sed -n 's/.*mId=\([^ ]*imetw[^ ]*\).*/\1/p' | head -1 | tr -d '\r')
+echo "real ime id: $REAL_ID"
+[ -n "$REAL_ID" ] && IME="$REAL_ID"
+adb shell ime enable "$IME" || fail "ime enable $IME"
+adb shell ime set "$IME" || fail "ime set $IME"
 adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
 
 adb shell am start -n "$PKG/.MainActivity" || fail "am start"
