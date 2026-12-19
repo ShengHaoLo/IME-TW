@@ -265,7 +265,51 @@ const capitalise = (t) => t[0].toUpperCase() + t.slice(1);
 
 // `order` is the user's language priority; hits from every language are shown, best-ranked first:
 // the primary language's matches, other languages' exact matches, a few completions each, then the remainder.
-export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = () => 0) {
+// Edit-distance-1 variants of a Latin key (delete / transpose / replace /
+// insert one letter). Bounded: ~54n index lookups for an n-letter key,
+// n capped at 16, so it stays fast against the full dictionaries.
+export function typoVariants(key) {
+  const out = new Set();
+  const abc = 'abcdefghijklmnopqrstuvwxyz';
+  for (let i = 0; i < key.length; i++) {
+    out.add(key.slice(0, i) + key.slice(i + 1)); // missing letter typed extra
+    if (i + 1 < key.length) out.add(key.slice(0, i) + key[i + 1] + key[i] + key.slice(i + 2)); // transposed
+    for (const c of abc) if (c !== key[i]) out.add(key.slice(0, i) + c + key.slice(i + 1)); // wrong letter
+  }
+  for (let i = 0; i <= key.length; i++) {
+    for (const c of abc) out.add(key.slice(0, i) + c + key.slice(i)); // dropped letter
+  }
+  out.delete(key);
+  return out;
+}
+
+// Correction candidates: exact dictionary hits for edit-distance-1 keys.
+// Keys are toneless, so a wrong/omitted tone digit is already tolerated.
+function typoCandidates(latin, dicts, order, existing) {
+  if (latin.length < 3 || latin.length > 16) return [];
+  const found = new Map();
+  for (const variant of typoVariants(latin)) {
+    order.forEach((lang, rank) => {
+      const dict = dicts[lang];
+      if (!dict) return;
+      for (const e of dict.index.get(variant) || []) {
+        if (existing.has(e.text)) continue;
+        const prev = found.get(e.text);
+        const score = rank * 1e9 - (e.f || 0);
+        if (!prev || score < prev.score) {
+          found.set(e.text, {
+            text: e.text, label: `校正 ${variant}`, langs: [lang],
+            src: e.src, latin: latinOf(e, lang), typo: true, score,
+          });
+        }
+      }
+    });
+  }
+  return [...found.values()].sort((a, b) => a.score - b.score).slice(0, 8)
+    .map(({ score, ...c }) => c);
+}
+
+export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = () => 0, opts = {}) {
   if (!buffer) return [];
   const merged = new Map();
   const add = (text, label, lang, src, latin) => {
@@ -331,10 +375,21 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
     if (marked) extras.push({ text: marked, label: 'Tâi-lô', langs: [] });
   }
   const raw = { text: buffer, label: '原樣', langs: [] };
+  const typo = (opts.typo !== false && latin && !bpmfOnly)
+    ? typoCandidates(latin, dicts, order, new Set(dictList.map((c) => c.text)))
+    : [];
 
   // Explicitly typed special characters (ㆠ, ⁿ, tone marks...) should commit as typed first.
   const explicit = /[^\x00-\x7F]/.test(buffer) && !bpmfOnly;
-  const all = explicit ? [raw, ...dictList, ...extras] : [...dictList, ...extras, raw];
+  // Corrections never replace the user's input: they follow normal
+  // candidates, and only lead when there is no normal candidate at all.
+  // Reserve room so corrections are actually reachable in the strip.
+  const head = typo.length ? dictList.slice(0, Math.max(8, limit - typo.length - extras.length - 1)) : dictList;
+  const all = explicit
+    ? [raw, ...head, ...typo, ...extras]
+    : dictList.length
+      ? [...head, ...typo, ...extras, raw]
+      : [...typo, ...extras, raw];
   const seen = new Set();
   return all.filter((c) => !seen.has(c.text) && seen.add(c.text)).slice(0, limit);
 }
