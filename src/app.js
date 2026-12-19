@@ -3,6 +3,7 @@ import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
 } from './layout.js';
+import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 
 // Dictionaries load in the background; typing works (conversions only) before they arrive.
 const dicts = Object.fromEntries(LANGS.map((l) => [l, new Dictionary([])]));
@@ -192,11 +193,105 @@ function render() {
     if (c.src) li.title = c.src;
     if (!state.buffer) li.className = 'sugg';
     else if (i === state.sel) li.className = 'sel';
-    li.addEventListener('pointerdown', (e) => { e.preventDefault(); if (state.buffer) commit(i); else acceptSuggestion(c); });
+    li.dataset.index = i;
+    li.dataset.kind = state.buffer ? 'cand' : 'sugg';
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+
+// Candidate strip gestures, handled once on the list (items are rebuilt
+// every render). We implement drag-scroll ourselves (touch-action: none
+// in style.css) instead of native pan scrolling: committing on
+// pointerdown (the old behaviour) meant a swipe to later candidates
+// chose whatever the finger first touched, and native momentum meant a
+// touch meant to stop the strip committed too. Here: movement past the
+// threshold is scrolling and never commits; a touch that stops momentum
+// is consumed without committing; only a deliberate, stationary tap
+// (>=90ms for touch, so grazes do not choose) commits.
+function setupCandidateStrip() {
+  const list = $('cands');
+  let drag = null;
+  let momentum = null;
+  const stopMomentum = () => { if (momentum) { cancelAnimationFrame(momentum.raf); momentum = null; } };
+  const startMomentum = (velocity) => {
+    stopMomentum();
+    let v = velocity;
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      const max = list.scrollWidth - list.clientWidth;
+      list.scrollLeft = Math.max(0, Math.min(max, list.scrollLeft + v * dt));
+      v *= Math.exp(-dt / 280);
+      if (Math.abs(v) < 0.02 || list.scrollLeft <= 0 || list.scrollLeft >= max) { momentum = null; return; }
+      momentum = { raf: requestAnimationFrame(step), velocity: v };
+    };
+    momentum = { raf: requestAnimationFrame(step), velocity: v };
+  };
+  const clearPressed = () => list.querySelector('.pressed')?.classList.remove('pressed');
+  list.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); // keep focus/caret in the textarea
+    if (drag) return; // one finger owns the gesture
+    const stoppedMomentum = Boolean(momentum);
+    stopMomentum();
+    const li = e.target.closest?.('li');
+    const shown = state.buffer ? state.cands : state.sugg;
+    const index = li ? Number(li.dataset.index) : -1;
+    drag = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp,
+      mouse: e.pointerType === 'mouse',
+      startScroll: list.scrollLeft, scrolling: false, stoppedMomentum,
+      index, kind: li?.dataset.kind,
+      text: index >= 0 ? shown[index]?.text : undefined,
+      samples: [{ x: e.clientX, t: e.timeStamp }],
+    };
+    capture(list, e);
+    if (li && !stoppedMomentum) li.classList.add('pressed');
+  });
+  list.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.samples.push({ x: e.clientX, t: e.timeStamp });
+    if (drag.samples.length > 20) drag.samples.shift();
+    if (!drag.scrolling && isScrollDrag(drag, { x: e.clientX, y: e.clientY })) {
+      drag.scrolling = true;
+      clearPressed();
+    }
+    if (drag.scrolling) list.scrollLeft = drag.startScroll - (e.clientX - drag.x);
+  });
+  const finish = (e, cancelled) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    clearPressed();
+    if (cancelled) return;
+    if (d.scrolling) {
+      const v = scrollVelocity(d.samples);
+      if (Math.abs(v) > FLING_MIN_VELOCITY) startMomentum(v);
+      return; // a swipe never commits
+    }
+    if (d.stoppedMomentum) return; // that touch only stopped the strip
+    if (d.index < 0 || !isTap(d, { x: e.clientX, y: e.clientY, t: e.timeStamp },
+                               d.mouse ? { minDuration: 0 } : {})) return;
+    // Candidates may have re-rendered mid-press (dictionary load);
+    // commit the same word, not whatever now sits at the old index.
+    if (d.kind === 'cand' && state.buffer) {
+      const i = state.cands[d.index]?.text === d.text
+        ? d.index
+        : state.cands.findIndex((c) => c.text === d.text);
+      if (i >= 0) commit(i);
+    } else if (d.kind === 'sugg' && !state.buffer) {
+      const c = state.sugg[d.index]?.text === d.text
+        ? state.sugg[d.index]
+        : state.sugg.find((x) => x.text === d.text);
+      if (c) acceptSuggestion(c);
+    }
+  };
+  list.addEventListener('pointerup', (e) => finish(e, false));
+  list.addEventListener('pointercancel', (e) => finish(e, true));
+  list.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+setupCandidateStrip();
 
 function learnWord(text) {
   if (lastWord && pad.value.slice(0, pad.selectionStart).endsWith(lastWord)) {
@@ -495,9 +590,16 @@ function spaceKey() {
   let anchor = 0;
   let steps = 0;
   let pop = prioPop;
+  let activeId = null; // owning pointer; one press fires exactly once
+  let downAt = 0;
+  let downMouse = false;
 
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (activeId !== null) return; // already held by another finger
+    activeId = e.pointerId;
+    downAt = e.timeStamp;
+    downMouse = e.pointerType === 'mouse';
     capture(b, e);
     b.classList.add('down');
     held = false;
@@ -511,6 +613,7 @@ function spaceKey() {
     }, LONG_PRESS_MS);
   });
   b.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activeId) return;
     if (!held && !sliding) {
       if (Math.abs(e.clientX - anchor) < SLIDE_START_PX) return;
       clearTimeout(timer);
@@ -534,19 +637,35 @@ function spaceKey() {
       moveSelection(d);
     }
   });
-  const finish = (cancelled) => {
+  const finish = (e, cancelled) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null; // clear first: one press can only ever fire once
     clearTimeout(timer);
     b.classList.remove('down');
-    if (!held && !sliding) { if (!cancelled) { state.cycle = null; if (!press(' ')) insert(' '); } return; }
+    const heldMs = e.timeStamp - downAt;
+    if (!held && !sliding) {
+      // Tap = space / pick, with a short duration floor for touch so a
+      // graze while reaching for the keyboard does not commit.
+      if (!cancelled && (downMouse || heldMs >= COMMIT_KEY_MIN_DURATION_MS)) {
+        state.cycle = null;
+        if (!press(' ')) insert(' ');
+      }
+      return;
+    }
     const wasHeld = held;
     held = false;
     sliding = false;
-    if (wasHeld && drag.li) dragEnd();
-    else if (!cancelled && state.on && state.buffer) commit(); // release confirms the selection
+    if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
+    // Release confirms the selection. A system pointercancel during a
+    // long press / slide (Android long-press callout, gesture takeover)
+    // must not lose the commit the user was holding: if the press was
+    // clearly deliberate (>=300ms), commit once anyway. Short cancels
+    // (system took a fresh touch) do not commit.
+    else if (state.on && state.buffer && (!cancelled || heldMs >= 300)) commit();
     closePops();
   };
-  b.addEventListener('pointerup', () => finish(false));
-  b.addEventListener('pointercancel', () => finish(true));
+  b.addEventListener('pointerup', (e) => finish(e, false));
+  b.addEventListener('pointercancel', (e) => finish(e, true));
   return b;
 }
 
@@ -956,5 +1075,19 @@ for (const lang of LANGS.filter((l) => l !== 'ind')) {
 setInd(state.ind);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // A page left open across a deploy keeps running the old code; when a
+  // new service worker takes over, offer a one-tap reload instead of
+  // silently staying stale. The footer version shows which build runs.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return; // first install, not an update
+    const banner = $('update-banner');
+    if (banner) banner.hidden = false;
+  });
+  $('update-banner')?.addEventListener('click', () => location.reload());
 }
