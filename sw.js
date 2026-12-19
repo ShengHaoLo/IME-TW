@@ -3,7 +3,7 @@
 // precached: each language/dialect/shard is cached cache-first only after
 // the user actually loads it, so offline install stays small and a used
 // language keeps working offline.
-const CACHE = 'ime-tw-v5';
+const CACHE = 'ime-tw-v6';
 const ASSETS = ['./', 'index.html', 'style.css', 'src/app.js', 'src/engine.js', 'src/gesture.js', 'src/hakka.js', 'src/indigenous.js', 'src/moe-data.js', 'src/importer.js', 'src/dict-validate.js', 'data/dict.js', 'data/indigenous.js', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {

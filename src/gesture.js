@@ -39,3 +39,34 @@ export function isCommitPress(start, end, {
   if (!Number.isFinite(start.t) || !Number.isFinite(end.t)) return false;
   return end.t - start.t >= minDuration;
 }
+
+// The candidate strip implements its own drag-scroll (touch-action: none
+// + manual scrollLeft) instead of relying on native pan scrolling: native
+// momentum meant a touch meant to stop the strip, or to tap a candidate
+// while it was still moving, committed whatever was under the finger.
+// With our own drag, movement past the tap threshold is scrolling and
+// can never commit on release, and a touch that stops momentum is
+// consumed without committing.
+export function isScrollDrag(start, current, { maxDistance = TAP_MAX_DISTANCE_PX } = {}) {
+  if (!start || !current) return false;
+  return Math.hypot(current.x - start.x, current.y - start.y) > maxDistance;
+}
+
+// Scroll velocity (px/ms, positive = scrollLeft increasing) from recent
+// pointer samples [{x, t}, ...] oldest first. Uses only the last
+// `windowMs` so a drag that slowed to a stop before release does not
+// fling. Returns 0 when there is not enough recent movement.
+export function scrollVelocity(samples, { windowMs = 100 } = {}) {
+  if (!samples || samples.length < 2) return 0;
+  const last = samples[samples.length - 1];
+  let first = last;
+  for (let i = samples.length - 2; i >= 0; i--) {
+    if (last.t - samples[i].t > windowMs) break;
+    first = samples[i];
+  }
+  const dt = last.t - first.t;
+  if (dt <= 0) return 0;
+  return -(last.x - first.x) / dt;
+}
+
+export const FLING_MIN_VELOCITY = 0.35; // px/ms; slower releases just stop

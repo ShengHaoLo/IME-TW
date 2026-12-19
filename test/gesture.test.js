@@ -53,3 +53,24 @@ test('commit press: a graze shorter than the floor does not commit', () => {
   assert.equal(isCommitPress(null, at(0, 0, 200)), false);
   assert.equal(isCommitPress({ x: 0, y: 0 }, { x: 0, y: 0 }), false); // no t
 });
+
+import { isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY } from '../src/gesture.js';
+
+test('scroll drag: past threshold is scrolling, within is not', () => {
+  assert.equal(isScrollDrag(at(200, 50, 0), at(195, 52, 50)), false);
+  assert.equal(isScrollDrag(at(200, 50, 0), at(150, 50, 100)), true);
+  assert.equal(isScrollDrag(at(200, 50, 0), at(200, 75, 100)), true); // vertical drift
+  assert.equal(isScrollDrag(null, at(0, 0, 0)), false);
+});
+
+test('scroll velocity: fast leftward drag flings, slow or stopped does not', () => {
+  const fast = [at(300, 0, 0), at(250, 0, 40), at(200, 0, 80)];
+  assert.ok(scrollVelocity(fast) > FLING_MIN_VELOCITY);
+  const slow = [at(300, 0, 0), at(290, 0, 100)];
+  assert.ok(Math.abs(scrollVelocity(slow)) < FLING_MIN_VELOCITY);
+  // Moved fast, then held still 500ms before release: no fling.
+  const stopped = [at(300, 0, 0), at(150, 0, 80), at(150, 0, 580)];
+  assert.equal(scrollVelocity(stopped), 0);
+  assert.equal(scrollVelocity([]), 0);
+  assert.equal(scrollVelocity([at(0, 0, 0)]), 0);
+});
