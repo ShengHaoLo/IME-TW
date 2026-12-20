@@ -44,7 +44,7 @@ export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) 
       targetMatchStatus:targetPresent?'present':'absent',candidates:candidateRows,baselineOrder:order,candidateOrder:order,
       split:splitByGroup.get(group),leakageGroup:group,annotationStatus:'draft',annotations:[],review:{}});
   });
-  if(cases.length<20) throw new Error(`Only ${cases.length}/20 prompts were represented in the generation preview.`);
+  if(prompts.length>=20&&cases.length<20) throw new Error(`Only ${cases.length}/20 prompts were represented in the generation preview.`);
   return {schemaVersion:1,datasetId:'cmn-tw-reviewed-goldset-v1-seed-preview',language:'cmn',dialect:'zh-TW',profileId:'cmn-TW-reviewed-v1',
     purpose:'Unreviewed project-authored prompt/context seed preview. Generation diagnostics only; not a gold set and not eligible for human ranking metrics.',
     provenance:{kind:'project-authored',licenseStatus:'not-applicable',textRightsStatus:'not-applicable',
