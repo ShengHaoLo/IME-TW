@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "profileId": "ami-cip-2024",
+  "language": "ami",
+  "languageName": "阿美語",
+  "standardVersion": "2024-10-21",
+  "publisher": "原住民族委員會",
+  "noticeNumber": "原民教字第11300502531號",
+  "effectiveDate": "2024-10-21",
+  "transitionPeriodYears": 3,
+  "source": {
+    "title": "原住民族語言書寫系統修正對照表",
+    "url": "https://www.cip.gov.tw/data/news/202411/T-36649214.pdf",
+    "pages": [
+      2
+    ],
+    "accessedDate": "2026-12-20",
+    "notes": "阿美語書寫系統；通用版適用秀姑巒、海岸、馬蘭、恆春；南勢版另有字母差異。"
+  },
+  "orthographies": {
+    "general": {
+      "dialectScope": [
+        "秀姑巒",
+        "海岸",
+        "馬蘭",
+        "恆春"
+      ],
+      "consonants": [
+        "p",
+        "t",
+        "k",
+        "’",
+        "^",
+        "c",
+        "f",
+        "d",
+        "s",
+        "x",
+        "h",
+        "m",
+        "n",
+        "ng",
+        "r",
+        "l",
+        "w",
+        "y"
+      ],
+      "vowels": [
+        "i",
+        "e",
+        "a",
+        "o",
+        "u"
+      ],
+      "longVowelMarker": ":",
+      "notes": [
+        "通用版以 f 表示 [f]。",
+        "o 與 u 均列於修正系統元音表。",
+        "字母 d 的實際發音依地區與部落而異，拼寫仍使用 d。"
+      ]
+    },
+    "nanshi": {
+      "dialectScope": [
+        "南勢"
+      ],
+      "consonants": [
+        "p",
+        "t",
+        "k",
+        "’",
+        "^",
+        "c",
+        "v",
+        "b",
+        "d",
+        "s",
+        "x",
+        "h",
+        "m",
+        "n",
+        "ng",
+        "r",
+        "l",
+        "w",
+        "y"
+      ],
+      "vowels": [
+        "i",
+        "e",
+        "a",
+        "u"
+      ],
+      "longVowelMarker": ":",
+      "mutuallyExclusiveLetters": [
+        "v",
+        "b"
+      ],
+      "notes": [
+        "南勢版可依地方或部落習慣使用 v 或 b，但同一書寫中不可混用。",
+        "南勢版以 u 對應後高元音；o 字母在南勢版調整為 u。",
+        "實際部落慣例仍需語言使用者覆核。"
+      ]
+    }
+  },
+  "validationPolicy": {
+    "unknownCharacters": "warning",
+    "legacyCharacters": {
+      "z": "warning"
+    },
+    "asciiApostrophe": "warning",
+    "hardErrors": [
+      "non-nfc",
+      "long-marker-without-preceding-letter",
+      "repeated-long-marker",
+      "mixed-nanshi-v-and-b"
+    ],
+    "limitations": [
+      "此 profile 驗證字形與已公告書寫規範的可辨識形式，不判斷詞彙正確性、語法、語意、發音或部落慣例。",
+      "目前族語資料可能合併不同語別且缺少 dialect metadata；不得對整份 ami.tsv 套用單一語別硬性規則。",
+      "三年緩衝期間內舊版書寫系統仍可使用；舊制差異不得直接視為輸入錯誤。"
+    ]
+  }
+}
