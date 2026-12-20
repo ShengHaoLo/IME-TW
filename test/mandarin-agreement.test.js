@@ -24,6 +24,12 @@ test('draft and incomplete pairs are excluded', () => {
     { id: 'partial', annotationStatus: 'double-annotated', candidates: [{ id: 'a' }, { id: 'b' }], annotations: [{ ratings: { a: 3 } }, { ratings: { a: 2, b: 1 } }] }
   ] });
   assert.equal(report.pairedRatingCount, 1); assert.equal(report.caseCount, 1);
+  assert.deepEqual(report.candidateSummaries.map(row => row.candidateId), ['a']);
+});
+test('perfectly matching ordinal ratings produce one for both chance-corrected coefficients', () => {
+  const report = analyzeMandarinAgreement(dataset([{ ratings: { a: 0, b: 3, c: 0 } }, { ratings: { a: 0, b: 3, c: 0 } }]));
+  assert.equal(report.quadraticWeightedCohenKappa, 1);
+  assert.equal(report.krippendorffOrdinalAlpha, 1);
 });
 test('agreement analysis never mutates adjudicated source labels', () => {
   const input = dataset([{ ratings: { a: 1, b: 2, c: 3 } }, { ratings: { a: 1, b: 2, c: 3 } }]);
