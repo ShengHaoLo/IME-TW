@@ -1,5 +1,6 @@
 // Input engine: script conversion + dictionary lookup. No DOM access, so it is testable in Node.
 import { tpsToKeys, toneScore, indApproxKeys, TONE_SYMBOLS } from './tps.js';
+import { Dictionary } from './dictionary.js';
 
 // nan Hokkien, hak Hakka, cmn Mandarin, ind the selected Indigenous language, eng English.
 export const LANGS = ['nan', 'hak', 'cmn', 'ind', 'eng'];
@@ -93,111 +94,14 @@ export function tlMarked(text) {
   return syls.length ? syls.map(markSyllable).join('-') : '';
 }
 
-// ---- Normalising mixed input (Latin, diacritics, extended Bopomofo) ----
-
-export const stripBpmfTone = (s) => s.replace(/[ˇˋˊ˙ˉ˪˫]/g, '');
-
-// Extended Bopomofo letters -> the Tâi-lô letters they stand for.
-const EXT_TO_TL = {
-  'ㆠ': 'b', 'ㆡ': 'j', 'ㆢ': 'j', 'ㆣ': 'g', 'ㆤ': 'e', 'ㆥ': 'enn', 'ㆦ': 'oo', 'ㆧ': 'onn',
-  'ㆨ': 'ir', 'ㆩ': 'ann', 'ㆪ': 'inn', 'ㆫ': 'unn', 'ㆬ': 'im', 'ㆭ': 'ng', 'ㆮ': 'ainn',
-  'ㆯ': 'aunn', 'ㆰ': 'am', 'ㆱ': 'om', 'ㆲ': 'ong', 'ㆳ': 'innn', 'ㆴ': 'p', 'ㆵ': 't',
-  'ㆶ': 'k', 'ㆷ': 'h', 'ㆸ': 'gh', 'ㆹ': 'lh', 'ㆺ': 'zy', 'ㆻ': 'g', 'ㆼ': 'gw', 'ㆽ': 'kw',
-  'ㆾ': 'oe', 'ㆿ': 'ah',
-};
+// Normalization helpers are kept in a pure module; preserve engine exports for compatibility.
+export { stripBpmfTone, bpmfToLatinKey, toLatinKey } from './normalization.js';
+import { stripBpmfTone, bpmfToLatinKey, toLatinKey } from './normalization.js';
 
 const STD_BPMF = /[\u3105-\u312F]/;
-const letters = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 
-// Standard Bopomofo -> Latin key fragments (for 大千 mode lookup across
-// languages: ㄊㄞ -> tai, so 臺語/客語/華語 candidates share one engine).
-const BPMF_TO_LATIN = {
-  'ㄅ':'p','ㄆ':'ph','ㄇ':'m','ㄈ':'f','ㄉ':'t','ㄊ':'th','ㄋ':'n','ㄌ':'l',
-  'ㄍ':'k','ㄎ':'kh','ㄏ':'h','ㄐ':'ts','ㄑ':'tsh','ㄒ':'s','ㄓ':'ts','ㄔ':'tsh',
-  'ㄕ':'s','ㄖ':'j','ㄗ':'ts','ㄘ':'tsh','ㄙ':'s','ㄚ':'a','ㄛ':'o','ㄜ':'e',
-  'ㄝ':'e','ㄞ':'ai','ㄟ':'ei','ㄠ':'au','ㄡ':'ou','ㄢ':'an','ㄣ':'in','ㄤ':'ang',
-  'ㄥ':'eng','ㄦ':'er','ㄧ':'i','ㄨ':'u','ㄩ':'u','ㄫ':'ng',
-};
-export function bpmfToLatinKey(buffer) {
-  let s = [...buffer].map((c) => EXT_TO_TL[c] ?? BPMF_TO_LATIN[c] ?? c).join('');
-  return letters(s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-}
-
-// Toneless lowercase Latin lookup key: o͘ -> oo, ⁿ -> nn, tone marks and tone digits dropped.
-export function toLatinKey(buffer) {
-  let s = buffer.replace(/o\u0358/gi, 'oo').replace(/ⁿ/g, 'nn').replace(/ʉ/gi, 'u').replace(/ɨ/gi, 'i');
-  s = [...s].map((c) => EXT_TO_TL[c] ?? c).join('');
-  return letters(s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-}
-
-// ---- Dictionary ----
-
-export class Dictionary {
-  constructor(entries) {
-    this.index = new Map();
-    this.entries = entries;
-    this.textList = null;
-    this.textSet = null;
-    entries.forEach((e, i) => { e.o = i; });
-    for (const e of entries) {
-      for (const k of e.keys) {
-        if (!this.index.has(k)) this.index.set(k, []);
-        this.index.get(k).push(e);
-      }
-    }
-    this.sortedKeys = [...this.index.keys()].sort();
-    this.maxKey = Math.min(32, this.sortedKeys.reduce((m, k) => Math.max(m, k.length), 0));
-  }
-
-  // `freq` maps headword -> corpus count; homophones then come out most frequent first.
-  applyFreq(freq) {
-    for (const e of this.entries) {
-      const f = freq.get(e.text);
-      if (f !== undefined) e.f = f;
-    }
-    for (const list of this.index.values()) list.sort((a, b) => (b.f || 0) - (a.f || 0) || a.o - b.o);
-  }
-
-  // Entries whose text starts with `prefix` and is longer than it, most frequent first.
-  continuations(prefix, limit = 24) {
-    if (!this.textList) this.textList = [...this.entries].sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
-    const list = this.textList;
-    let lo = 0;
-    let hi = list.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (list[mid].text < prefix) lo = mid + 1; else hi = mid;
-    }
-    const out = [];
-    for (let i = lo; i < list.length && list[i].text.startsWith(prefix); i++) {
-      if (list[i].text !== prefix) out.push(list[i]);
-    }
-    return out.sort((a, b) => (b.f || 0) - (a.f || 0) || a.o - b.o).slice(0, limit);
-  }
-
-  // Exact key matches first (file order: short or frequent words first), then completions of the key,
-  // nearest completion (shortest key, then file order) first.
-  lookup(key, limit = 30) {
-    if (!key) return [];
-    const out = [...(this.index.get(key) || [])];
-    if (out.length < limit) {
-      const keys = this.sortedKeys;
-      let lo = 0;
-      let hi = keys.length;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (keys[mid] < key) lo = mid + 1; else hi = mid;
-      }
-      const near = [];
-      for (let i = lo; i < keys.length && keys[i].startsWith(key) && near.length < 3000; i++) {
-        if (keys[i] !== key) near.push(keys[i]);
-      }
-      near.sort((a, b) => a.length - b.length || (this.index.get(b)[0].f || 0) - (this.index.get(a)[0].f || 0) || this.index.get(a)[0].o - this.index.get(b)[0].o);
-      for (const k of near) out.push(...this.index.get(k));
-    }
-    return [...new Set(out)].slice(0, limit);
-  }
-}
+// Dictionary implementation lives in dictionary.js; retain the public engine export.
+export { Dictionary };
 
 // ---- Candidate generation ----
 
