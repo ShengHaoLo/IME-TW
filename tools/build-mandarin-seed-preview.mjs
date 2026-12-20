@@ -22,8 +22,9 @@ function summarizeGeneration(cases) {
   for (const split of ['all','train','dev','test']) {
     const rows = split === 'all' ? cases : cases.filter(item => item.split === split);
     const present = rows.filter(item => item.targetMatchStatus === 'present');
+    const judgmentCounts = Object.fromEntries(['unreviewed','target-present','target-absent','ambiguous','context-insufficient'].map(status => [status, rows.filter(item => item.targetJudgmentStatus === status).length]));
     const metrics = { prompts: rows.length, targetPresent: present.length, targetMissing: rows.length-present.length,
-      targetPresenceRate: rows.length ? present.length/rows.length : null, recallAtK: {} };
+      targetPresenceRate: rows.length ? present.length/rows.length : null, judgmentCounts, recallAtK: {} };
     for (const k of [1,5,12]) metrics.recallAtK[k] = rows.length
       ? rows.filter(item => item.candidates.slice(0,k).some(c => c.text === item.targetText)).length/rows.length : null;
     result[split] = metrics;
@@ -41,7 +42,7 @@ export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) 
     const candidateRows=hits.map(hit=>({id:'cand-'+createHash('sha256').update(hit.text).digest('hex').slice(0,12),text:hit.text}));
     const order=candidateRows.map(item=>item.id);
     cases.push({id:'cmn-seed-'+String(index+1).padStart(3,'0'),input,context,targetText:expected,
-      targetMatchStatus:targetPresent?'present':'absent',candidates:candidateRows,baselineOrder:order,candidateOrder:order,
+      targetMatchStatus:targetPresent?'present':'absent',targetJudgmentStatus:'unreviewed',candidates:candidateRows,baselineOrder:order,candidateOrder:order,
       split:splitByGroup.get(group),leakageGroup:group,annotationStatus:'draft',annotations:[],review:{}});
   });
   if(prompts.length>=20&&cases.length<20) throw new Error(`Only ${cases.length}/20 prompts were represented in the generation preview.`);
