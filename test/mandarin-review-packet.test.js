@@ -24,21 +24,25 @@ const source = {
 };
 
 test('review packet excludes system rankings, labels, split and review metadata', () => {
-  const packet = buildMandarinReviewPacket(source, 'annotator-a');
+  const { packet } = buildMandarinReviewPacket(source, 'annotator-a');
   const serialized = JSON.stringify(packet);
-  for (const forbidden of ['baselineOrder', 'candidateOrder', 'goldOrder', 'relevance', 'adjudicator', 'leakageGroup', 'test']) {
+  for (const forbidden of ['baselineOrder', 'candidateOrder', 'goldOrder', 'relevance', 'adjudicator', 'leakageGroup', 'test', 'rank-1']) {
     assert.ok(!serialized.includes(forbidden), `packet leaked ${forbidden}`);
   }
   assert.deepEqual(packet.cases[0].annotation.ratings, {});
   assert.equal(packet.cases[0].annotation.contextSufficient, null);
 });
 
-test('candidate order is stable per annotator and differs by annotator seed', () => {
+test('candidate IDs are opaque, stable across annotators and presentation order is independently shuffled', () => {
   const a1 = buildMandarinReviewPacket(source, 'annotator-a');
   const a2 = buildMandarinReviewPacket(source, 'annotator-a');
   const b = buildMandarinReviewPacket(source, 'annotator-b');
-  assert.deepEqual(a1, a2);
-  assert.notDeepEqual(a1.cases[0].candidates.map(c => c.id), b.cases[0].candidates.map(c => c.id));
+  assert.deepEqual(a1.packet, a2.packet);
+  const idsA = a1.packet.cases[0].candidates.map(c => c.id).sort();
+  const idsB = b.packet.cases[0].candidates.map(c => c.id).sort();
+  assert.deepEqual(idsA, idsB);
+  assert.notDeepEqual(a1.packet.cases[0].candidates.map(c => c.id), b.packet.cases[0].candidates.map(c => c.id));
+  assert.equal(a1.mapping.cases['case-1'][idsA[0]].startsWith('rank-'), true);
 });
 
 test('source case and candidate data remain unchanged', () => {
@@ -47,8 +51,11 @@ test('source case and candidate data remain unchanged', () => {
   assert.deepEqual(source, before);
 });
 
-test('invalid reviewer identity and duplicate candidate IDs are rejected', () => {
+test('invalid reviewer identity, missing input and duplicate candidate IDs are rejected', () => {
   assert.throws(() => buildMandarinReviewPacket(source, ' '), /annotator ID/);
+  const missingInput = structuredClone(source);
+  missingInput.cases[0].input = '';
+  assert.throws(() => buildMandarinReviewPacket(missingInput, 'annotator-a'), /input/);
   const broken = structuredClone(source);
   broken.cases[0].candidates[1].id = broken.cases[0].candidates[0].id;
   assert.throws(() => buildMandarinReviewPacket(broken, 'annotator-a'), /unique/);
