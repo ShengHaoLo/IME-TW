@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.Toast
 import android.widget.EditText
@@ -68,6 +69,47 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply {
             text = "大千模式含擴充注音/方音符號（長按鍵位），候選與羅馬字共用同一引擎。"
             textSize = 12f
+        })
+        layout.addView(TextView(this).apply {
+            text = "\n單手與滑行"
+            textSize = 18f
+        })
+        val oneHandRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("off" to "單手關閉", "left" to "靠左", "right" to "靠右").forEach { (mode, label) ->
+            oneHandRow.addView(Button(this).apply {
+                text = label
+                isEnabled = SettingsStore.oneHand(this@MainActivity) != mode
+                setOnClickListener {
+                    SettingsStore.saveOneHand(this@MainActivity, mode)
+                    recreate()
+                }
+            })
+        }
+        layout.addView(oneHandRow)
+        val widthLabel = TextView(this).apply {
+            text = "單手寬度：${SettingsStore.oneHandWidth(this@MainActivity)}%"
+            textSize = 14f
+        }
+        layout.addView(widthLabel)
+        layout.addView(SeekBar(this).apply {
+            max = 35 // 60-95%
+            progress = SettingsStore.oneHandWidth(this@MainActivity) - 60
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    val width = value + 60
+                    widthLabel.text = "單手寬度：$width%"
+                    if (fromUser) SettingsStore.saveOneHandWidth(this@MainActivity, width)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        })
+        layout.addView(Switch(this).apply {
+            text = "滑行輸入（在字母鍵上滑過英文／羅馬字，放開顯示候選；長按變體不受影響）"
+            isChecked = SettingsStore.glide(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                SettingsStore.saveGlide(this@MainActivity, checked)
+            }
         })
         layout.addView(Switch(this).apply {
             text = "數字選字 1–9（組字中按數字選編號候選；關閉可打聲調數字／大千數字列注音）"

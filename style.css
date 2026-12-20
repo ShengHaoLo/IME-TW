@@ -157,3 +157,18 @@ body.ime-mode #composer { background: transparent; border: none; border-radius: 
 .emoji-grid button { font-size: 1.35rem; padding: .25rem; border: none; background: transparent; }
 
 .key.preview { background: var(--accent-container); outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* One-hand mode (#44): composer, hint and keyboard shrink to one side.
+   Width is set from the menu slider / Android settings (--onehand-w). */
+body[data-onehand="left"] #composer, body[data-onehand="left"] #hint, body[data-onehand="left"] #kbd {
+  width: var(--onehand-w, 80%); margin-right: auto;
+}
+body[data-onehand="right"] #composer, body[data-onehand="right"] #hint, body[data-onehand="right"] #kbd {
+  width: var(--onehand-w, 80%); margin-left: auto;
+}
+#kbd { position: relative; }
+#glide-trail {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 5;
+}
+#cands li small.glide { color: var(--accent); }

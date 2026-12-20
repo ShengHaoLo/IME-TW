@@ -61,6 +61,12 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun setHakDialect(id: String) = SettingsStore.saveHakDialect(this@ImeService, id)
         @JavascriptInterface fun getNumSelect(): Boolean = SettingsStore.numSelect(this@ImeService)
         @JavascriptInterface fun setNumSelect(on: Boolean) = SettingsStore.saveNumSelect(this@ImeService, on)
+        @JavascriptInterface fun getOneHand(): String = SettingsStore.oneHand(this@ImeService)
+        @JavascriptInterface fun setOneHand(mode: String) = SettingsStore.saveOneHand(this@ImeService, mode)
+        @JavascriptInterface fun getOneHandWidth(): Int = SettingsStore.oneHandWidth(this@ImeService)
+        @JavascriptInterface fun setOneHandWidth(width: Int) = SettingsStore.saveOneHandWidth(this@ImeService, width)
+        @JavascriptInterface fun getGlide(): Boolean = SettingsStore.glide(this@ImeService)
+        @JavascriptInterface fun setGlide(on: Boolean) = SettingsStore.saveGlide(this@ImeService, on)
         @JavascriptInterface fun isSensitive(): Boolean = sensitiveField
         // Explicit user action only (export learning data from the menu):
         // copy the JSON to the system clipboard so it can be saved.

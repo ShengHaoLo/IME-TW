@@ -62,4 +62,21 @@ object SettingsStore {
     fun numSelect(ctx: Context): Boolean = prefs(ctx).getBoolean("num_select", false)
     fun saveNumSelect(ctx: Context, on: Boolean) =
         prefs(ctx).edit().putBoolean("num_select", on).apply()
+
+    // One-hand keyboard (#44): "off" | "left" | "right", width percent
+    // 60-95. Shared with the keyboard menu (src/glide.js normalises too).
+    fun oneHand(ctx: Context): String =
+        prefs(ctx).getString("one_hand", "off")
+            ?.takeIf { it in listOf("off", "left", "right") } ?: "off"
+    fun saveOneHand(ctx: Context, mode: String) =
+        prefs(ctx).edit().putString("one_hand", mode).apply()
+    fun oneHandWidth(ctx: Context): Int =
+        prefs(ctx).getInt("one_hand_width", 80).coerceIn(60, 95)
+    fun saveOneHandWidth(ctx: Context, width: Int) =
+        prefs(ctx).edit().putInt("one_hand_width", width.coerceIn(60, 95)).apply()
+
+    // Glide (swipe) typing on letter keys (#40), on by default.
+    fun glide(ctx: Context): Boolean = prefs(ctx).getBoolean("glide", true)
+    fun saveGlide(ctx: Context, on: Boolean) =
+        prefs(ctx).edit().putBoolean("glide", on).apply()
 }
