@@ -10,6 +10,7 @@
     "test:e2e": "node --test browser-tests/*.test.js",
     "evaluate:ranking": "node tools/run-candidate-ranking-evaluation.mjs",
     "validate:mandarin-goldset": "node tools/validate-mandarin-goldset.mjs",
-    "evaluate:mandarin-goldset": "node tools/run-mandarin-goldset-evaluation.mjs"
+    "evaluate:mandarin-goldset": "node tools/run-mandarin-goldset-evaluation.mjs",
+    "build:mandarin-review-packet": "node tools/build-mandarin-review-packet.mjs"
   }
 }
