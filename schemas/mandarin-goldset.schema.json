@@ -27,6 +27,17 @@
         "attribution": { "type": "string", "minLength": 1 }
       }
     },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateSource", "promptCount", "generatedCaseCount", "skipped"],
+      "properties": {
+        "candidateSource": { "type": "string", "minLength": 1 },
+        "promptCount": { "type": "integer", "minimum": 1 },
+        "generatedCaseCount": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "array", "items": { "type": "object" } }
+      }
+    },
     "cases": {
       "type": "array",
       "items": { "$ref": "#/$defs/case" }
