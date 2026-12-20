@@ -20,6 +20,7 @@ function assertScoreMap(value, label, keyPattern) {
 export function validateLinguisticRankingInput(input) {
   if (!input || typeof input !== 'object') throw new TypeError('linguistic ranking input must be an object');
   const { profile, context, annotations } = input;
+  if (input.schemaVersion !== 1) throw new TypeError('schemaVersion must be 1');
   if (!profile || typeof profile.id !== 'string' || !profile.id.trim()
     || !Number.isInteger(profile.version) || profile.version < 1
     || typeof profile.language !== 'string' || !/^[a-z][a-z0-9-]*$/.test(profile.language)) {
@@ -41,6 +42,9 @@ export function validateLinguisticRankingInput(input) {
     if (typeof context !== 'object' || context.language !== profile.language) {
       throw new TypeError('context language must match profile language');
     }
+    if ((context.dialect ?? null) !== (profile.dialect ?? null)) {
+      throw new TypeError('context dialect must match profile dialect');
+    }
     if (context.upos != null && !UPOS.has(context.upos)) throw new TypeError('context has unsupported UPOS');
     if (context.semanticTypes != null && (!Array.isArray(context.semanticTypes)
       || context.semanticTypes.some(type => typeof type !== 'string' || !/^[A-Z0-9_-]+$/.test(type)))) {
@@ -54,6 +58,12 @@ export function validateLinguisticRankingInput(input) {
     if (!key.startsWith(profile.language + '|') || !annotation || typeof annotation !== 'object'
       || annotation.language !== profile.language) {
       throw new TypeError(`Invalid language-scoped annotation: ${key}`);
+    }
+    if ((annotation.dialect ?? null) !== (profile.dialect ?? null)) {
+      throw new TypeError(`Annotation dialect must match profile dialect: ${key}`);
+    }
+    if (annotation.upos == null && annotation.semanticTypes == null) {
+      throw new TypeError(`Annotation requires UPOS or semanticTypes: ${key}`);
     }
     if (annotation.upos != null && !UPOS.has(annotation.upos)) {
       throw new TypeError(`Unsupported UPOS in annotation: ${key}`);
@@ -77,6 +87,11 @@ export function rankCandidatesWithLinguistics(candidates, input) {
   if (!Array.isArray(candidates)) throw new TypeError('candidates must be an array');
   const { profile, context, annotations } = input;
   const scored = candidates.map((candidate, index) => {
+    if (!candidate || typeof candidate.text !== 'string' || !candidate.text
+      || (candidate.langs != null && (!Array.isArray(candidate.langs)
+        || candidate.langs.some(lang => typeof lang !== 'string')))) {
+      throw new TypeError('each candidate requires text and an optional string-array langs field');
+    }
     const annotationKey = `${profile.language}|${candidate.text}`;
     const supplied = candidate.langs?.includes(profile.language) ? annotations[annotationKey] : null;
     // Unreviewed annotations remain unknown; synthetic annotations are accepted only for test fixtures.
