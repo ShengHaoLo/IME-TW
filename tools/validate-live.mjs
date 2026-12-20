@@ -25,40 +25,40 @@ for (const file of files.sort()) {
   try {
     content = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
   } catch {
-    console.error(`ERROR ${label}: invalid UTF-8`);
+    console.error('ERROR ' + label + ': invalid UTF-8');
     errors++;
     continue;
   }
   const seen = new Set();
   let rows = 0;
-  for (const [index, line] of content.split(/\\n/).entries()) {
+  for (const [index, line] of content.split(/\n/).entries()) {
     if (!line) continue;
-    if (line.includes('\\r')) {
-      console.error(`ERROR ${label}:${index + 1}: CR character; expected LF line endings`);
+    if (line.includes('\r')) {
+      console.error('ERROR ' + label + ':' + (index + 1) + ': CR character; expected LF line endings');
       errors++;
       continue;
     }
-    const fields = line.split('\\t');
+    const fields = line.split('\t');
     if (fields.length < 2 || !fields[0].trim() || !fields[1].trim()) {
-      console.error(`ERROR ${label}:${index + 1}: expected non-empty text and reading/count fields`);
+      console.error('ERROR ' + label + ':' + (index + 1) + ': expected non-empty text and reading/count fields');
       errors++;
       continue;
     }
     if (label === 'freq.tsv' && (!Number.isFinite(Number(fields[1])) || Number(fields[1]) <= 0)) {
-      console.error(`ERROR ${label}:${index + 1}: frequency must be a positive number`);
+      console.error('ERROR ' + label + ':' + (index + 1) + ': frequency must be a positive number');
       errors++;
     }
-    const key = fields.slice(0, 2).join('\\t');
+    const key = fields.slice(0, 2).join('\t');
     if (seen.has(key)) {
-      console.error(`ERROR ${label}:${index + 1}: duplicate text/reading pair`);
+      console.error('ERROR ' + label + ':' + (index + 1) + ': duplicate text/reading pair');
       errors++;
     }
     seen.add(key);
     rows++;
   }
   totalRows += rows;
-  console.log(`${label}: ${rows} rows`);
+  console.log(label + ': ' + rows + ' rows');
 }
-console.log(errors ? `FAILED: ${errors} error(s), ${files.length} TSV files, ${totalRows} rows`
-  : `OK: ${files.length} TSV files, ${totalRows} rows`);
+console.log(errors ? 'FAILED: ' + errors + ' error(s), ' + files.length + ' TSV files, ' + totalRows + ' rows'
+  : 'OK: ' + files.length + ' TSV files, ' + totalRows + ' rows');
 process.exit(errors ? 1 : 0);
