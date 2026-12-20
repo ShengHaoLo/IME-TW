@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ime-tw:schemas:mandarin-goldset:v1",
+  "title": "IME-TW Mandarin Candidate Ranking Gold Set",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "datasetId", "language", "dialect", "profileId", "provenance", "cases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "datasetId": { "type": "string", "minLength": 1 },
+    "language": { "const": "cmn" },
+    "dialect": { "type": "string", "minLength": 1 },
+    "profileId": { "type": "string", "minLength": 1 },
+    "purpose": { "type": "string" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "licenseStatus", "textRightsStatus", "attribution"],
+      "properties": {
+        "kind": { "enum": ["project-authored", "licensed-external", "external-local-only"] },
+        "sourceUrl": { "type": ["string", "null"] },
+        "release": { "type": ["string", "null"] },
+        "retrievedAt": { "type": ["string", "null"] },
+        "checksumSha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "licenseStatus": { "enum": ["verified", "pending", "not-applicable"] },
+        "textRightsStatus": { "enum": ["verified", "pending", "not-applicable"] },
+        "attribution": { "type": "string", "minLength": 1 }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateSource", "promptCount", "generatedCaseCount", "skipped"],
+      "properties": {
+        "candidateSource": { "type": "string", "minLength": 1 },
+        "promptCount": { "type": "integer", "minimum": 1 },
+        "generatedCaseCount": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "annotationStatus": { "const": "adjudicated" } }, "required": ["annotationStatus"] },
+          "then": { "required": ["goldOrder", "relevance"] }
+        }
+      ],
+      "required": ["id", "input", "candidates", "baselineOrder", "candidateOrder", "split", "leakageGroup", "annotationStatus", "annotations", "review"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "input": { "type": "string", "minLength": 1 },
+        "context": { "type": "string" },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "baselineOrder": { "type": "array", "items": { "type": "string" } },
+        "candidateOrder": { "type": "array", "items": { "type": "string" } },
+        "goldOrder": { "type": "array", "items": { "type": "string" } },
+        "relevance": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
+        "split": { "enum": ["train", "dev", "test"] },
+        "leakageGroup": { "type": "string", "minLength": 1 },
+        "annotationStatus": { "enum": ["draft", "double-annotated", "adjudicated"] },
+        "rationale": { "type": "string" },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["annotatorId", "completedAt", "contextSufficient", "ratings", "rationale"],
+            "properties": {
+              "annotatorId": { "type": "string", "minLength": 1 },
+              "completedAt": { "type": "string", "minLength": 1 },
+              "contextSufficient": { "type": "boolean" },
+              "ratings": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
+              "rationale": { "type": "string", "minLength": 1 },
+              "ambiguityNotes": { "type": "string" }
+            }
+          }
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "annotators": { "type": "array", "items": { "type": "string" } },
+            "adjudicator": { "type": ["string", "null"] },
+            "reviewedAt": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

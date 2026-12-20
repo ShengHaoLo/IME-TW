@@ -2,9 +2,9 @@ name: Candidate ranking evaluation CI
 
 on:
   push:
-    branches: ['prototype/candidate-ranking-evaluation']
+    branches: ['prototype/candidate-ranking-evaluation', 'evaluation/mandarin-reviewed-goldset']
   pull_request:
-    branches: ['integration/option-a-live-to-main']
+    branches: ['integration/option-a-live-to-main', 'prototype/candidate-ranking-evaluation']
 
 permissions:
   contents: read
@@ -30,7 +30,19 @@ jobs:
         run: npm test
       - name: Validate dictionary data
         run: npm run validate
+      - name: Validate reviewed Mandarin gold-set provenance and annotations
+        run: npm run validate:mandarin-goldset
+      - name: Generate Mandarin seed preview from real runtime dictionary candidates
+        run: npm run preview:mandarin-seed -- /tmp/mandarin-seed-preview.json
+      - name: Upload unreviewed Mandarin seed preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: mandarin-seed-preview-node-${{ matrix.node-version }}
+          path: /tmp/mandarin-seed-preview.json
+          retention-days: 14
       - name: Regenerate synthetic ranking reports
         run: npm run evaluate:ranking
+      - name: Regenerate Mandarin gold-set coverage report
+        run: npm run evaluate:mandarin-goldset
       - name: Verify deterministic report files
-        run: git diff --exit-code -- reports/candidate-ranking-evaluation.json reports/candidate-ranking-evaluation.md
+        run: git diff --exit-code -- reports/candidate-ranking-evaluation.json reports/candidate-ranking-evaluation.md reports/mandarin-goldset-evaluation.json reports/mandarin-goldset-evaluation.md

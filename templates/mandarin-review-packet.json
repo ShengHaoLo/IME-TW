@@ -1,0 +1,24 @@
+{
+  "packetSchemaVersion": 1,
+  "datasetId": "cmn-tw-reviewed-goldset-v1",
+  "language": "cmn",
+  "dialect": "zh-TW",
+  "annotatorId": "REPLACE_WITH_BLINDED_ANNOTATOR_ID",
+  "cases": [
+    {
+      "id": "REPLACE_WITH_CASE_ID",
+      "input": "REPLACE_WITH_INPUT_SEQUENCE",
+      "context": "REPLACE_WITH_PROJECT_AUTHORED_CONTEXT",
+      "candidates": [
+        { "id": "opaque-candidate-a", "text": "候選文字甲" },
+        { "id": "opaque-candidate-b", "text": "候選文字乙" }
+      ],
+      "annotation": {
+        "contextSufficient": null,
+        "ratings": {},
+        "rationale": "",
+        "ambiguityNotes": ""
+      }
+    }
+  ]
+}
