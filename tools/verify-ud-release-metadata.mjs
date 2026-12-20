@@ -65,14 +65,14 @@ async function main() {
   const payload = await response.json();
   const report = buildReport(payload);
   const output = process.argv[2] || 'ud-2.19-lindat-bitstream.json';
-  await writeFile(output, `${JSON.stringify(report, null, 2)}\\n`, 'utf8');
-  process.stdout.write(`Resolved ${report.bitstream.name}; size=${report.bitstream.sizeBytes ?? 'not supplied'}; checksum=${report.bitstream.checksum ?? 'not supplied'}\\n`);
-  process.stdout.write(`Wrote metadata report to ${output} (archive not downloaded).\\n`);
+  await writeFile(output, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  process.stdout.write(`Resolved ${report.bitstream.name}; size=${report.bitstream.sizeBytes ?? 'not supplied'}; checksum=${report.bitstream.checksum ?? 'not supplied'}\n`);
+  process.stdout.write(`Wrote metadata report to ${output} (archive not downloaded).\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch(error => {
-    process.stderr.write(`UD release metadata verification failed: ${error.message}\\n`);
+    process.stderr.write(`UD release metadata verification failed: ${error.message}\n`);
     process.exitCode = 1;
   });
 }
