@@ -51,9 +51,9 @@ test('candidates come from every language, primary first, with badges', () => {
   assert.equal(find('tsui2', ['nan', 'hak', 'cmn'], '水').label, 'tsuí');
   assert.ok(find('tsui2', ['nan', 'hak', 'cmn'], 'ㄗㄨㄧˋ'));
 
-  // Hakka dialect spellings all match (Sixian "sui", Hailu "shui", Raoping "fi")
-  assert.ok(find('shui', ['hak', 'nan', 'cmn'], '水').langs.includes('hak'));
-  assert.ok(find('fi', ['hak', 'nan', 'cmn'], '水'));
+  // Hakka follows the selected dialect (default 四縣 "sui"); other
+  // dialects' spellings (海陸 "shui", 饒平 "fi") are covered in hakka.test.js
+  assert.equal(sui.dialect, '四縣腔');
 
   // Language order decides which language's words come first
   assert.ok(candidates('sui', dicts, ['hak', 'nan', 'cmn'])[0].langs.includes('hak'));

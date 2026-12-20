@@ -2,6 +2,8 @@
 // Spec: docs/roman-tps-hanzi-correspondence.md
 // 大千 buffer -> candidate Latin keys (with typed tones kept for weighting).
 
+import { hakToneScore } from './hakka.js';
+
 export const TONE_SYMBOLS = 'ˊˇˋ˙˪˫˥˖ˆ';
 
 // ---------- 臺語 ----------
@@ -38,6 +40,9 @@ const HAK_INITIAL = {
 };
 const HAK_FINAL = [
   ['ㄧㄚㄥ', 'iang'], ['ㄧㄛㄥ', 'iong'], ['ㄧㄨㄥ', 'iung'], ['ㄨㄚㄥ', 'uang'], ['ㄧㄠ', 'iau'], ['ㄨㄞ', 'uai'],
+  // 鼻化韻 (詔安 ann/tiunn/painn...): same symbols as 臺語鼻化
+  ['ㄧㆫ', 'iunn'], ['ㆮ', 'ainn'], ['ㆯ', 'aunn'], ['ㆩ', 'ann'], ['ㆥ', 'enn'],
+  ['ㆧ', 'onn'], ['ㆪ', 'inn'], ['ㆫ', 'unn'], ['ㄣ', 'n'], ['ㄇ', 'm'], // hm/hn 成音節鼻音 (詔安/大埔)
   ['ㄧㄚ', 'ia'], ['ㄧㄛ', 'io'], ['ㄧㄝ', 'ie'], ['ㄧㄨ', 'iu'], ['ㄨㄚ', 'ua'],
   ['ㄨㄧ', 'ui'], ['ㄛㄧ', 'oi'], ['ㄝㄨ', 'eu'], ['ㆲ', 'ong'],
   ['ㄞ', 'ai'], ['ㄠ', 'au'], ['ㆤ', 'ee'], ['ㆦ', 'oo'], ['ㄭ', 'ii'],
@@ -46,13 +51,8 @@ const HAK_FINAL = [
 // 韻尾: ㄣ/ㄥ 只補 n/ng (ㄧㄣ=in, ㄨㄣ=un, ㄧㄥ=ing, ㄨㄥ=ung, ㄚㄥ=ang)
 const HAK_CODA = { 'ㄇ': 'm', 'ㆬ': 'm', 'ㄣ': 'n', 'ㄥ': 'ng', 'ㆴ': 'b', 'ㆵ': 'd', 'ㆻ': 'g', 'ㆶ': 'g' };
 const HAK_SYLLABIC = { 'ㄇ': 'm', 'ㄋ': 'n', 'ㄫ': 'ng' };
-// 聲調符號 -> 可能調值 (六腔; ˖/˫, ˆ/˪ 對應, ˥=53 高降別名)
-const HAK_TONE_VALUES = {
-  'ˊ': ['24', '55'], 'ˇ': ['31', '24', '53'], 'ˋ': ['11', '55'],
-  '˖': ['55', '33', '24'], '˫': ['55', '33', '24'],
-  'ˆ': ['11', '53'], '˪': ['11', '53'], '˥': ['53'],
-  '˙': ['2', '5', '21', '54', '24', '43'],
-};
+// 客語聲調符號依所選腔調解讀 (src/hakka.js): ˖/˫, ˆ/˪ 對應,
+// ˥ 只是 53 高降調值別名, 依腔轉成該腔調類, 不是共用調類。
 
 const TABLES = {
   nan: { initial: NAN_INITIAL, final: NAN_FINAL, coda: NAN_CODA, syllabic: NAN_SYLLABIC },
@@ -103,7 +103,7 @@ export function tpsToKeys(buffer, lang) {
 
 // ---------- 聲調加權 ----------
 const NAN_MARK_TONE = { '\u0301': 2, '\u0300': 3, '\u0302': 5, '\u0304': 7, '\u030D': 8 };
-export function toneScore(entry, lang, tones) {
+export function toneScore(entry, lang, tones, hakDialectId = 'sixian', checkedFlags = []) {
   if (!tones.length) return 0;
   if (lang === 'nan') {
     const want = tones.map((t) => NAN_TONE[t]).filter(Boolean);
@@ -111,16 +111,7 @@ export function toneScore(entry, lang, tones) {
       .map((c) => NAN_MARK_TONE[c]).filter(Boolean);
     return want.filter((t, i) => got[i] === t).length * 2 - want.length;
   }
-  if (lang === 'hak') {
-    const got = entry.reading.match(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g)?.map((s) =>
-      s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (d) => '0123456789'['⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)])) || [];
-    let matches = 0;
-    tones.forEach((t, i) => {
-      const vals = HAK_TONE_VALUES[t] || [];
-      if (got[i] && vals.includes(got[i])) matches++;
-    });
-    return matches * 2 - tones.length;
-  }
+  if (lang === 'hak') return hakToneScore(entry, tones, hakDialectId, checkedFlags);
   if (lang === 'cmn') {
     const got = [...entry.reading].filter((c) => 'ˊˇˋ˙'.includes(c));
     return tones.filter((t, i) => got[i] === t).length * 2 - tones.length;

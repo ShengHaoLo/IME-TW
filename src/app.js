@@ -4,6 +4,7 @@ import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
 } from './layout.js';
 import { normalizeOrder, normalizeOff } from './settings.js';
+import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 
@@ -34,6 +35,7 @@ const state = {
   layer: 'abc',   // 'abc' letters | 'sym' punctuation and symbols
   fullwidth: true, // type full-width punctuation (，。？) while converting
   ind: 'ami',     // the Indigenous language whose word list is used
+  hakDialect: 'sixian', // the Hakka dialect whose dictionary/tone system is used
   off: [],        // languages switched off in the priority list
   kbd: 'qwerty',  // 'qwerty' | 'dachen'
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
@@ -47,6 +49,7 @@ const state = {
 // long-pressing space before this existed) is migrated into the bridge.
 const bridgeGet = (k) => {
   try {
+    if (k === 'hakDialect') return IME?.getHakDialect?.() || null;
     const raw = k === 'order' ? IME?.getOrder?.() : k === 'off' ? IME?.getOff?.() : null;
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
@@ -62,6 +65,7 @@ const store = {
     try {
       if (k === 'order') IME?.setOrder?.(JSON.stringify(v));
       if (k === 'off') IME?.setOff?.(JSON.stringify(v));
+      if (k === 'hakDialect') IME?.setHakDialect?.(v);
     } catch { /* ignore */ }
   },
 };
@@ -73,6 +77,7 @@ state.off = normalizeOff(store.get('off'), LANGS);
 if (IME?.setOrder && !bridgeGet('order')) store.set('order', state.order);
 if (IME?.setOff && !bridgeGet('off') && state.off.length) store.set('off', state.off);
 if (IND_LANGS.some(([c]) => c === store.get('ind'))) state.ind = store.get('ind');
+state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
 if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
@@ -191,8 +196,8 @@ function personalise(list) {
 
 function refresh() {
   state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, state.sensitive
-    ? { typo: store.get('typo') !== false, context: '', prev2: '', bigram: {}, trigram: {} }
-    : { typo: store.get('typo') !== false, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
+    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
+    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
   state.sel = 0;
   render();
 }
@@ -224,6 +229,12 @@ function render() {
       const s = document.createElement('small');
       s.textContent = c.label;
       li.append(s);
+    }
+    if (c.dialect) {
+      const d = document.createElement('small');
+      d.className = 'dialect';
+      d.textContent = c.dialect;
+      li.append(d);
     }
     if (c.langs.length) {
       const b = document.createElement('span');
@@ -913,6 +924,8 @@ window.__imeReloadSettings = () => {
   if (mode && mode !== state.kbd) setKbd(mode);
   const order = normalizeOrder(bridgeGet('order'), LANGS);
   const off = normalizeOff(bridgeGet('off'), LANGS);
+  const hak = normalizeHakDialect(bridgeGet('hakDialect') || state.hakDialect);
+  if (hak !== state.hakDialect) setHakDialect(hak);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
   state.order = order;
   state.off = off;
@@ -930,7 +943,9 @@ const prioList = $('prio-list');
 const drag = { ol: null, li: null };
 
 function langLabel(l) {
-  return l === 'ind' ? `族語（${IND_LANGS.find(([c]) => c === state.ind)[1]}）` : LANG_NAME[l];
+  if (l === 'ind') return `族語（${IND_LANGS.find(([c]) => c === state.ind)[1]}）`;
+  if (l === 'hak') return `客語（${hakDialect(state.hakDialect).name}）`;
+  return LANG_NAME[l];
 }
 
 function renderPriority() {
@@ -1154,6 +1169,29 @@ async function setInd(code) {
   refresh();
 }
 
+let hakToken = 0;
+
+async function setHakDialect(id) {
+  state.hakDialect = normalizeHakDialect(id);
+  store.set('hakDialect', state.hakDialect);
+  const sel = $('hak-dialect');
+  if (sel) sel.value = state.hakDialect;
+  renderPriority();
+  const token = ++hakToken;
+  loading.add('hak');
+  updateHint();
+  let d = new Dictionary([]);
+  try {
+    d = await loadDictionary('hak', hakDialect(state.hakDialect).file);
+    d.applyFreq(await freqReady);
+  } catch (err) { console.error(err); }
+  if (token !== hakToken) return; // a newer choice is loading
+  dicts.hak = d;
+  loading.delete('hak');
+  updateHint();
+  refresh();
+}
+
 function setKbd(k) {
   state.kbd = k;
   store.set('kbd', k);
@@ -1181,6 +1219,9 @@ function setNative(on) {
 
 $('ind-lang').replaceChildren(...IND_LANGS.map(([code, name]) => new Option(name, code)));
 $('ind-lang').addEventListener('change', (e) => setInd(e.target.value));
+$('hak-dialect').replaceChildren(...HAK_DIALECTS.map((d) => new Option(d.name, d.id)));
+$('hak-dialect').value = state.hakDialect;
+$('hak-dialect').addEventListener('change', (e) => setHakDialect(e.target.value));
 $('toggle-ime').addEventListener('click', (e) => {
   commitRaw();
   state.on = !state.on;
@@ -1204,7 +1245,7 @@ setOrder(state.order);
 // Word frequencies order homophones (wo → 我 first) and drive sentence inference for the Han dictionaries.
 const freqReady = loadFrequencies().catch((err) => { console.error(err); return new Map(); });
 
-for (const lang of LANGS.filter((l) => l !== 'ind')) {
+for (const lang of LANGS.filter((l) => l !== 'ind' && l !== 'hak')) {
   loadDictionary(lang)
     .then(async (d) => {
       if (['nan', 'hak', 'cmn'].includes(lang)) d.applyFreq(await freqReady);
@@ -1214,6 +1255,7 @@ for (const lang of LANGS.filter((l) => l !== 'ind')) {
     .finally(() => { loading.delete(lang); updateHint(); refresh(); });
 }
 setInd(state.ind);
+setHakDialect(state.hakDialect);
 
 if (!IME && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   // A page left open across a deploy keeps running the old code; when a

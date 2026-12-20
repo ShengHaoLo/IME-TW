@@ -26,7 +26,7 @@ const HAK_FINAL_FWD = [
   ['im', 'ㄧㄇ'], ['am', 'ㄚㄇ'], ['em', 'ㄝㄇ'], ['om', 'ㄛㄇ'], ['um', 'ㄨㄇ'],
   ['in', 'ㄧㄣ'], ['un', 'ㄨㄣ'], ['an', 'ㄚㄣ'], ['en', 'ㄝㄣ'], ['on', 'ㄛㄣ'],
   ['er', 'ㄜ'], ['i', 'ㄧ'], ['e', 'ㄝ'], ['a', 'ㄚ'], ['o', 'ㄛ'], ['u', 'ㄨ'],
-  ['m', 'ㄇ'], ['n', 'ㄣ'], ['ng', 'ㄥ'], ['b', 'ㆴ'], ['d', 'ㆵ'], ['g', 'ㆻ'],
+  ['m', 'ㄇ'], ['ng', 'ㄥ'], ['n', 'ㄣ'], ['b', 'ㆴ'], ['d', 'ㆵ'], ['g', 'ㆻ'],
 ];
 function hakSyllableToTps(syl) {
   if (syl === 'ng') return 'ㄫ';
@@ -78,8 +78,9 @@ function hakReadingToTps(reading) {
   return out.join('');
 }
 
-function run(lang, entries, toTps, backKeys) {
-  const dict = load(lang === 'ind' ? 'ind' : lang, lang === 'ind' ? 'ind/ami' : lang);
+function run(lang, entries, toTps, backKeys, file = lang) {
+  const dict = load(lang === 'ind' ? 'ind' : lang.startsWith('hak') ? 'hak' : lang,
+    lang === 'ind' ? 'ind/ami' : file);
   let ok = 0, keyOk = 0, total = 0;
   const fails = {};
   const examples = {};
@@ -106,9 +107,13 @@ const results = [];
 results.push(run('nan', rows('nan').map(([text, reading, keys]) => ({ text, reading, keys: keys.split(',') })),
   (e) => nanReadingToTps(e.reading),
   (tps) => tpsToKeys(tps, 'nan').map((v) => v.key)));
-results.push(run('hak', rows('hak').map(([text, reading, keys]) => ({ text, reading, keys: keys.split(',') })),
-  (e) => hakReadingToTps(e.reading),
-  (tps) => tpsToKeys(tps, 'hak').map((v) => v.key)));
+for (const [label, file] of [['hak-sixian', 'hak'], ['hak-nan-sixian', 'hak/nan-sixian'],
+  ['hak-hailu', 'hak/hailu'], ['hak-dapu', 'hak/dapu'],
+  ['hak-raoping', 'hak/raoping'], ['hak-zhaoan', 'hak/zhaoan']]) {
+  results.push(run(label, rows(file).map(([text, reading, keys]) => ({ text, reading, keys: keys.split(',') })),
+    (e) => hakReadingToTps(e.reading),
+    (tps) => tpsToKeys(tps, 'hak').map((v) => v.key), file));
+}
 results.push(run('cmn', rows('cmn').map(([text, reading, keys]) => ({ text, reading, keys: [...keys.split(','), stripBpmfTone(reading)] })),
   (e) => e.reading,
   (tps) => [stripBpmfTone(tps)]));

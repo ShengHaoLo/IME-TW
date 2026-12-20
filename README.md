@@ -37,7 +37,7 @@ Limits: dictionary lookup ignores tones, and standard Bopomofo mixed with Latin 
 Real Ministry of Education (Taiwan) data, imported from the g0v MOE-derived JSON mirrors by `tools/build-dict.mjs` (see `data/NOTICE.md` for sources, CC BY-ND 3.0 Taiwan licence and attribution):
 
 - 臺灣閩南語常用詞辭典: ~16.7k Hokkien entries (Tâi-lô readings)
-- 臺灣客家語常用詞辭典: ~15k Hakka entries; matches all five dialects' spellings (四縣, 海陸, 大埔, 饒平, 詔安), shows 四縣
+- 臺灣客家語常用詞辭典: six dialect dictionaries (四縣, 南四縣, 海陸, 大埔, 饒平, 詔安; ~17–19k entries each); pick a dialect in the menu (remembered, synced with the Android app settings), candidates are labelled with it and tones are matched in that dialect's system (˥ = 53-value alias resolved per dialect; Latin tone-category digits like `hag6-ga1`)
 - 重編國語辭典修訂本: ~157k Mandarin words up to 4 characters, found by pinyin or Zhuyin
 
 Lookup ignores tones and hyphens (`taiuan` = `tai5-uan5`). Without word-frequency data, results are ranked exact match first, shorter words first. Dictionaries load in the background (about 7 MB plus one ~30–150 KB file for the chosen Indigenous language, cached for offline use).

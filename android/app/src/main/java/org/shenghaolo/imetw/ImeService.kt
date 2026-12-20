@@ -57,6 +57,8 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun getTheme(): String = if (isDark()) "dark" else "light"
         @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
+        @JavascriptInterface fun getHakDialect(): String = SettingsStore.hakDialect(this@ImeService)
+        @JavascriptInterface fun setHakDialect(id: String) = SettingsStore.saveHakDialect(this@ImeService, id)
         @JavascriptInterface fun isSensitive(): Boolean = sensitiveField
         // Explicit user action only (export learning data from the menu):
         // copy the JSON to the system clipboard so it can be saved.
