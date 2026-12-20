@@ -50,7 +50,9 @@ export function validateTsvContent(label, content, { allowEmpty = false } = {}) 
     seen.add(key);
     rows++;
   }
-  if (rows === 0 && !allowEmpty) errors.push(label + ': empty dataset (zero valid records)');
+  // A malformed non-empty dataset already has actionable row-level errors.
+  // Add the zero-valid-record summary only when no more specific error exists.
+  if (rows === 0 && errors.length === 0 && !allowEmpty) errors.push(label + ': empty dataset (zero valid records)');
   return { errors, rows };
 }
 
