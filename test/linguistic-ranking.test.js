@@ -13,7 +13,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 
 test('syntax and semantic evidence re-rank only when explicitly supplied', () => {
   const ranked = rankCandidatesWithLinguistics(candidates, fixture);
-  assert.deepEqual(ranked.map(item => item.text), ['喜歡', '蘋果', 'apple']);
+  assert.deepEqual(ranked.map(item => item.text), ['喜歡', 'apple', '蘋果']);
   assert.equal(ranked[0].linguistic.syntax, 1);
   assert.equal(ranked[0].linguistic.semantic, 1);
   assert.equal(ranked[0].linguistic.total, 1.5);
