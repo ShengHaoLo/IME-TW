@@ -49,7 +49,7 @@ semanticContribution = mean(known semantic pair scores) * weights.semantic
 total                 = syntaxContribution + semanticContribution
 ```
 
-Only explicitly present rules contribute. Missing context, missing candidate annotations, language mismatch, or absent compatibility entries contribute zero. Zero-score candidates retain their original relative order (stable tie-break). Unknown data is neutral, not a negative signal.
+Only explicitly present rules contribute. Missing context, missing candidate annotations, language mismatch, unreviewed annotations, or absent compatibility entries contribute zero. Synthetic annotations are accepted only to exercise test fixtures; real profiles should use specialist-reviewed annotations. Zero-score candidates retain their original relative order (stable tie-break). Unknown data is neutral, not a negative signal.
 
 The optional scorer runs after the existing local context-LM ordering and before non-dictionary extras. It does not change dictionary records or persist annotations.
 
