@@ -16,5 +16,5 @@ test('QWERTY rows remain fixed and independent of candidate rendering', () => {
 
 test('period remains before Enter and slash stays at a deterministic symbol-row index', () => {
   assert.match(app, /characterKey\('\.'\s*,\s*typePunct\),\s*enter/);
-  assert.match(layout, /export const SYM_ROWS = \[[^\]]*'@#\$%&\*\+=\/'\]/);
+  assert.ok(layout.includes("export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）【】《》', '“”‘’()[]{}', '@#$%&*+=/']"));
 });
