@@ -36,6 +36,9 @@ export function validateMandarinGoldset(dataset) {
   const leakageSplits = new Map();
   const eligibleCases = [];
   const counts = { total: dataset.cases.length, draft: 0, doubleAnnotated: 0, adjudicated: 0, excluded: 0 };
+  const bySplit = Object.fromEntries(['train', 'dev', 'test'].map(split => [split, {
+    total: 0, draft: 0, doubleAnnotated: 0, adjudicated: 0, excluded: 0
+  }]));
   for (const item of dataset.cases) {
     if (!item || !isNonEmptyString(item.id) || ids.has(item.id)) {
       errors.push('every case requires a unique non-empty id');
@@ -60,6 +63,8 @@ export function validateMandarinGoldset(dataset) {
       errors.push('case ' + item.id + ' has invalid or duplicate candidate IDs/text');
       continue;
     }
+    bySplit[item.split].total++;
+    const splitCounts = bySplit[item.split];
     const candidateIdSet = new Set(candidateIds);
     const ordersToCheck = [item.baselineOrder, item.candidateOrder];
     if (item.annotationStatus === 'adjudicated') ordersToCheck.push(item.goldOrder);
@@ -97,6 +102,7 @@ export function validateMandarinGoldset(dataset) {
     }
     if (item.annotationStatus === 'draft') {
       counts.draft++;
+      splitCounts.draft++;
       if (annotationIds.length || (Array.isArray(item.goldOrder) && item.goldOrder.length)
         || item.relevance && Object.keys(item.relevance).length) {
         errors.push('draft case ' + item.id + ' must not contain annotations, gold order or relevance labels');
@@ -104,6 +110,7 @@ export function validateMandarinGoldset(dataset) {
     }
     if (item.annotationStatus === 'double-annotated') {
       counts.doubleAnnotated++;
+      splitCounts.doubleAnnotated++;
       if (!Array.isArray(review.annotators) || review.annotators.length < 2 || new Set(review.annotators).size !== review.annotators.length
         || annotationIds.length !== 2 || review.annotators.some(id => !annotationIds.includes(id))) {
         errors.push('double-annotated case ' + item.id + ' requires two distinct annotators');
@@ -111,6 +118,7 @@ export function validateMandarinGoldset(dataset) {
     }
     if (item.annotationStatus === 'adjudicated') {
       counts.adjudicated++;
+      splitCounts.adjudicated++;
       if (!Array.isArray(review.annotators) || review.annotators.length !== 2
         || new Set(review.annotators).size !== review.annotators.length
         || annotationIds.length !== 2 || review.annotators.some(id => !annotationIds.includes(id))
@@ -131,12 +139,13 @@ export function validateMandarinGoldset(dataset) {
       }
     } else {
       counts.excluded++;
+      splitCounts.excluded++;
       if (item.baselineOrder.join('\u0000') !== item.candidateOrder.join('\u0000')) {
         errors.push('non-adjudicated case must preserve baseline order: ' + item.id);
       }
     }
   }
-  return { errors, eligibleCases, coverage: counts };
+  return { errors, eligibleCases, coverage: { ...counts, bySplit } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

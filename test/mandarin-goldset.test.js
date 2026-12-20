@@ -34,6 +34,11 @@ test('empty rights-safe template validates but has no evaluation-eligible cases'
   const result = validateMandarinGoldset(base);
   assert.deepEqual(result.errors, []);
   assert.equal(result.coverage.total, 0);
+  assert.deepEqual(result.coverage.bySplit, {
+    train: { total: 0, draft: 0, doubleAnnotated: 0, adjudicated: 0, excluded: 0 },
+    dev: { total: 0, draft: 0, doubleAnnotated: 0, adjudicated: 0, excluded: 0 },
+    test: { total: 0, draft: 0, doubleAnnotated: 0, adjudicated: 0, excluded: 0 }
+  });
   assert.equal(result.eligibleCases.length, 0);
 });
 
@@ -192,4 +197,31 @@ test('draft cases reject ranking changes and pre-filled gold labels', () => {
   const errors = validateMandarinGoldset(dataset).errors;
   assert.ok(errors.some(e => e.includes('must preserve baseline order')));
   assert.ok(errors.some(e => e.includes('must not contain adjudicated relevance labels')));
+});
+
+test('coverage reports total and annotation lifecycle by train/dev/test split', () => {
+  const dataset = structuredClone(base);
+  const reviewed = adjudicated();
+  const draft = {
+    id: 'draft-dev', input: 'ni3', candidates: [{ id: 'a', text: '你' }, { id: 'b', text: '妳' }],
+    baselineOrder: ['a', 'b'], candidateOrder: ['a', 'b'], split: 'dev', leakageGroup: 'dev-group',
+    annotationStatus: 'draft', annotations: [], review: {}
+  };
+  const double = adjudicated();
+  double.id = 'double-train';
+  double.split = 'train';
+  double.leakageGroup = 'train-group';
+  double.annotationStatus = 'double-annotated';
+  delete double.goldOrder;
+  delete double.relevance;
+  double.candidateOrder = double.baselineOrder;
+  double.review = { annotators: ['annotator-1', 'annotator-2'] };
+  dataset.cases = [reviewed, draft, double];
+  const result = validateMandarinGoldset(dataset);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.coverage.bySplit, {
+    train: { total: 1, draft: 0, doubleAnnotated: 1, adjudicated: 0, excluded: 1 },
+    dev: { total: 1, draft: 1, doubleAnnotated: 0, adjudicated: 0, excluded: 1 },
+    test: { total: 1, draft: 0, doubleAnnotated: 0, adjudicated: 1, excluded: 0 }
+  });
 });
