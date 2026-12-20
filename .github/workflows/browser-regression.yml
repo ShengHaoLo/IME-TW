@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: browser-regression-\${{ github.ref }}
+  group: browser-regression-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
