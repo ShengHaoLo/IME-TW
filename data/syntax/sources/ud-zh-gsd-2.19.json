@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "dataset": {
+    "name": "UD Chinese-GSD",
+    "language": "zh",
+    "script": "Traditional Chinese",
+    "genre": "wiki",
+    "release": "UD 2.19",
+    "releaseDate": "2026-11-15",
+    "releaseHandle": "11234/1-6316",
+    "officialReleaseUrl": "https://universaldependencies.org/download.html",
+    "treebankUrl": "https://universaldependencies.org/treebanks/zh_gsd/"
+  },
+  "repositorySnapshot": {
+    "repository": "UniversalDependencies/UD_Chinese-GSD",
+    "commit": "d01c0c04c7de341c85212f30c184d9b16a516ccc",
+    "commitDate": "2026-11-10",
+    "role": "pre-release repository snapshot candidate",
+    "confirmedIdenticalToUd219Archive": false
+  },
+  "archiveVerification": {
+    "downloaded": false,
+    "archiveSha256": null,
+    "treebankFileChecksums": null,
+    "status": "pending",
+    "reason": "The LINDAT UD 2.19 archive has been identified by persistent handle, but the exact Chinese-GSD files have not been downloaded and compared."
+  },
+  "license": {
+    "treebankPageLabel": "CC BY-SA 4.0",
+    "annotationLayer": "CC BY-SA 4.0",
+    "underlyingTextRights": "unverified",
+    "redistributionApproved": false,
+    "notes": "The treebank repository README distinguishes the UD annotations from the underlying sentence text. Do not infer that the annotation license independently grants rights to redistribute or bundle the source text."
+  },
+  "reportedStatistics": {
+    "sentences": 4997,
+    "tokens": 123289,
+    "status": "treebank page metadata; not independently recomputed from the UD 2.19 archive"
+  },
+  "projectUse": {
+    "rawCorpusImported": false,
+    "runtimeUseApproved": false,
+    "trainingUseApproved": false,
+    "networkAccessAtInputTime": false,
+    "nextGate": "Verify the exact UD 2.19 archive files and checksums, then review underlying text rights and intended use before any local evaluation or import."
+  },
+  "validator": {
+    "repository": "UniversalDependencies/tools",
+    "commit": "75587a04643554fdd8321451fc15511f6cd1e4a4",
+    "invocation": "--lang=zh --level=5 --max-err=0",
+    "syntheticFixturePassed": true,
+    "warningCount": 1,
+    "warning": "The synthetic PRON token lacks a PronType value accepted by the inspected zh-specific registry."
+  }
+}
