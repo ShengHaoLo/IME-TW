@@ -7,6 +7,7 @@ const source = {
   datasetId: 'blind-dataset',
   language: 'cmn',
   dialect: 'zh-TW',
+  provenance: { attribution: 'Project-authored context; MOE dictionary attribution.' },
   cases: [{
     id: 'case-1',
     input: 'input',
@@ -29,6 +30,7 @@ test('review packet excludes system rankings, labels, split and review metadata'
   for (const forbidden of ['baselineOrder', 'candidateOrder', 'goldOrder', 'relevance', 'adjudicator', 'leakageGroup', 'test', 'rank-1']) {
     assert.ok(!serialized.includes(forbidden), `packet leaked ${forbidden}`);
   }
+  assert.equal(packet.attribution, source.provenance.attribution);
   assert.deepEqual(packet.cases[0].annotation.ratings, {});
   assert.equal(packet.cases[0].annotation.contextSufficient, null);
 });
