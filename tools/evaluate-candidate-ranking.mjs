@@ -90,7 +90,7 @@ export function renderEvaluationMarkdown(report) {
     '',
     `Cases: ${report.caseCount} | NDCG cutoff: ${report.k}`,
     '',
-    '| Language | Dialect | Profile | Cases | Baseline Top-1 | Candidate Top-1 | Δ Top-1 | Baseline MRR | Candidate MRR | Baseline NDCG | Candidate NDCG |`,
+    '| Language | Dialect | Profile | Cases | Baseline Top-1 | Candidate Top-1 | Δ Top-1 | Baseline MRR | Candidate MRR | Baseline NDCG | Candidate NDCG |',
     '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|'
   ];
   for (const row of report.summaries) {
