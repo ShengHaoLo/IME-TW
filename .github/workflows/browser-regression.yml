@@ -27,6 +27,7 @@ jobs:
         run: |
           npm test
           npm run validate
+          npm run validate:orthography:amis
       - name: Install pinned Playwright runtime
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
