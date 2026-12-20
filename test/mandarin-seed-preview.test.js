@@ -10,6 +10,8 @@ test('Mandarin seed preview uses at least 20 real runtime candidate lists and st
   const preview = buildMandarinSeedPreview(dict);
   assert.equal(preview.cases.length, 24, JSON.stringify(preview.generation.skipped));
   assert.ok(preview.cases.every(item => item.candidates.length >= 2));
+  assert.ok(preview.cases.filter(item => item.split === 'test').length >= 4);
+  assert.ok(preview.cases.filter(item => item.split === 'dev').length >= 3);
   assert.ok(preview.cases.every(item => item.annotationStatus === 'draft'));
   const groupSplits = new Map();
   for (const item of preview.cases) {
