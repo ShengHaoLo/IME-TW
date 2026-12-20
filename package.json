@@ -11,6 +11,7 @@
     "evaluate:ranking": "node tools/run-candidate-ranking-evaluation.mjs",
     "validate:mandarin-goldset": "node tools/validate-mandarin-goldset.mjs",
     "evaluate:mandarin-goldset": "node tools/run-mandarin-goldset-evaluation.mjs",
-    "build:mandarin-review-packet": "node tools/build-mandarin-review-packet.mjs"
+    "build:mandarin-review-packet": "node tools/build-mandarin-review-packet.mjs",
+    "preview:mandarin-seed": "node tools/build-mandarin-seed-preview.mjs"
   }
 }
