@@ -8,42 +8,40 @@ const root = fileURLToPath(new URL('../data/', import.meta.url));
 
 export function validateTsvContent(label, content) {
   const errors = [];
-  const rows = [];
   const seen = new Set();
   const kind = label === 'eng.tsv' ? 'english'
     : label === 'freq.tsv' ? 'frequency'
     : label.startsWith('ind/') ? 'indigenous'
     : 'dictionary';
   const expectedColumns = { english: 1, frequency: 2, indigenous: 2, dictionary: 3 }[kind];
+  let rows = 0;
 
-  for (const [index, line] of content.split(/\\n/).entries()) {
+  for (const [index, line] of content.split(/\n/).entries()) {
     if (!line) continue;
     const lineNo = index + 1;
-    if (line.includes('\\r')) {
-      errors.push(`${label}:${lineNo}: CR character; expected LF line endings`);
+    if (line.includes('\r')) {
+      errors.push(\`\${label}:\${lineNo}: CR character; expected LF line endings\`);
       continue;
     }
-    const fields = line.split('\\t');
+    const fields = line.split('\t');
     if (fields.length !== expectedColumns) {
-      errors.push(`${label}:${lineNo}: expected ${expectedColumns} column(s) for ${kind}, found ${fields.length}`);
+      errors.push(\`\${label}:\${lineNo}: expected \${expectedColumns} column(s) for \${kind}, found \${fields.length}\`);
       continue;
     }
     if (fields.some((field) => !field.trim())) {
-      errors.push(`${label}:${lineNo}: empty field`);
+      errors.push(\`\${label}:\${lineNo}: empty field\`);
       continue;
     }
     if (kind === 'frequency' && (!Number.isFinite(Number(fields[1])) || Number(fields[1]) <= 0)) {
-      errors.push(`${label}:${lineNo}: frequency must be a positive number`);
+      errors.push(\`\${label}:\${lineNo}: frequency must be a positive number\`);
       continue;
     }
-    const key = kind === 'english' ? fields[0]
-      : kind === 'frequency' ? fields[0]
-      : fields.slice(0, 2).join('\\t');
-    if (seen.has(key)) errors.push(`${label}:${lineNo}: duplicate key`);
+    const key = kind === 'english' || kind === 'frequency' ? fields[0] : fields.slice(0, 2).join('\t');
+    if (seen.has(key)) errors.push(\`\${label}:\${lineNo}: duplicate key\`);
     seen.add(key);
-    rows.push(fields);
+    rows++;
   }
-  return { errors, rows: rows.length };
+  return { errors, rows };
 }
 
 function walk(dir, files = []) {
@@ -63,11 +61,10 @@ export function validateDictionaryFiles(files) {
     try {
       content = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
     } catch {
-      results.push({ label, rows: 0, errors: [`${label}: invalid UTF-8`] });
+      results.push({ label, rows: 0, errors: [\`\${label}: invalid UTF-8\`] });
       continue;
     }
-    const result = validateTsvContent(label, content);
-    results.push({ label, ...result });
+    results.push({ label, ...validateTsvContent(label, content) });
   }
   return results;
 }
