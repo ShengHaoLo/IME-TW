@@ -7,6 +7,7 @@ import { normalizeOrder, normalizeOff } from './settings.js';
 import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
+import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 
 // Dictionaries load in the background; typing works (conversions only) before they arrive.
 const dicts = Object.fromEntries(LANGS.map((l) => [l, new Dictionary([])]));
@@ -40,6 +41,7 @@ const state = {
   kbd: 'qwerty',  // 'qwerty' | 'dachen'
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
   sugg: [],       // next-word suggestions shown while not composing
+  numSelect: true, // digit keys 1-9 pick candidates while composing (#20)
   sensitive: false, // password / no-personalized-learning field: never learn (#22)
 };
 
@@ -50,6 +52,7 @@ const state = {
 const bridgeGet = (k) => {
   try {
     if (k === 'hakDialect') return IME?.getHakDialect?.() || null;
+    if (k === 'numSelect') { const v = IME?.getNumSelect?.(); return typeof v === 'boolean' ? v : null; }
     const raw = k === 'order' ? IME?.getOrder?.() : k === 'off' ? IME?.getOff?.() : null;
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
@@ -57,7 +60,8 @@ const bridgeGet = (k) => {
 const store = {
   get(k) {
     const fromBridge = bridgeGet(k);
-    if (fromBridge) return fromBridge;
+    // Boolean false is a real bridge answer (numSelect off), not absence.
+    if (fromBridge || fromBridge === false) return fromBridge;
     try { return JSON.parse(localStorage.getItem(`ime-tw-${k}`)); } catch { return null; }
   },
   set(k, v) {
@@ -66,6 +70,7 @@ const store = {
       if (k === 'order') IME?.setOrder?.(JSON.stringify(v));
       if (k === 'off') IME?.setOff?.(JSON.stringify(v));
       if (k === 'hakDialect') IME?.setHakDialect?.(v);
+      if (k === 'numSelect') IME?.setNumSelect?.(v === true);
     } catch { /* ignore */ }
   },
 };
@@ -81,6 +86,7 @@ state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
 if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
+if (store.get('numSelect') === false) state.numSelect = false;
 
 // What a candidate writes into the text under the current output mode.
 function outText(c) {
@@ -224,6 +230,14 @@ function render() {
   const shown = state.buffer ? state.cands : state.sugg;
   list.replaceChildren(...shown.map((c, i) => {
     const li = document.createElement('li');
+    const num = candidateNumber(i, { enabled: state.numSelect, composing: Boolean(state.buffer) });
+    if (num) {
+      const n = document.createElement('span');
+      n.className = 'num';
+      n.textContent = num;
+      n.setAttribute('aria-hidden', 'true');
+      li.append(n);
+    }
     li.append(outText(c));
     if (c.label) {
       const s = document.createElement('small');
@@ -405,8 +419,21 @@ function commitRaw() {
 
 // ---- Key handling ----
 
+// Digit 1-9 while composing picks the numbered candidate (#20).
+// Returns true when the digit selected a candidate; otherwise the caller
+// treats it as ordinary input (digit itself / tone digit / 大千 symbol).
+function pickByDigit(digit) {
+  const i = candidateIndexForDigit(digit, {
+    enabled: state.numSelect, composing: state.on && Boolean(state.buffer), count: state.cands.length,
+  });
+  if (i === null) return false;
+  commit(i);
+  return true;
+}
+
 function typePlain(c) {
   state.cycle = null;
+  if (pickByDigit(c)) return;
   if (!state.on) { insert(c); return; }
   if (/[A-Za-z]/.test(c) || c === "'" || (state.buffer && /[0-9^-]/.test(c))) {
     if (capNext && store.get('autocap') !== false && !state.buffer && /[a-z]/.test(c)) c = c.toUpperCase();
@@ -460,6 +487,10 @@ const MODIFIERS = ['Shift', 'CapsLock', 'Control', 'Alt', 'Meta', 'AltGraph'];
 // the usual symbols (full-width in Chinese mode).
 pad.addEventListener('keydown', (e) => {
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || MODIFIERS.includes(e.key)) return;
+  // 大千 number row is Bopomofo (1=ㄅ...8=ㄚ): while composing, 1-9
+  // selects the numbered candidate; with no composition (or the setting
+  // off) the key keeps typing its Bopomofo symbol (#20).
+  if (state.kbd === 'dachen' && !e.shiftKey && pickByDigit(e.key)) { e.preventDefault(); return; }
   if (state.kbd === 'dachen' && !e.shiftKey && DACHEN_MAP[e.key]) { e.preventDefault(); tapSymbol(DACHEN_MAP[e.key]); return; }
   const m = /^Key([A-Z])$/.exec(e.code);
   if (m && e.shiftKey && hasVariants(m[1].toLowerCase())) { e.preventDefault(); cycleVariant(m[1].toLowerCase()); return; }
@@ -877,7 +908,7 @@ function updateHint() {
     ? '密碼欄：不學習、不記錄剪貼簿、不顯示個人建議。'
     : state.native
     ? '使用系統鍵盤：不進行轉換。'
-    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字。`;
+    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字${state.numSelect ? '，組字中按數字 1–9 選編號候選' : ''}。`;
 }
 
 function setOrder(list) {
@@ -926,6 +957,8 @@ window.__imeReloadSettings = () => {
   const off = normalizeOff(bridgeGet('off'), LANGS);
   const hak = normalizeHakDialect(bridgeGet('hakDialect') || state.hakDialect);
   if (hak !== state.hakDialect) setHakDialect(hak);
+  const numSel = bridgeGet('numSelect');
+  if (typeof numSel === 'boolean' && numSel !== state.numSelect) setNumSelect(numSel);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
   state.order = order;
   state.off = off;
@@ -1208,6 +1241,13 @@ function setOut(o) {
   render();
 }
 
+function setNumSelect(on) {
+  state.numSelect = on === true;
+  store.set('numSelect', state.numSelect);
+  $('toggle-numselect')?.setAttribute('aria-pressed', String(state.numSelect));
+  render();
+}
+
 function setNative(on) {
   state.native = on;
   $('toggle-native').setAttribute('aria-pressed', String(on));
@@ -1229,6 +1269,7 @@ $('toggle-ime').addEventListener('click', (e) => {
 });
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
+$('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
 $('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
@@ -1238,6 +1279,7 @@ document.querySelectorAll('[data-kbd]').forEach((b) => b.addEventListener('click
 document.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => setOut(b.dataset.out)));
 setKbd(state.kbd);
 setOut(state.out);
+setNumSelect(state.numSelect);
 setNative(false);
 setFullwidth(state.fullwidth);
 setOrder(state.order);

@@ -27,9 +27,9 @@ test('licenses page attributes every data source with its licence and link', () 
 test('licenses page is linked from menu and footer, cached, and bundled in the APK', () => {
   const index = read('../index.html');
   assert.ok((index.match(/licenses\.html/g) || []).length >= 2, 'menu + footer links');
-  assert.match(index, /id="version">v21</);
+  assert.match(index, /id="version">v22</);
   const sw = read('../sw.js');
-  assert.match(sw, /ime-tw-v21/);
+  assert.match(sw, /ime-tw-v22/);
   assert.ok(sw.includes("'licenses.html'"), 'service worker precaches licenses.html');
   const gradle = read('../android/app/build.gradle');
   assert.ok(gradle.includes("'licenses.html'"), 'APK bundles licenses.html');

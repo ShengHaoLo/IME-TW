@@ -69,6 +69,13 @@ class MainActivity : Activity() {
             text = "大千模式含擴充注音/方音符號（長按鍵位），候選與羅馬字共用同一引擎。"
             textSize = 12f
         })
+        layout.addView(Switch(this).apply {
+            text = "數字選字 1–9（組字中按數字選編號候選；關閉可打聲調數字／大千數字列注音）"
+            isChecked = SettingsStore.numSelect(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                SettingsStore.saveNumSelect(this@MainActivity, checked)
+            }
+        })
         layout.addView(TextView(this).apply {
             text = "\n語言優先順序"
             textSize = 18f
