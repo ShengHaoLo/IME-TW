@@ -132,18 +132,31 @@ class ImeService : InputMethodService() {
         fun hex(res: Int) = String.format("#%06X", 0xFFFFFF and getColor(res))
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
+        // Every variable must be set in both modes: the IME WebView does
+        // not reliably report prefers-color-scheme, so overriding only
+        // backgrounds left dark text on dark keys (contrast ~1.3:1).
         val js = if (dark) """
+            document.documentElement.style.colorScheme='dark';
             document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_200)}');
+            document.documentElement.style.setProperty('--accent-fg','${hex(android.R.color.system_accent1_900)}');
             document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_700)}');
             document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_900)}');
+            document.documentElement.style.setProperty('--fg','${hex(android.R.color.system_neutral1_50)}');
+            document.documentElement.style.setProperty('--muted','${hex(android.R.color.system_neutral2_200)}');
             document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_800)}');
             document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_700)}');
+            document.documentElement.style.setProperty('--key-border','${hex(android.R.color.system_neutral2_700)}');
         """ else """
+            document.documentElement.style.colorScheme='light';
             document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_600)}');
+            document.documentElement.style.setProperty('--accent-fg','${hex(android.R.color.system_neutral1_50)}');
             document.documentElement.style.setProperty('--accent-container','${hex(android.R.color.system_accent1_100)}');
             document.documentElement.style.setProperty('--bg','${hex(android.R.color.system_neutral1_100)}');
+            document.documentElement.style.setProperty('--fg','${hex(android.R.color.system_neutral1_900)}');
+            document.documentElement.style.setProperty('--muted','${hex(android.R.color.system_neutral2_700)}');
             document.documentElement.style.setProperty('--key','${hex(android.R.color.system_neutral1_50)}');
             document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_100)}');
+            document.documentElement.style.setProperty('--key-border','${hex(android.R.color.system_neutral2_200)}');
         """
         webView?.evaluateJavascript(js, null)
     }
