@@ -56,4 +56,10 @@ object SettingsStore {
             ?.takeIf { id -> HAK_DIALECTS.any { it.first == id } } ?: "sixian"
     fun saveHakDialect(ctx: Context, id: String) =
         prefs(ctx).edit().putString("hak_dialect", id).apply()
+
+    // Candidate selection keys 1-9 (#20): while composing, digits pick the
+    // numbered candidate; off restores tone digits / the 大千 number row.
+    fun numSelect(ctx: Context): Boolean = prefs(ctx).getBoolean("num_select", true)
+    fun saveNumSelect(ctx: Context, on: Boolean) =
+        prefs(ctx).edit().putBoolean("num_select", on).apply()
 }
