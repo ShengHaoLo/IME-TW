@@ -78,7 +78,9 @@ export function rankCandidatesWithLinguistics(candidates, input) {
   const { profile, context, annotations } = input;
   const scored = candidates.map((candidate, index) => {
     const annotationKey = `${profile.language}|${candidate.text}`;
-    const annotation = candidate.langs?.includes(profile.language) ? annotations[annotationKey] : null;
+    const supplied = candidate.langs?.includes(profile.language) ? annotations[annotationKey] : null;
+    // Unreviewed annotations remain unknown; synthetic annotations are accepted only for test fixtures.
+    const annotation = supplied && ['reviewed', 'synthetic'].includes(supplied.source.reviewStatus) ? supplied : null;
     let syntax = 0;
     let semantic = 0;
     if (context && annotation) {
