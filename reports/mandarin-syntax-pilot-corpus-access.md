@@ -233,3 +233,24 @@ Safety boundaries:
 
 The resolver's selection and report-building behavior is covered by unit tests, including missing API structures, missing release archives and explicit rights/provenance limitations. The standard test suite runs these tests in Node 20 and 22.
 
+
+
+## 12. Official LINDAT metadata observation (2026-12-20)
+
+The new scheduled/manual metadata workflow successfully queried the official API for handle `11234/1-6316` and resolved `ud-treebanks-v2.19.tgz`.
+
+Evidence:
+- Workflow run: https://github.com/ShengHaoLo/IME-TW/actions/runs/50620188517 (success).
+- Artifact: `ud-2.19-lindat-bitstream-metadata`, ID `17363414040`, retained until 2027-01-19.
+- Runner log reports the API checksum field as `1468d12d41b7232eac9a228e8ceed3d6`.
+- The API response did not supply a size value or an explicit checksum-algorithm value in the generated report.
+
+**Discrepancy:** a previously found secondary page reported MD5 `b17a48b52be561010470f8c5c2146809`, which differs from the checksum string returned by the official LINDAT API. Do not silently choose either value. The official API field is now the primary observation; the secondary value remains an unresolved conflicting lead. Because the algorithm is not explicit in the captured metadata and no archive bytes have been downloaded and hashed locally, neither value is recorded as a verified SHA-256.
+
+Next steps:
+1. Inspect the LINDAT bitstream record and its checksum-algorithm metadata directly.
+2. If authorized and technically accessible, download the archive to a temporary audit workspace, compute SHA-256, and compare it with the official record.
+3. Resolve the conflicting secondary checksum or discard it if its provenance cannot be established.
+4. Keep the release manifest's archive status pending until the archive bytes and exact Chinese-GSD file hashes are independently verified.
+
+The metadata workflow did not download the archive or sentence text. The artifact contains metadata only. Source-text rights remain unverified; no redistribution, runtime or training use is approved.
