@@ -8,6 +8,8 @@ test('computes exact, near and severe disagreement without adjudicating', () => 
   assert.equal(report.withinOnePointAgreement, 2 / 3); assert.equal(report.severeDisagreementRate, 1 / 3);
   assert.equal(typeof report.quadraticWeightedCohenKappa, 'number'); assert.equal(typeof report.krippendorffOrdinalAlpha, 'number');
   assert.match(report.note, /not correctness/);
+  assert.equal(report.candidateSummaries.length, 3);
+  assert.equal(report.candidateSummaries.find(row => row.candidateId === 'a').exactAgreement, 1);
 });
 test('empty and degenerate samples are undefined, not zero', () => {
   const empty = analyzeMandarinAgreement({ datasetId: 'empty', cases: [] });
