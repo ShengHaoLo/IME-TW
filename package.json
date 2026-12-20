@@ -8,6 +8,7 @@
     "start": "python3 -m http.server 8080",
     "validate": "node tools/validate-live.mjs",
     "validate:conllu": "node tools/validate-conllu.mjs fixtures/syntax/mandarin-synthetic.conllu",
-    "test:e2e": "node --test browser-tests/*.test.js"
+    "test:e2e": "node --test browser-tests/*.test.js",
+    "audit:ud-release": "node tools/verify-ud-release-metadata.mjs"
   }
 }
