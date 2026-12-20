@@ -102,3 +102,14 @@ test('engine applies linguistic ranking only when the option is explicitly enabl
   assert.ok(enabled[0].linguistic);
   assert.equal(base[0].linguistic, undefined);
 });
+
+
+test('unreviewed annotations are neutral and cannot influence candidate order', () => {
+  const input = clone(fixture);
+  input.annotations['cmn|喜歡'].source.reviewStatus = 'unreviewed';
+  input.annotations['cmn|蘋果'].source.reviewStatus = 'unreviewed';
+  const ranked = rankCandidatesWithLinguistics(candidates, input);
+  assert.deepEqual(ranked.map(item => item.text), candidates.map(item => item.text));
+  assert.ok(ranked.every(item => item.linguistic.total === 0));
+  assert.ok(ranked.every(item => item.linguistic.annotationStatus === 'unknown'));
+});
