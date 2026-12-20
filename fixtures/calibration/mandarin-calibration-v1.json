@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "cmn-tw-calibration-practice-v1",
+  "purpose": "calibration-only-not-evaluation",
+  "language": "cmn",
+  "dialect": "zh-TW",
+  "rubricVersion": "mandarin-relevance-0-3-v1",
+  "provenance": {
+    "kind": "project-authored",
+    "attribution": "Practice prompts, contexts and candidate alternatives authored for IME-TW calibration."
+  },
+  "cases": [
+    {"id":"cal-001","input":"ni3","context":"你今天有空嗎？","candidates":[{"id":"c1","text":"泥"},{"id":"c2","text":"你"},{"id":"c3","text":"妳"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-002","input":"shi4","context":"今天是星期一。","candidates":[{"id":"c1","text":"市"},{"id":"c2","text":"是"},{"id":"c3","text":"事"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-003","input":"ma3","context":"週末我們要去騎馬。","candidates":[{"id":"c1","text":"碼"},{"id":"c2","text":"馬"},{"id":"c3","text":"螞"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-004","input":"hua1","context":"春天公園裡的花開了。","candidates":[{"id":"c1","text":"華"},{"id":"c2","text":"花"},{"id":"c3","text":"畫"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-005","input":"xing2","context":"這條路可以通行大型車輛。","candidates":[{"id":"c1","text":"型"},{"id":"c2","text":"行"},{"id":"c3","text":"形"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-006","input":"zhong4","context":"這個箱子很重，請兩個人搬。","candidates":[{"id":"c1","text":"種"},{"id":"c2","text":"中"},{"id":"c3","text":"重"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-007","input":"yi4","context":"這個主意很有意思，值得討論。","candidates":[{"id":"c1","text":"易"},{"id":"c2","text":"義"},{"id":"c3","text":"意"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-008","input":"dian4","context":"手機快沒電了，請幫我充電。","candidates":[{"id":"c1","text":"墊"},{"id":"c2","text":"電"},{"id":"c3","text":"店"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-009","input":"shi4","context":"我想談談這件事。","candidates":[{"id":"c1","text":"事"},{"id":"c2","text":"市"},{"id":"c3","text":"是"}],"ratings":{},"contextSufficient":null,"rationale":""},
+    {"id":"cal-010","input":"shi4","context":"我想知道你說的「shi」是哪個詞，沒有更多上下文。","candidates":[{"id":"c1","text":"是"},{"id":"c2","text":"事"},{"id":"c3","text":"市"}],"ratings":{},"contextSufficient":null,"rationale":""}
+  ],
+  "warning": "No gold labels or system ranking are supplied. Use for calibration only; never import into evaluation metrics."
+}
