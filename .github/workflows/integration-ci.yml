@@ -50,5 +50,5 @@ jobs:
           python-version: '3.11'
       - name: Install pinned official validator dependencies
         run: python -m pip install -r ud-tools/requirements.txt
-      - name: Validate synthetic fixture with official UD validator (level 1)
-        run: python ud-tools/validate.py --lang=zh --level=1 --max-err=0 fixtures/syntax/mandarin-synthetic.conllu
+      - name: Validate synthetic fixture with official UD validator (level 5)
+        run: python ud-tools/validate.py --lang=zh --level=5 --max-err=0 fixtures/syntax/mandarin-synthetic.conllu
