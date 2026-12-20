@@ -25,14 +25,14 @@ export function validateTsvContent(label, content, { allowEmpty = false } = {}) 
     return { errors, rows };
   }
 
-  for (const [index, line] of content.split(/\\n/).entries()) {
+  for (const [index, line] of content.split(/\n/).entries()) {
     if (!line) continue;
     const lineNo = index + 1;
-    if (line.includes('\\r')) {
+    if (line.includes('\r')) {
       errors.push(label + ':' + lineNo + ': CR character; expected LF line endings');
       continue;
     }
-    const fields = line.split('\\t');
+    const fields = line.split('\t');
     if (fields.length !== expectedColumns) {
       errors.push(label + ':' + lineNo + ': expected ' + expectedColumns + ' column(s) for ' + kind + ', found ' + fields.length);
       continue;
@@ -45,7 +45,7 @@ export function validateTsvContent(label, content, { allowEmpty = false } = {}) 
       errors.push(label + ':' + lineNo + ': frequency must be a positive number');
       continue;
     }
-    const key = kind === 'english' || kind === 'frequency' ? fields[0] : fields.slice(0, 2).join('\\t');
+    const key = kind === 'english' || kind === 'frequency' ? fields[0] : fields.slice(0, 2).join('\t');
     if (seen.has(key)) errors.push(label + ':' + lineNo + ': duplicate key');
     seen.add(key);
     rows++;
