@@ -7,6 +7,7 @@
     "test": "node --test test/*.test.js",
     "start": "python3 -m http.server 8080",
     "validate": "node tools/validate-live.mjs",
-    "test:e2e": "node --test browser-tests/*.test.js"
+    "test:e2e": "node --test browser-tests/*.test.js",
+    "bench:engine": "node tools/benchmark-engine.mjs"
   }
 }
