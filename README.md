@@ -52,3 +52,7 @@ Have the data reviewed by native speakers before relying on it.
 ## Privacy
 
 Typing and learning data never leave the device: the keyboard is fully offline (the only network use is the Android app's optional update check against github.com, which sends no typing or usage data). Learned words, candidate ordering and the local clipboard history are stored on-device only, can be exported as JSON or cleared entirely from the keyboard menu （個人字典）, and password fields (plus fields flagged no-personalized-learning) disable learning, personal ranking, suggestions and clipboard recording. See [privacy.html](privacy.html) for the full policy.
+
+## Data sources & licences
+
+All dictionary/wordlist sources are attributed on one page, [licenses.html](licenses.html) (linked from the keyboard menu and footer, bundled in the APK): MOE dictionaries CC BY-ND 3.0 Taiwan (g0v mirrors CC0, format conversion only — headwords/readings unchanged), Indigenous wordlists CC BY-NC-SA 4.0 (**non-commercial**), FrequencyWords CC BY-SA 4.0, jieba frequencies MIT. Technical details in `data/NOTICE.md`.

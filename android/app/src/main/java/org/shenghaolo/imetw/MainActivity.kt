@@ -158,6 +158,30 @@ class MainActivity : Activity() {
                     .show()
             }
         })
+        // --- Data sources & licences section (#21) ---
+        layout.addView(TextView(this).apply {
+            text = "\n資料來源與授權"
+            textSize = 18f
+        })
+        layout.addView(TextView(this).apply {
+            text = "教育部辭典 CC BY-ND 3.0 臺灣（原樣分檔、僅格式轉換）；族語詞表 CC BY-NC-SA 4.0（非商業）；英語常用字 CC BY-SA 4.0；詞頻 jieba MIT。"
+            textSize = 14f
+        })
+        layout.addView(Button(this).apply {
+            text = "資料來源與授權"
+            setOnClickListener {
+                val body = TextView(this@MainActivity).apply {
+                    text = LICENSES
+                    setPadding(48, 32, 48, 32)
+                    textSize = 15f
+                }
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("IME-TW 資料來源與授權")
+                    .setView(ScrollView(this@MainActivity).apply { addView(body) })
+                    .setPositiveButton("關閉", null)
+                    .show()
+            }
+        })
         UpdateChecker.schedule(this)
         if (intent?.getBooleanExtra("download_update", false) == true) {
             statusText.text = "下載新版中…"
@@ -265,5 +289,25 @@ class MainActivity : Activity() {
 網路僅供更新檢查；通知僅在開啟自動檢查時提示新版；安裝未知來源僅在你確認下載更新後使用。不要求聯絡人、位置、麥克風、相機等權限。
 
 完整版見網站 privacy.html。問題請至 github.com/ShengHaoLo/IME-TW 反映。"""
+        // Mirrors licenses.html (bundled in the APK and on the website),
+        // shown offline here so attribution is readable without network.
+        const val LICENSES = """教育部辭典（臺語／客語／華語）
+《臺灣閩南語常用詞辭典》sutian.moe.edu.tw、《臺灣客家語常用詞辭典》hakkadict.moe.edu.tw、《重編國語辭典修訂本》dict.revised.moe.edu.tw，經 g0v 機器可讀鏡像（github.com/g0v/moedict-data-twblg、moedict-data-hakka、moedict-data）取得。辭典文字 © 中華民國教育部，CC BY-ND 3.0 臺灣（姓名標示-禁止改作），姓名標示：教育部；g0v 轉換成果為 CC0。
+禁止改作原樣說明：不改作辭典文字本身，僅格式轉換——詞目與讀音原樣複製（僅 Unicode NFC 正規化），保留長度上限內詞目，捨棄釋義、例句與私人使用區字元詞目，三部辭典各自原樣分檔。依教育部解釋，禁止改作指辭典文字本身、不限制格式轉換與再利用；格式轉換是否構成改作列為正式上架前再次確認事項。
+
+原住民族語詞表（16 語）
+原住民族語言研究發展基金會《族語E樂園》學習詞表（web.klokah.tw），經 FormosanBank（github.com/FormosanBank/FormosanBank）取得，CC BY-NC-SA 4.0：姓名標示、僅限非商業使用、改作以相同授權分享。引用：ILRDF (2020) 族語E樂園；Mohamed et al. (2024) FormosanBank。
+
+英語常用字
+FrequencyWords（github.com/hermitdave/FrequencyWords，源自 OpenSubtitles，CC BY-SA 4.0）前 20,000 字，以 dwyl/english-words（Unlicense）篩選。
+
+詞頻（候選排序）
+jieba dict.txt.big（github.com/fxsjy/jieba，MIT，© 2013 Sun Junyi），僅保留辭典中詞的次數。
+
+程式庫
+AndroidX WebKit、WorkManager（Apache License 2.0）。
+
+完整版見網站 licenses.html。問題請至 github.com/ShengHaoLo/IME-TW 反映。"""
+
     }
 }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <title>資料來源與授權 — IME-TW 臺灣語言輸入法</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.7; margin: 0 auto; max-width: 42rem; padding: 1.5rem 1.25rem 3rem; }
+    h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { border: 1px solid #9996; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+    @media (prefers-color-scheme: dark) { body { background: #191c1a; color: #e6ebe6; } a { color: #8fd0bd; } }
+  </style>
+</head>
+<body>
+  <h1>IME-TW 資料來源與授權</h1>
+  <p>IME-TW 臺灣語言輸入法的字典與詞表來自下列公開資料。各來源的著作權歸原權利人所有，本輸入法依其授權條款使用並在此標示。技術細節（產生方式、重建指令）見專案的 <code>data/NOTICE.md</code>。</p>
+
+  <h2>總覽</h2>
+  <table>
+    <tr><th>資料</th><th>來源</th><th>授權</th></tr>
+    <tr><td>臺語、客語、華語辭典</td><td>中華民國教育部三部辭典（經 g0v 機器可讀鏡像取得）</td><td>CC BY-ND 3.0 臺灣（姓名標示-禁止改作）；g0v 轉換成果為 CC0</td></tr>
+    <tr><td>原住民族語詞表（16 語）</td><td>原住民族語言研究發展基金會《族語E樂園》學習詞表（經 FormosanBank 取得）</td><td>CC BY-NC-SA 4.0（姓名標示-非商業性-相同方式分享）</td></tr>
+    <tr><td>英語常用字</td><td>FrequencyWords（源自 OpenSubtitles），以 dwyl/english-words 篩選</td><td>CC BY-SA 4.0；english-words 為 Unlicense</td></tr>
+    <tr><td>詞頻（排序用）</td><td>jieba <code>dict.txt.big</code></td><td>MIT</td></tr>
+    <tr><td>Android 程式庫</td><td>AndroidX（WebKit、WorkManager）</td><td>Apache License 2.0</td></tr>
+  </table>
+
+  <h2>教育部辭典（臺語／客語／華語）</h2>
+  <ul>
+    <li>《臺灣閩南語常用詞辭典》：<a href="https://sutian.moe.edu.tw/">sutian.moe.edu.tw</a>，機器可讀版 <a href="https://github.com/g0v/moedict-data-twblg">g0v/moedict-data-twblg</a></li>
+    <li>《臺灣客家語常用詞辭典》：<a href="https://hakkadict.moe.edu.tw/">hakkadict.moe.edu.tw</a>，機器可讀版 <a href="https://github.com/g0v/moedict-data-hakka">g0v/moedict-data-hakka</a>（顯示四縣腔讀音，其餘五腔拼寫可搜尋）</li>
+    <li>《重編國語辭典修訂本》：<a href="https://dict.revised.moe.edu.tw/">dict.revised.moe.edu.tw</a>，機器可讀版 <a href="https://github.com/g0v/moedict-data">g0v/moedict-data</a></li>
+  </ul>
+  <p>辭典文字 © 中華民國教育部，依
+    <a href="https://creativecommons.org/licenses/nd/3.0/tw/deed.zh_TW">創用 CC 姓名標示-禁止改作 3.0 臺灣（CC BY-ND 3.0 TW）</a>
+    釋出，姓名標示：教育部。g0v 的格式轉換成果由其編輯者以 CC0 釋出。</p>
+  <p><strong>禁止改作（ND）的原樣說明：</strong>本輸入法不改作辭典文字本身。所做的僅為格式轉換——詞目與讀音原樣複製（僅作 Unicode NFC 正規化），保留長度上限以內的詞目（臺／客語 6 字、華語 4 字），並捨棄釋義、例句與使用私人使用區字元的詞目；三部辭典各自原樣分檔，不混編、不改寫。依教育部的解釋，禁止改作條款所指為辭典文字本身，不限制格式轉換與再利用；惟「格式轉換是否構成改作」仍列為正式上架前再次確認事項，確認前本頁即為統一標示依據。</p>
+
+  <h2>原住民族語詞表</h2>
+  <p>16 種族語（阿美、泰雅、布農、排灣、魯凱、卑南、鄒、賽夏、雅美、邵、噶瑪蘭、太魯閣、撒奇萊雅、卡那卡那富、拉阿魯哇、賽德克）的學習詞表，來自原住民族語言研究發展基金會《族語E樂園》（<a href="https://web.klokah.tw/">web.klokah.tw</a>），經 FormosanBank 語料庫（<a href="https://github.com/FormosanBank/FormosanBank">github.com/FormosanBank/FormosanBank</a>）取得。授權為
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant">CC BY-NC-SA 4.0</a>：
+    須姓名標示、<strong>僅限非商業使用</strong>，改作須以相同授權分享。因此本輸入法含族語詞表的版本不得作商業用途。引用格式：</p>
+  <ul>
+    <li>Indigenous Languages Research and Development Foundation. (2020). 族語E樂園. https://web.klokah.tw/</li>
+    <li>Mohamed, W., Le Ferrand, E., Sung, L.-M., Prud'hommeaux, E., &amp; Hartshorne, J. K. (2024). FormosanBank.</li>
+  </ul>
+  <p>每種族語一檔；同一族語的方言合併，僅保留詞彙與華語對譯，捨棄註解與例句。</p>
+
+  <h2>英語常用字</h2>
+  <p>取 <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>（由 OpenSubtitles 字幕語料統計，<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）前 20,000 高頻字，僅保留同時收錄於 <a href="https://github.com/dwyl/english-words">dwyl/english-words</a>（Unlicense）的字，並移除少量髒話黑名單。</p>
+
+  <h2>詞頻（候選排序）</h2>
+  <p>詞頻取自 <a href="https://github.com/fxsjy/jieba">jieba</a> 的 <code>extra_dict/dict.txt.big</code>（MIT 授權，© 2013 Sun Junyi），僅保留同時出現在上述辭典中的詞及其次數，用於同音詞排序與整句推測。</p>
+
+  <h2>程式與程式庫</h2>
+  <p>Android 版使用 AndroidX WebKit 與 WorkManager（Apache License 2.0，<a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a>）。本專案程式碼與問題回報：<a href="https://github.com/ShengHaoLo/IME-TW">github.com/ShengHaoLo/IME-TW</a>。</p>
+
+  <p><a href="./">回到 IME-TW</a> · <a href="privacy.html">隱私政策</a></p>
+</body>
+</html>

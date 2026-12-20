@@ -37,7 +37,7 @@ android {
 // Bundle the PWA keyboard (single source of truth at repo root) into the APK.
 tasks.register('copyImeAssets', Copy) {
     from(rootDir.parentFile) {
-        include 'index.html', 'privacy.html', 'style.css', 'manifest.webmanifest'
+        include 'index.html', 'privacy.html', 'licenses.html', 'style.css', 'manifest.webmanifest'
         include 'src/**', 'data/**', 'icons/**'
     }
     into "$buildDir/generated/imeAssets/ime"
