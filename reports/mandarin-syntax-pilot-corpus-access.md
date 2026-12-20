@@ -254,3 +254,37 @@ Next steps:
 4. Keep the release manifest's archive status pending until the archive bytes and exact Chinese-GSD file hashes are independently verified.
 
 The metadata workflow did not download the archive or sentence text. The artifact contains metadata only. Source-text rights remain unverified; no redistribution, runtime or training use is approved.
+
+
+## 13. Official LINDAT single-bitstream metadata verification (2026-12-20)
+
+The metadata resolver now follows the archive UUID returned by the official release-handle search and queries the DSpace single-bitstream endpoint. The endpoint's documented response exposes `sizeBytes` and `checkSum.checkSumAlgorithm/value`; see the DSpace REST contract for [single-bitstream metadata](https://github.com/DSpace/RestContract/blob/main/bitstreams.md).
+
+Official API observation for `ud-treebanks-v2.19.tgz`:
+
+- Persistent release handle: `11234/1-6316`.
+- Bitstream UUID: `134bd6d1-32cc-46f8-97f8-3dd2974c64f0`.
+- Size: **693,380,762 bytes**.
+- Checksum algorithm: **MD5**.
+- Checksum: `1468d12d41b7232eac9a228e8ceed3d6`.
+- Detail endpoint: `https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/134bd6d1-32cc-46f8-97f8-3dd2974c64f0`.
+- Workflow run: https://github.com/ShengHaoLo/IME-TW/actions/runs/50620637407 (success).
+- Metadata artifact: https://github.com/ShengHaoLo/IME-TW/actions/runs/50620637407/artifacts/17363842293 (30-day retention).
+
+**Checksum discrepancy assessment:** the secondary page's earlier values (`693,376,253` bytes and MD5 `b17a48b52be561010470f8c5c2146809`) do not match the official single-bitstream metadata. They are now classified as an unverified conflicting secondary report, not the UD 2.19 archive's authoritative metadata. The official API record is the primary metadata reference.
+
+This resolves the ambiguity about the algorithm and the repository-recorded size/checksum pair, but it does **not** independently verify the archive bytes. The archive has not been downloaded or hashed locally; MD5 is retained as the repository's integrity metadata, not promoted to a cryptographic SHA-256 provenance pin. Exact Chinese-GSD subtree hashes and underlying sentence-text rights remain unresolved.
+
+Updated resolver behavior:
+- Queries the release handle and selects the `.tgz` archive.
+- Queries the single-bitstream endpoint using the returned UUID.
+- Prefers the detailed record's `sizeBytes` and `checkSum` fields over search-index metadata.
+- Tests the documented DSpace field shape and missing-field behavior.
+- Continues to download metadata only; it does not download archive bytes or corpus text.
+
+Validation for resolver update:
+- UD metadata audit run 50620637407: success.
+- Integration PR validation run 50620637401: Node 20, Node 22 and official UD validator all passed.
+- Browser regression remains covered by the previously successful run 50620265268; this metadata-only change does not alter browser/runtime behavior.
+
+No corpus text was downloaded or imported. No license, redistribution, model-training, runtime or deployment permission is inferred.
