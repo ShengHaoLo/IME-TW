@@ -2,7 +2,7 @@ name: Browser regression tests
 
 on:
   push:
-    branches: ['test/playwright-browser-harness']
+    branches: ['test/playwright-browser-harness', 'integration/option-a-live-to-main']
   pull_request:
     branches: ['integration/option-a-live-to-main']
   workflow_dispatch:
