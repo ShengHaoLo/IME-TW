@@ -21,6 +21,7 @@ export function buildMandarinReviewPacket(dataset, annotatorId) {
     language: dataset.language,
     dialect: dataset.dialect,
     annotatorId,
+    attribution: dataset.provenance?.attribution || '',
     cases: dataset.cases.map((item) => {
       if (!item || typeof item.id !== 'string' || !item.id.trim()
         || typeof item.input !== 'string' || !item.input.trim()
