@@ -11,5 +11,6 @@
   "quadraticWeightedCohenKappa": null,
   "krippendorffOrdinalAlpha": null,
   "note": "Agreement measures consistency, not correctness. It does not replace expert adjudication or establish linguistic quality.",
-  "cases": []
+  "cases": [],
+  "candidateSummaries": []
 }
