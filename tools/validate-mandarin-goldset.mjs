@@ -44,7 +44,8 @@ export function validateMandarinGoldset(dataset) {
     ids.add(item.id);
     const caseErrorStart = errors.length;
     if (!isNonEmptyString(item.input) || !Array.isArray(item.candidates) || item.candidates.length < 2
-      || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder) || !Array.isArray(item.goldOrder)
+      || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder)
+      || (item.annotationStatus === 'adjudicated' && !Array.isArray(item.goldOrder))
       || !Array.isArray(item.annotations)
       || !item.review || typeof item.review !== 'object' || Array.isArray(item.review)
       || !['train', 'dev', 'test'].includes(item.split) || !isNonEmptyString(item.leakageGroup)
@@ -60,15 +61,22 @@ export function validateMandarinGoldset(dataset) {
       continue;
     }
     const candidateIdSet = new Set(candidateIds);
-    for (const order of [item.baselineOrder, item.candidateOrder, item.goldOrder || []]) {
+    const ordersToCheck = [item.baselineOrder, item.candidateOrder];
+    if (item.annotationStatus === 'adjudicated') ordersToCheck.push(item.goldOrder);
+    else if (Array.isArray(item.goldOrder) && item.goldOrder.length) ordersToCheck.push(item.goldOrder);
+    for (const order of ordersToCheck) {
       if (new Set(order).size !== order.length || order.some(id => !candidateIdSet.has(id)) || order.length !== candidateIds.length) {
         errors.push('case ' + item.id + ' ranking contains duplicate or unknown candidate IDs');
       }
     }
-    if (!item.relevance || typeof item.relevance !== 'object' || Array.isArray(item.relevance)
-      || Object.keys(item.relevance).length !== candidateIds.length
-      || Object.entries(item.relevance).some(([id, grade]) => !candidateIdSet.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3)) {
+    if (item.annotationStatus === 'adjudicated'
+      && (!item.relevance || typeof item.relevance !== 'object' || Array.isArray(item.relevance)
+        || Object.keys(item.relevance).length !== candidateIds.length
+        || Object.entries(item.relevance).some(([id, grade]) => !candidateIdSet.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3))) {
       errors.push('case ' + item.id + ' relevance must map candidate IDs to integer grades 0..3');
+    }
+    if (item.annotationStatus !== 'adjudicated' && item.relevance && Object.keys(item.relevance).length) {
+      errors.push('non-adjudicated case must not contain adjudicated relevance labels: ' + item.id);
     }
     const previousSplit = leakageSplits.get(item.leakageGroup);
     if (previousSplit && previousSplit !== item.split) errors.push('leakage group crosses dataset splits: ' + item.leakageGroup);
@@ -87,7 +95,13 @@ export function validateMandarinGoldset(dataset) {
         errors.push('case ' + item.id + ' has incomplete or invalid independent annotation from ' + (annotation?.annotatorId || 'unknown'));
       }
     }
-    if (item.annotationStatus === 'draft') counts.draft++;
+    if (item.annotationStatus === 'draft') {
+      counts.draft++;
+      if (annotationIds.length || (Array.isArray(item.goldOrder) && item.goldOrder.length)
+        || item.relevance && Object.keys(item.relevance).length) {
+        errors.push('draft case ' + item.id + ' must not contain annotations, gold order or relevance labels');
+      }
+    }
     if (item.annotationStatus === 'double-annotated') {
       counts.doubleAnnotated++;
       if (!Array.isArray(review.annotators) || review.annotators.length < 2 || new Set(review.annotators).size !== review.annotators.length
