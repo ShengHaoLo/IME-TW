@@ -98,6 +98,8 @@ export function tlMarked(text) {
 export { stripBpmfTone, bpmfToLatinKey, toLatinKey } from './normalization.js';
 import { stripBpmfTone, bpmfToLatinKey, toLatinKey } from './normalization.js';
 
+const STD_BPMF = /[\u3105-\u312F]/;
+
 // Dictionary implementation lives in dictionary.js; retain the public engine export.
 export { Dictionary };
 
