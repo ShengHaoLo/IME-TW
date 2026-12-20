@@ -32,3 +32,7 @@ Record packet version, rubric version, annotator ID, completion date, specialist
 
 ## Limitations
 Calibration improves procedural consistency; it does not prove that an annotator is linguistically correct. Formal double annotation and independent expert adjudication remain required.
+
+## Agreement diagnostics
+
+The automated report calculates exact agreement, within-one-point agreement, severe disagreement, quadratic weighted Cohen's kappa and Krippendorff's ordinal alpha over paired candidate ratings from double-annotated/adjudicated cases. Degenerate or insufficient samples are reported as undefined. These are descriptive consistency diagnostics only; they are not qualification cutoffs and do not establish correctness.
