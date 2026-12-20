@@ -141,3 +141,19 @@ test('ranker rejects malformed candidate shapes', () => {
   assert.throws(() => rankCandidatesWithLinguistics([null], fixture), /candidate requires text/);
   assert.throws(() => rankCandidatesWithLinguistics([{ text: 'x', langs: 'cmn' }], fixture), /candidate requires text/);
 });
+
+
+test('profile validation rejects unknown UPOS transition labels', () => {
+  const input = clone(fixture);
+  input.profile.syntaxTransitions['PRON>VERBISH'] = 1;
+  assert.throws(() => validateLinguisticRankingInput(input), /Unsupported UPOS transition/);
+});
+
+test('reviewed annotations require traceable reviewer identity and timestamp', () => {
+  const input = clone(fixture);
+  input.annotations['cmn|喜歡'].source.reviewStatus = 'reviewed';
+  assert.throws(() => validateLinguisticRankingInput(input), /reviewer identity and review timestamp/);
+  input.annotations['cmn|喜歡'].source.reviewedBy = 'language-reviewer';
+  input.annotations['cmn|喜歡'].source.reviewedAt = '2026-12-20T00:00:00Z';
+  assert.equal(validateLinguisticRankingInput(input), true);
+});
