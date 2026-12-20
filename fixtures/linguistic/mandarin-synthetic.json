@@ -24,7 +24,8 @@
     "upos": "PRON",
     "semanticTypes": [
       "PERSON"
-    ]
+    ],
+    "dialect": "illustrative-Taiwan-Mandarin"
   },
   "annotations": {
     "cmn|喜歡": {
@@ -37,7 +38,8 @@
         "kind": "project-authored-synthetic",
         "reference": "fixtures/linguistic/mandarin-synthetic.json",
         "reviewStatus": "synthetic"
-      }
+      },
+      "dialect": "illustrative-Taiwan-Mandarin"
     },
     "cmn|蘋果": {
       "language": "cmn",
@@ -49,7 +51,8 @@
         "kind": "project-authored-synthetic",
         "reference": "fixtures/linguistic/mandarin-synthetic.json",
         "reviewStatus": "synthetic"
-      }
+      },
+      "dialect": "illustrative-Taiwan-Mandarin"
     }
   }
 }
