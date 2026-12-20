@@ -49,13 +49,13 @@ test('accepts CRLF line endings', () => {
 
 const multiwordFixture = [
   '# sent_id = synthetic-mwt-001',
-  '1-2\\t我們\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t_',
-  '1\\t我\\t我\\tPRON\\t_\\t_\\t3\\tnsubj\\t_\\t_',
-  '2\\t們\\t們\\tPART\\t_\\t_\\t1\\tfixed\\t_\\t_',
-  '3\\t來\\t來\\tVERB\\t_\\t_\\t0\\troot\\t_\\t_',
+  '1-2\t我們\t_\t_\t_\t_\t_\t_\t_\t_',
+  '1\t我\t我\tPRON\t_\t_\t3\tnsubj\t_\t_',
+  '2\t們\t們\tPART\t_\t_\t1\tfixed\t_\t_',
+  '3\t來\t來\tVERB\t_\t_\t0\troot\t_\t_',
   '',
   ''
-].join('\\n');
+].join('\n');
 
 test('accepts a valid multiword-token range before its component words', () => {
   const result = validateConllu(multiwordFixture);
@@ -65,32 +65,32 @@ test('accepts a valid multiword-token range before its component words', () => {
 
 test('rejects overlapping multiword-token ranges', () => {
   const source = multiwordFixture.replace(
-    '1\\t我\\t我',
-    '2-3\\t我們來\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\n1\\t我\\t我'
+    '1\t我\t我',
+    '2-3\t我們來\t_\t_\t_\t_\t_\t_\t_\t_\n1\t我\t我'
   );
   assert.ok(validateConllu(source).errors.some((e) => e.message.includes('must not overlap')));
 });
 
 test('accepts an empty node with enhanced dependencies and underscore basic syntax fields', () => {
   const source = valid.replace(
-    '3\\t臺灣\\t臺灣',
-    '2.1\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t2:dep\\t_\\n3\\t臺灣\\t臺灣'
+    '3\t臺灣\t臺灣',
+    '2.1\t_\t_\t_\t_\t_\t_\t_\t2:dep\t_\n3\t臺灣\t臺灣'
   );
   assert.deepEqual(validateConllu(source).errors, []);
 });
 
 test('rejects empty nodes without enhanced dependencies', () => {
   const source = valid.replace(
-    '3\\t臺灣\\t臺灣',
-    '2.1\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\n3\\t臺灣\\t臺灣'
+    '3\t臺灣\t臺灣',
+    '2.1\t_\t_\t_\t_\t_\t_\t_\t_\t_\n3\t臺灣\t臺灣'
   );
   assert.ok(validateConllu(source).errors.some((e) => e.message.includes('empty node DEPS')));
 });
 
 test('rejects gaps in empty-node numbering', () => {
   const source = valid.replace(
-    '4\\t。\\t。',
-    '2.2\\t_\\t_\\t_\\t_\\t_\\t_\\t_\\t2:dep\\t_\\n3\\t臺灣\\t臺灣'
+    '3\t臺灣\t臺灣',
+    '2.2\t_\t_\t_\t_\t_\t_\t_\t2:dep\t_\n3\t臺灣\t臺灣'
   );
   assert.ok(validateConllu(source).errors.some((e) => e.message.includes('sequence starting at 1')));
 });
