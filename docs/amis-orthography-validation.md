@@ -31,6 +31,6 @@ Announcement: https://www.cip.gov.tw/zh-tw/news/data-list/964B9BFAAA44B32A/B2B42
 
 ```sh
 node --test test/orthography-amis.test.js
-node tools/validate-orthography.mjs general tadenga:lay iti:raw inac i:la
+node tools/validate-orthography.mjs general tadenga:lay iti:raw inaci:la
 node tools/validate-orthography.mjs nanshi vava baba
 ```
