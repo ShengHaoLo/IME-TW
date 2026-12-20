@@ -11,15 +11,47 @@
   "source": {
     "title": "原住民族語言書寫系統修正對照表",
     "url": "https://www.cip.gov.tw/data/news/202411/T-36649214.pdf",
-    "pages": [2, 3, 4],
+    "pages": [
+      2
+    ],
     "accessedDate": "2026-12-20",
     "notes": "阿美語書寫系統；通用版適用秀姑巒、海岸、馬蘭、恆春；南勢版另有字母差異。"
   },
   "orthographies": {
     "general": {
-      "dialectScope": ["秀姑巒", "海岸", "馬蘭", "恆春"],
-      "consonants": ["p", "t", "k", "’", "^", "c", "f", "d", "s", "x", "h", "m", "n", "ng", "r", "l", "w", "y"],
-      "vowels": ["i", "e", "a", "o", "u"],
+      "dialectScope": [
+        "秀姑巒",
+        "海岸",
+        "馬蘭",
+        "恆春"
+      ],
+      "consonants": [
+        "p",
+        "t",
+        "k",
+        "’",
+        "^",
+        "c",
+        "f",
+        "d",
+        "s",
+        "x",
+        "h",
+        "m",
+        "n",
+        "ng",
+        "r",
+        "l",
+        "w",
+        "y"
+      ],
+      "vowels": [
+        "i",
+        "e",
+        "a",
+        "o",
+        "u"
+      ],
       "longVowelMarker": ":",
       "notes": [
         "通用版以 f 表示 [f]。",
@@ -28,11 +60,41 @@
       ]
     },
     "nanshi": {
-      "dialectScope": ["南勢"],
-      "consonants": ["p", "t", "k", "’", "^", "c", "v", "b", "d", "s", "x", "h", "m", "n", "ng", "r", "l", "w", "y"],
-      "vowels": ["i", "e", "a", "u"],
+      "dialectScope": [
+        "南勢"
+      ],
+      "consonants": [
+        "p",
+        "t",
+        "k",
+        "’",
+        "^",
+        "c",
+        "v",
+        "b",
+        "d",
+        "s",
+        "x",
+        "h",
+        "m",
+        "n",
+        "ng",
+        "r",
+        "l",
+        "w",
+        "y"
+      ],
+      "vowels": [
+        "i",
+        "e",
+        "a",
+        "u"
+      ],
       "longVowelMarker": ":",
-      "mutuallyExclusiveLetters": ["v", "b"],
+      "mutuallyExclusiveLetters": [
+        "v",
+        "b"
+      ],
       "notes": [
         "南勢版可依地方或部落習慣使用 v 或 b，但同一書寫中不可混用。",
         "南勢版以 u 對應後高元音；o 字母在南勢版調整為 u。",
