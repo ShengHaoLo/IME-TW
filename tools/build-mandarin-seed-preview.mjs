@@ -5,40 +5,40 @@ import { parseTsv, parseFreq } from '../src/dictdata.js';
 import { candidates } from '../src/engine.js';
 
 export const MANDARIN_SEED_PROMPTS = [
-  ['shi4', '今天是星期一，我要準時上班。', 'shi-family'],
-  ['yi4', '這個主意很有意思，值得討論。', 'yi-family'],
-  ['li3', '請把行李放在門口旁邊。', 'li-family'],
-  ['ma3', '週末我們要去騎馬。', 'ma-family'],
-  ['ma1', '媽媽今天會晚一點回家。', 'ma-family'],
-  ['ma4', '請不要在公共場合罵人。', 'ma-family'],
-  ['hua1', '春天公園裡的花開了。', 'hua-family'],
-  ['hua4', '美術課要畫一幅風景畫。', 'hua-family'],
-  ['xing2', '這條路可以通行大型車輛。', 'xing-family'],
-  ['xing4', '請填寫姓名、性別與出生日期。', 'xing-family'],
-  ['zhong1', '我們在市中心集合。', 'zhong-family'],
-  ['zhong4', '這個箱子很重，請兩個人搬。', 'zhong-family'],
-  ['chang2', '他平常習慣走路上班。', 'chang-family'],
-  ['chang4', '她喜歡在家唱歌。', 'chang-family'],
-  ['fa1', '公司今天會發公告。', 'fa-family'],
-  ['fa3', '請遵守交通法規。', 'fa-family'],
-  ['dian4', '手機快沒電了，請幫我充電。', 'dian-family'],
-  ['dian3', '請在表格上打勾，不要漏掉重點。', 'dian-family'],
-  ['shang4', '我每天早上搭車上班。', 'shang-family'],
-  ['shang1', '這家商店今天提早打烊。', 'shang-family'],
-  ['taiwan', '我們下個月要到臺灣東部旅行。', 'taiwan-place'],
-  ['zhongguo', '這篇文章介紹中國歷史。', 'china-place'],
-  ['beijing', '她第一次到北京出差。', 'beijing-place'],
-  ['xuexiao', '孩子每天早上走路去學校。', 'school-word']
+  ['shi4', '今天是星期一，我要準時上班。', 'shi-family', '是'],
+  ['yi4', '這個主意很有意思，值得討論。', 'yi-family', '意'],
+  ['li3', '請把行李放在門口旁邊。', 'li-family', '李'],
+  ['ma3', '週末我們要去騎馬。', 'ma-family', '馬'],
+  ['ma1', '媽媽今天會晚一點回家。', 'ma-family', '媽'],
+  ['ma4', '請不要在公共場合罵人。', 'ma-family', '罵'],
+  ['hua1', '春天公園裡的花開了。', 'hua-family', '花'],
+  ['hua4', '美術課要畫一幅風景畫。', 'hua-family', '畫'],
+  ['xing2', '這條路可以通行大型車輛。', 'xing-family', '行'],
+  ['xing4', '請填寫姓名、性別與出生日期。', 'xing-family', '性'],
+  ['zhong1', '我們在市中心集合。', 'zhong-family', '中'],
+  ['zhong4', '這個箱子很重，請兩個人搬。', 'zhong-family', '重'],
+  ['chang2', '他平常習慣走路上班。', 'chang-family', '常'],
+  ['chang4', '她喜歡在家唱歌。', 'chang-family', '唱'],
+  ['fa1', '公司今天會發公告。', 'fa-family', '發'],
+  ['fa3', '請遵守交通法規。', 'fa-family', '法'],
+  ['dian4', '手機快沒電了，請幫我充電。', 'dian-family', '電'],
+  ['dian3', '請在表格上打勾，不要漏掉重點。', 'dian-family', '點'],
+  ['shang4', '我每天早上搭車上班。', 'shang-family', '上'],
+  ['shang1', '這家商店今天提早打烊。', 'shang-family', '商'],
+  ['taiwan', '我們下個月要到臺灣東部旅行。', 'taiwan-place', '臺灣'],
+  ['zhongguo', '這篇文章介紹中國歷史。', 'china-place', '中國'],
+  ['beijingren', '我朋友是北京人，從小在當地長大。', 'beijing-place', '北京人'],
+  ['xuexiao', '孩子每天早上走路去學校。', 'school-word', '學校']
 ];
 
 export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) {
   const cases = [];
   const skipped = [];
-  prompts.forEach(([input, context, group], index) => {
+  prompts.forEach(([input, context, group, expected], index) => {
     const hits = candidates(input, { cmn: dict }, ['cmn'], 12)
       .filter((item, i, all) => all.findIndex(other => other.text === item.text) === i);
-    if (hits.length < 2) {
-      skipped.push({ input, reason: 'fewer-than-two-runtime-candidates', count: hits.length });
+    if (hits.length < 2 || !hits.some(item => item.text === expected)) {
+      skipped.push({ input, reason: hits.length < 2 ? 'fewer-than-two-runtime-candidates' : 'expected-context-candidate-missing', expected, count: hits.length });
       return;
     }
     const candidateRows = hits.map((hit, i) => ({
@@ -53,7 +53,7 @@ export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) 
       candidates: candidateRows,
       baselineOrder: order,
       candidateOrder: order,
-      split: index % 5 === 0 ? 'test' : index % 5 === 1 ? 'dev' : 'train',
+      split: (() => { const bucket = createHash('sha256').update(group).digest().readUInt32BE(0) % 5; return bucket === 0 ? 'test' : bucket === 1 ? 'dev' : 'train'; })(),
       leakageGroup: group,
       annotationStatus: 'draft',
       annotations: [],
