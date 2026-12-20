@@ -45,3 +45,14 @@ Do not commit third-party sentence text or audio until exact release provenance 
 2. Add positive/negative fixtures for multiword tokens and empty nodes.
 3. Pin exact UD 2.19 archive metadata and checksums before using any source corpus.
 4. Obtain native-speaker / language-specialist review before using parsed examples to influence candidate ranking.
+
+
+## CoNLL-U structural edge-case coverage
+
+The dependency-free preflight validator also checks:
+- multiword-token ranges do not overlap and their range rows precede the first component word;
+- multiword-token annotation columns follow the CoNLL-U underscore convention, including the documented `Typo=Yes` FEATS exception;
+- empty-node IDs support sentence-initial `0.1`, follow their base word, use consecutive suffixes in file order, and keep HEAD/DEPREL as underscores while requiring DEPS;
+- empty-node FORM may be underscore.
+
+These checks are structural only. The official UD validator remains the authority for UD-specific validation levels, and linguistic correctness still requires qualified human review.
