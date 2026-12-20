@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "cmn-tw-reviewed-goldset-v1",
+  "status": "insufficient-paired-ratings",
+  "unit": "case-candidate rating pair",
+  "pairedRatingCount": 0,
+  "caseCount": 0,
+  "exactAgreement": null,
+  "withinOnePointAgreement": null,
+  "severeDisagreementRate": null,
+  "quadraticWeightedCohenKappa": null,
+  "krippendorffOrdinalAlpha": null,
+  "note": "Agreement measures consistency, not correctness. It does not replace expert adjudication or establish linguistic quality.",
+  "cases": []
+}
