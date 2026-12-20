@@ -11,6 +11,9 @@ test('Mandarin preview separates candidate generation from ranking and preserves
  assert.ok(preview.cases.every(item=>item.annotationStatus==='draft'));
  assert.ok(preview.cases.every(item=>item.baselineOrder.join('|')===item.candidateOrder.join('|')));
  assert.ok(preview.cases.every(item=>item.targetText&&['present','absent'].includes(item.targetMatchStatus)));
+ assert.ok(preview.cases.every(item=>item.targetJudgmentStatus==='unreviewed'));
+ assert.equal(preview.generation.metrics.all.judgmentCounts.unreviewed,24);
+ assert.equal(preview.generation.metrics.all.judgmentCounts.ambiguous,0);
  assert.equal(preview.generation.metrics.all.prompts,24);
  assert.equal(preview.generation.targetPresentCount+preview.generation.targetMissingCount,24);
  assert.equal(preview.generation.metrics.all.targetPresenceRate,preview.generation.targetPresentCount/24);
