@@ -1,4 +1,4 @@
-const CACHE = 'ime-tw-v19';
+const CACHE = 'ime-tw-v20';
 const ASSETS = ['./', 'index.html', 'style.css', 'src/app.js', 'src/engine.js', 'src/layout.js', 'src/dictdata.js', 'src/gesture.js', 'src/settings.js', 'src/privacy.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {

@@ -25,6 +25,7 @@
     <tr><td>原住民族語詞表（16 語）</td><td>原住民族語言研究發展基金會《族語E樂園》學習詞表（經 FormosanBank 取得）</td><td>CC BY-NC-SA 4.0（姓名標示-非商業性-相同方式分享）</td></tr>
     <tr><td>英語常用字</td><td>FrequencyWords（源自 OpenSubtitles），以 dwyl/english-words 篩選</td><td>CC BY-SA 4.0；english-words 為 Unlicense</td></tr>
     <tr><td>詞頻（排序用）</td><td>jieba <code>dict.txt.big</code></td><td>MIT</td></tr>
+    <tr><td>符號字型（方音符號、聲調符號）</td><td>Noto Sans TC 與 Noto Sans 子集，內嵌於 <code>style.css</code>（IME-TW Symbols）</td><td>SIL Open Font License 1.1（OFL）</td></tr>
     <tr><td>Android 程式庫</td><td>AndroidX（WebKit、WorkManager）</td><td>Apache License 2.0</td></tr>
   </table>
 
@@ -54,6 +55,11 @@
 
   <h2>詞頻（候選排序）</h2>
   <p>詞頻取自 <a href="https://github.com/fxsjy/jieba">jieba</a> 的 <code>extra_dict/dict.txt.big</code>（MIT 授權，© 2013 Sun Junyi），僅保留同時出現在上述辭典中的詞及其次數，用於同音詞排序與整句推測。</p>
+
+  <h2>符號字型（方音符號與聲調符號）</h2>
+  <p>鍵面、候選字與組字區的方音符號（U+31A0–U+31BF）、注音符號、聲調符號（ˊˇˋ˙ˉˆ˖˥˪˫）、拼音字母（ɨ、ʉ、ṟ、ṳ、o͘ 等）與羅馬字聲調字母，使用內嵌於 <code>style.css</code> 的子集字型「IME-TW Symbols」（WOFF2 base64 data URI，離線可用，不連網路載入字型）。子集取自
+    <a href="https://github.com/google/fonts/tree/main/ofl/notosanstc">Noto Sans TC</a>（注音與方音符號）與 Noto Sans（聲調與羅馬字），兩者皆依
+    <a href="https://openfontlicense.org/">SIL Open Font License 1.1（OFL）</a>釋出；子集為 OFL 所稱 Modified Version，已更名且不使用保留字型名「Source」。Noto Sans TC 未收錄的 U+31BC–U+31BF（ㆼㆽㆾㆿ）以同字型元件（ㄨ、丶、一、八）依 Unicode 字碼表字形合成。重建與字集覆蓋檢查見專案 <code>tools/build-font.py</code>。</p>
 
   <h2>程式與程式庫</h2>
   <p>Android 版使用 AndroidX WebKit 與 WorkManager（Apache License 2.0，<a href="https://www.apache.org/licenses/LICENSE-2.0">apache.org/licenses/LICENSE-2.0</a>）。本專案程式碼與問題回報：<a href="https://github.com/ShengHaoLo/IME-TW">github.com/ShengHaoLo/IME-TW</a>。</p>
