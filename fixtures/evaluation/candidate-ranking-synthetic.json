@@ -3,7 +3,7 @@
   "purpose": "project-authored synthetic software fixture; not a linguistically validated dataset",
   "provenance": {
     "kind": "project-authored-synthetic",
-    "reference": "fixtures/linguistic/mandarin-synthetic.json",
+    "reference": "fixtures/evaluation/candidate-ranking-synthetic.json",
     "license": "project-authored"
   },
   "cases": [
