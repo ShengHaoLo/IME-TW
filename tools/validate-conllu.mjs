@@ -71,23 +71,55 @@ function validateSentence(rows, sentenceNumber, errors) {
     }
   });
 
+  const multiwordRanges = [];
+  const emptyNodeSequences = new Map();
   for (const record of records) {
     if (record.id.type === 'multiword') {
       const { start, end } = record.id;
       if (!wordIds.has(start) || !wordIds.has(end)) {
         issue(errors, sentenceNumber, record.line, 'multiword token range must cover existing integer token IDs');
       }
-      if (record.fields[6] !== '_' || record.fields[7] !== '_') {
-        issue(errors, sentenceNumber, record.line, 'multiword token HEAD and DEPREL must be underscore');
+      if (end <= start) {
+        issue(errors, sentenceNumber, record.line, 'multiword token range must contain at least two words');
+      }
+      for (const range of multiwordRanges) {
+        if (start <= range.end && end >= range.start) {
+          issue(errors, sentenceNumber, record.line, 'multiword token ranges must not overlap');
+        }
+      }
+      multiwordRanges.push({ start, end });
+      const invalidColumns = [2, 3, 4, 8].filter((index) => record.fields[index] !== '_');
+      if (record.fields[5] !== '_' && record.fields[5] !== 'Typo=Yes') invalidColumns.push(5);
+      if (invalidColumns.length) {
+        issue(errors, sentenceNumber, record.line, 'multiword token annotation columns must be underscore (except FEATS=Typo=Yes)');
+      }
+      const firstWord = records.find((item) => item.id.type === 'word' && item.id.value === start);
+      if (firstWord && records.indexOf(record) > records.indexOf(firstWord)) {
+        issue(errors, sentenceNumber, record.line, 'multiword token range line must precede its first word');
       }
     } else if (record.id.type === 'empty') {
-      if (!wordIds.has(record.id.base)) {
+      if (record.id.base !== 0 && !wordIds.has(record.id.base)) {
         issue(errors, sentenceNumber, record.line, 'empty node base ID does not exist');
       }
       if (record.fields[6] !== '_' || record.fields[7] !== '_') {
         issue(errors, sentenceNumber, record.line, 'empty node HEAD and DEPREL must be underscore');
       }
+      if (!record.fields[8] || record.fields[8] === '_') {
+        issue(errors, sentenceNumber, record.line, 'empty node DEPS must not be empty or underscore');
+      }
+      const sequence = emptyNodeSequences.get(record.id.base) ?? [];
+      sequence.push({ sub: record.id.sub, line: record.line });
+      emptyNodeSequences.set(record.id.base, sequence);
     }
+  }
+  for (const [base, sequence] of emptyNodeSequences) {
+    sequence.sort((a, b) => a.sub - b.sub);
+    sequence.forEach((node, index) => {
+      if (node.sub !== index + 1) {
+        issue(errors, sentenceNumber, node.line,
+          'empty node IDs after base ' + base + ' must form a sequence starting at 1');
+      }
+    });
   }
 
   const roots = [];
