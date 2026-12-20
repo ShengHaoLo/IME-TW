@@ -64,3 +64,13 @@ New characterization tests cover:
 - empty lookup behavior.
 
 This is a structural extraction only. Candidate ranking algorithms and dictionary row formats are unchanged. Full Node 20/22 and browser regression results are pending CI.
+
+## Second extraction: input normalization
+
+The mixed-input normalization helpers now live in `src/normalization.js`. The engine re-exports the same functions for compatibility, and `dictdata.js` imports normalization directly rather than depending on the engine module. This removes the previous dictionary-data → engine dependency edge.
+
+The engine-only standard-Bopomofo detection remains in `engine.js`; language-specific parsing and candidate generation are not moved in this step.
+
+## Benchmark harness
+
+Run `npm run bench:engine` to measure five representative language paths (Mandarin, Hokkien, Hakka, Amis and English). The report includes first-query latency after dictionary loading and warm p50/p95 across 150 samples after warm-up. This is a repeatable local comparison harness, not full application cold-start latency and not a CI performance gate. Compare measurements on the same machine/runtime and investigate material regressions before accepting further extraction work.
