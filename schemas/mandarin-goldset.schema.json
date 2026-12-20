@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ime-tw.invalid/schemas/mandarin-goldset-v1.json",
+  "$id": "urn:ime-tw:schemas:mandarin-goldset:v1",
   "title": "IME-TW Mandarin Candidate Ranking Gold Set",
   "type": "object",
+  "additionalProperties": false,
   "required": ["schemaVersion", "datasetId", "language", "dialect", "profileId", "provenance", "cases"],
   "properties": {
     "schemaVersion": { "const": 1 },
@@ -13,6 +14,7 @@
     "purpose": { "type": "string" },
     "provenance": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["kind", "licenseStatus", "textRightsStatus", "attribution"],
       "properties": {
         "kind": { "enum": ["project-authored", "licensed-external", "external-local-only"] },
@@ -25,6 +27,49 @@
         "attribution": { "type": "string", "minLength": 1 }
       }
     },
-    "cases": { "type": "array" }
+    "cases": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "input", "candidates", "baselineOrder", "candidateOrder", "goldOrder", "relevance", "split", "leakageGroup", "annotationStatus", "review"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "input": { "type": "string", "minLength": 1 },
+        "context": { "type": "string" },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "baselineOrder": { "type": "array", "items": { "type": "string" } },
+        "candidateOrder": { "type": "array", "items": { "type": "string" } },
+        "goldOrder": { "type": "array", "items": { "type": "string" } },
+        "relevance": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
+        "split": { "enum": ["train", "dev", "test"] },
+        "leakageGroup": { "type": "string", "minLength": 1 },
+        "annotationStatus": { "enum": ["draft", "double-annotated", "adjudicated"] },
+        "rationale": { "type": "string" },
+        "review": {
+          "type": "object",
+          "properties": {
+            "annotators": { "type": "array", "items": { "type": "string" } },
+            "adjudicator": { "type": ["string", "null"] },
+            "reviewedAt": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
   }
 }
