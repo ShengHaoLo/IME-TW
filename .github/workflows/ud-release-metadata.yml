@@ -1,0 +1,32 @@
+name: UD release metadata audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ud-release-metadata-audit
+  cancel-in-progress: true
+
+jobs:
+  resolve-official-bitstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve official LINDAT UD 2.19 bitstream metadata
+        run: node tools/verify-ud-release-metadata.mjs reports/ud-2.19-lindat-bitstream.json
+      - name: Upload metadata audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ud-2.19-lindat-bitstream-metadata
+          path: reports/ud-2.19-lindat-bitstream.json
+          if-no-files-found: error
+          retention-days: 30
