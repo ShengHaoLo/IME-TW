@@ -2,7 +2,7 @@ name: Integration PR validation
 
 on:
   push:
-    branches: ['integration/option-a-live-to-main']
+    branches: ['integration/option-a-live-to-main', 'research/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -32,3 +32,5 @@ jobs:
         run: npm test
       - name: Validate TSV dictionary inventory
         run: npm run validate
+      - name: Validate CoNLL-U pilot fixture
+        run: npm run validate:conllu
