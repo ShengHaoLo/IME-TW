@@ -8,8 +8,8 @@ Only project-authored examples or externally sourced examples whose annotation-l
 
 ## Roles and blinding
 
-1. A coordinator creates one review packet per annotator with `npm run build:mandarin-review-packet -- <input.json> <annotator-id> <output.json>`.
-2. The packet builder removes all system ranking, baseline order, candidate order, gold order, relevance labels, split assignments and prior review fields. Candidate presentation order is deterministically shuffled per annotator.
+1. A coordinator creates one review packet per annotator with `npm run build:mandarin-review-packet -- <input.json> <annotator-id> <packet.json> <coordinator-map.json>`.
+2. The packet builder removes all system ranking, baseline order, candidate order, gold order, relevance labels, split assignments and prior review fields. Candidate IDs are opaque hashes and stable across annotators; presentation order is deterministically shuffled per annotator. The separate mapping file reveals original candidate IDs and must remain coordinator-only.
 3. Two annotators independently review the same cases. They must not see each other's labels or any system ranking.
 4. A qualified Mandarin reviewer adjudicates disagreements and records a rationale. The adjudicator must not be one of the two annotators.
 5. Keep both original annotation records. The final `relevance` map is the adjudicated label, not a replacement for the original records.
@@ -61,4 +61,4 @@ Assign train/dev/test by source document or lexical/context group, never by rand
 
 ## Required case fields
 
-The source evaluation record contains candidate IDs/text and the system orders for evaluation. The generated reviewer packet intentionally contains only the input, context, candidate IDs/text, annotator ID and blank rating fields. Never send the source evaluation JSON directly to annotators.
+The source evaluation record contains candidate IDs/text and the system orders for evaluation. The generated reviewer packet intentionally contains only the input, context, candidate IDs/text, annotator ID and blank rating fields. Never send the source evaluation JSON or coordinator mapping file to annotators. Keep the mapping file in coordinator-only storage and use it to map returned ratings back to source candidate IDs.
