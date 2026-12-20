@@ -12,6 +12,7 @@
     "validate:mandarin-goldset": "node tools/validate-mandarin-goldset.mjs",
     "evaluate:mandarin-goldset": "node tools/run-mandarin-goldset-evaluation.mjs",
     "build:mandarin-review-packet": "node tools/build-mandarin-review-packet.mjs",
-    "preview:mandarin-seed": "node tools/build-mandarin-seed-preview.mjs"
+    "preview:mandarin-seed": "node tools/build-mandarin-seed-preview.mjs",
+    "analyze:mandarin-agreement": "node tools/analyze-mandarin-agreement.mjs"
   }
 }
