@@ -90,15 +90,20 @@ test('leakage groups cannot cross train/dev/test splits', () => {
   assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('crosses dataset splits')));
 });
 
-test('candidate IDs and relevance grades are validated', () => {
+test('duplicate candidate IDs are rejected', () => {
   const dataset = structuredClone(base);
   const item = adjudicated();
-  item.relevance = { a: 4, unknown: 1 };
   item.candidates[1].id = 'a';
   dataset.cases = [item];
-  const errors = validateMandarinGoldset(dataset).errors;
-  assert.ok(errors.some(e => e.includes('invalid or duplicate candidate')));
-  assert.ok(errors.some(e => e.includes('relevance must map')));
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('invalid or duplicate candidate')));
+});
+
+test('relevance grades must cover candidate IDs and stay within 0..3', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.relevance = { a: 4, b: 0 };
+  dataset.cases = [item];
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('relevance must map')));
 });
 
 test('duplicate case IDs are rejected', () => {
