@@ -44,4 +44,16 @@ object SettingsStore {
 
     fun saveOff(ctx: Context, off: List<String>) =
         setOffJson(ctx, JSONArray(off).toString())
+
+    // Hakka dialect (客語腔調): one of the six MOE dialect ids, shared
+    // with the keyboard menu selector (src/hakka.js).
+    val HAK_DIALECTS = listOf(
+        "sixian" to "四縣腔", "nan-sixian" to "南四縣腔", "hailu" to "海陸腔",
+        "dapu" to "大埔腔", "raoping" to "饒平腔", "zhaoan" to "詔安腔",
+    )
+    fun hakDialect(ctx: Context): String =
+        prefs(ctx).getString("hak_dialect", "sixian")
+            ?.takeIf { id -> HAK_DIALECTS.any { it.first == id } } ?: "sixian"
+    fun saveHakDialect(ctx: Context, id: String) =
+        prefs(ctx).edit().putString("hak_dialect", id).apply()
 }

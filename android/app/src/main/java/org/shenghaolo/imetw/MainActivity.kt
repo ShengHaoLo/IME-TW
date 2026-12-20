@@ -88,6 +88,30 @@ class MainActivity : Activity() {
         layout.addView(orderList)
         renderOrder()
 
+        layout.addView(TextView(this).apply {
+            text = "\n客語腔調"
+            textSize = 18f
+        })
+        layout.addView(TextView(this).apply {
+            text = "客語依所選腔調查詞與判聲調，候選會標示腔調。鍵盤選單裡也能切換，兩邊會同步。"
+            textSize = 14f
+        })
+        // Two rows of three so the labels fit a phone width.
+        SettingsStore.HAK_DIALECTS.chunked(3).forEach { row ->
+            val dialectRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.forEach { (id, label) ->
+                dialectRow.addView(Button(this).apply {
+                    text = label
+                    isEnabled = SettingsStore.hakDialect(this@MainActivity) != id
+                    setOnClickListener {
+                        SettingsStore.saveHakDialect(this@MainActivity, id)
+                        recreate()
+                    }
+                })
+            }
+            layout.addView(dialectRow)
+        }
+
         // --- Update check section ---
         layout.addView(TextView(this).apply {
             text = "\n更新"
