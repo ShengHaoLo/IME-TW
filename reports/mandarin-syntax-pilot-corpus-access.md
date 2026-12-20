@@ -212,3 +212,24 @@ Current PR-head validation (commit `4186f9372170b497321785c43ff00516ea43f862`):
 - Browser regression: run 50619371438 — passed.
 
 No archive was downloaded, no third-party corpus was imported, and no licensing or runtime-use approval is inferred from the secondary checksum report.
+
+
+## 11. Automated official LINDAT bitstream metadata audit (2026-12-20)
+
+Added a reproducible metadata-only resolver for the official LINDAT/CLARIAH-CZ DSpace REST API:
+
+- Script: `tools/verify-ud-release-metadata.mjs`
+- Unit tests: `test/ud-release-metadata.test.js`
+- Scheduled/manual workflow: `.github/workflows/ud-release-metadata.yml`
+- Local command: `npm run audit:ud-release`
+
+The resolver queries the official persistent handle `11234/1-6316`, selects the UD 2.19 compressed archive bitstream, and writes a machine-readable report with the returned identifier, filename, size and checksum fields when present. The workflow runs weekly and can also be dispatched manually; its JSON report is uploaded as a 30-day artifact.
+
+Safety boundaries:
+- This workflow retrieves metadata only. It does not download the archive, any treebank file, or sentence text.
+- An API-reported checksum is recorded as source metadata, not treated as a locally verified digest.
+- The report explicitly retains the unresolved underlying-text rights status and does not approve runtime, training or redistribution use.
+- The artifact is an audit record, not a license grant or legal determination.
+
+The resolver's selection and report-building behavior is covered by unit tests, including missing API structures, missing release archives and explicit rights/provenance limitations. The standard test suite runs these tests in Node 20 and 22.
+
