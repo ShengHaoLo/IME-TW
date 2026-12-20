@@ -14,7 +14,7 @@ function parseId(value) {
     if (end > start) return { type: 'multiword', start, end };
     return null;
   }
-  if (/^[1-9][0-9]*\.[1-9][0-9]*$/.test(value)) {
+  if (/^(0|[1-9][0-9]*)\.[1-9][0-9]*$/.test(value)) {
     const [base, sub] = value.split('.').map(Number);
     return { type: 'empty', base, sub };
   }
