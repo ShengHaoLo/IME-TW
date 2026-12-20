@@ -1,0 +1,57 @@
+name: Browser regression tests
+
+on:
+  push:
+    branches: ['test/playwright-browser-harness', 'integration/option-a-live-to-main']
+  pull_request:
+    branches: ['integration/option-a-live-to-main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run unit tests and dictionary validation
+        run: |
+          npm test
+          npm run validate
+      - name: Install pinned Playwright runtime
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local IME-TW web server
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/ime-tw-http.log 2>&1 &
+          echo $! > /tmp/ime-tw-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/ime-tw-http.log
+          exit 1
+      - name: Run browser regression suite
+        run: npm run test:e2e
+        env:
+          BASE_URL: http://127.0.0.1:8080
+      - name: Upload screenshots and browser traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ime-tw-browser-test-artifacts
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
