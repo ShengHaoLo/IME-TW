@@ -27,6 +27,7 @@ const lines = [
   `Status: ${report.metricsStatus}`,
   `Dataset: ${report.datasetId} | Profile: ${report.profileId}`,
   `Total: ${report.coverage.total} | Draft: ${report.coverage.draft} | Double-annotated: ${report.coverage.doubleAnnotated} | Adjudicated: ${report.coverage.adjudicated} | Excluded: ${report.coverage.excluded}`,
+  `By split: ${Object.entries(report.coverage.bySplit).map(([split, c]) => `${split}=${c.total} (draft ${c.draft}, double-annotated ${c.doubleAnnotated}, adjudicated ${c.adjudicated}, excluded ${c.excluded})`).join('; ')}`,
   ''
 ];
 if (!metrics) {
