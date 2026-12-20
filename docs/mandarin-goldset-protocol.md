@@ -61,3 +61,14 @@ UD annotation licensing does not automatically grant rights to the underlying se
 - [ ] Language-specialist adjudication completed before any linguistic-performance claim.
 
 This document is a protocol proposal, not a claim that a real gold set already exists.
+
+## Implemented preflight
+
+The branch now includes:
+- `schemas/mandarin-goldset.schema.json` — versioned JSON Schema contract.
+- `tools/validate-mandarin-goldset.mjs` — dependency-free validation for provenance, rights, candidate IDs/orders, relevance grades, independent annotators, adjudication metadata and split leakage.
+- `tools/run-mandarin-goldset-evaluation.mjs` — evaluates adjudicated cases only and emits deterministic coverage/metric reports.
+- `fixtures/evaluation/mandarin-goldset.json` — an intentionally empty, rights-safe template.
+- `test/mandarin-goldset.test.js` — tests the review and rights gates.
+
+The current report is `blocked-no-adjudicated-cases`. This is intentional: no examples have yet been submitted to a qualified reviewer, and no external corpus text has been imported. The pipeline is ready for a reviewed dataset, but linguistic evaluation is not yet available.
