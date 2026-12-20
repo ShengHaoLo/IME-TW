@@ -10,7 +10,6 @@ const EXT_TO_TL = {
   'ㆾ': 'oe', 'ㆿ': 'ah',
 };
 
-const STD_BPMF = /[\u3105-\u312F]/;
 const letters = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 
 // Standard Bopomofo -> Latin key fragments (for 大千 mode lookup across
