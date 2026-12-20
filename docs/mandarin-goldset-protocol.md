@@ -52,12 +52,12 @@ UD annotation licensing does not automatically grant rights to the underlying se
 
 ## Acceptance checklist
 
-- [ ] JSON schema and validation tests implemented.
-- [ ] Provenance/license and annotator review fields required.
-- [ ] Synthetic and reviewed examples reported separately.
-- [ ] Unreviewed examples excluded from headline metrics.
-- [ ] Grouped held-out split and leakage tests implemented.
-- [ ] Deterministic reports and Node 20/22 CI pass.
+- [x] JSON schema and validation tests implemented.
+- [x] Provenance/license and annotator review fields required.
+- [x] Synthetic and reviewed examples reported separately.
+- [x] Unreviewed examples excluded from headline metrics.
+- [x] Grouped held-out split and leakage tests implemented.
+- [ ] Deterministic reports and latest Node 20/22 CI pass.
 - [ ] Language-specialist adjudication completed before any linguistic-performance claim.
 
 This document is a protocol proposal, not a claim that a real gold set already exists.
@@ -72,3 +72,11 @@ The branch now includes:
 - `test/mandarin-goldset.test.js` — tests the review and rights gates.
 
 The current report is `blocked-no-adjudicated-cases`. This is intentional: no examples have yet been submitted to a qualified reviewer, and no external corpus text has been imported. The pipeline is ready for a reviewed dataset, but linguistic evaluation is not yet available.
+
+
+## Blinded human review package
+
+The annotation guide, blank packet template and packet builder are now available. The builder emits a reviewer-safe packet with opaque candidate IDs and per-annotator shuffled presentation order, plus a separate coordinator-only mapping file. The evaluator schema preserves both independent rating maps and the adjudicated relevance map. Never distribute the source evaluation file or mapping file to annotators.
+
+Command:
+`npm run build:mandarin-review-packet -- <input.json> <annotator-id> <packet.json> <coordinator-map.json>`
