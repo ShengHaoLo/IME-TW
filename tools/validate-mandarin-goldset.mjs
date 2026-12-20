@@ -52,13 +52,14 @@ export function validateMandarinGoldset(dataset) {
     const candidateIds = item.candidates.map(c => c?.id);
     const candidateTexts = item.candidates.map(c => c?.text);
     if (candidateIds.some(id => !isNonEmptyString(id)) || new Set(candidateIds).size !== candidateIds.length
-      || candidateTexts.some(text => !isNonEmptyString(text))) {
+      || candidateTexts.some(text => !isNonEmptyString(text)) || new Set(candidateTexts).size !== candidateTexts.length) {
       errors.push('case ' + item.id + ' has invalid or duplicate candidate IDs/text');
       continue;
     }
     const candidateIdSet = new Set(candidateIds);
     for (const order of [item.baselineOrder, item.candidateOrder, item.goldOrder || []]) {
-      if (new Set(order).size !== order.length || order.some(id => !candidateIdSet.has(id))) {
+      if (new Set(order).size !== order.length || order.some(id => !candidateIdSet.has(id))
+        || (order !== (item.goldOrder || []) && order.length !== candidateIds.length)) {
         errors.push('case ' + item.id + ' ranking contains duplicate or unknown candidate IDs');
       }
     }
@@ -77,8 +78,8 @@ export function validateMandarinGoldset(dataset) {
       counts.adjudicated++;
       if (!Array.isArray(review.annotators) || review.annotators.length < 2
         || new Set(review.annotators).size !== review.annotators.length
-        || !isNonEmptyString(review.adjudicator) || !isNonEmptyString(review.reviewedAt)
-        || !isNonEmptyString(item.rationale)) {
+        || !isNonEmptyString(review.adjudicator) || review.annotators.includes(review.adjudicator)
+        || !isNonEmptyString(review.reviewedAt) || !isNonEmptyString(item.rationale)) {
         errors.push('adjudicated case ' + item.id + ' requires two distinct annotators, adjudicator, reviewedAt and rationale');
       } else {
         eligibleCases.push({
