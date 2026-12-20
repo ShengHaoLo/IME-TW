@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "cmn-tw-reviewed-goldset-v1",
+  "language": "cmn",
+  "dialect": "zh-TW",
+  "profileId": "cmn-TW-reviewed-v1",
+  "purpose": "Empty, rights-safe template. No real or synthetic utterances are included yet.",
+  "provenance": {
+    "kind": "project-authored",
+    "sourceUrl": null,
+    "release": null,
+    "retrievedAt": null,
+    "checksumSha256": null,
+    "licenseStatus": "not-applicable",
+    "textRightsStatus": "not-applicable",
+    "attribution": "IME-TW project-authored annotation template; no sentence text included."
+  },
+  "cases": []
+}
