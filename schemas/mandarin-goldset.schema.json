@@ -36,7 +36,7 @@
     "case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "input", "candidates", "baselineOrder", "candidateOrder", "goldOrder", "relevance", "split", "leakageGroup", "annotationStatus", "review"],
+      "required": ["id", "input", "candidates", "baselineOrder", "candidateOrder", "goldOrder", "relevance", "split", "leakageGroup", "annotationStatus", "annotations", "review"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "input": { "type": "string", "minLength": 1 },
@@ -61,6 +61,21 @@
         "leakageGroup": { "type": "string", "minLength": 1 },
         "annotationStatus": { "enum": ["draft", "double-annotated", "adjudicated"] },
         "rationale": { "type": "string" },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["annotatorId", "completedAt", "contextSufficient", "ratings", "rationale"],
+            "properties": {
+              "annotatorId": { "type": "string", "minLength": 1 },
+              "completedAt": { "type": "string", "minLength": 1 },
+              "contextSufficient": { "type": "boolean" },
+              "ratings": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
+              "rationale": { "type": "string", "minLength": 1 },
+              "ambiguityNotes": { "type": "string" }
+            }
+          }
+        },
         "review": {
           "type": "object",
           "properties": {
