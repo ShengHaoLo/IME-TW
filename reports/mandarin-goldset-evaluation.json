@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "cmn-tw-reviewed-goldset-v1",
+  "language": "cmn",
+  "dialect": "zh-TW",
+  "profileId": "cmn-TW-reviewed-v1",
+  "provenance": {
+    "kind": "project-authored",
+    "sourceUrl": null,
+    "release": null,
+    "retrievedAt": null,
+    "checksumSha256": null,
+    "licenseStatus": "not-applicable",
+    "textRightsStatus": "not-applicable",
+    "attribution": "IME-TW project-authored annotation template; no sentence text included."
+  },
+  "coverage": {
+    "total": 0,
+    "draft": 0,
+    "doubleAnnotated": 0,
+    "adjudicated": 0,
+    "excluded": 0
+  },
+  "metricsStatus": "blocked-no-adjudicated-cases",
+  "metrics": null
+}
