@@ -131,55 +131,125 @@ export function toLatinKey(buffer) {
 }
 
 // ---- Dictionary ----
-
+// Columnar storage (issue #16): texts/readings in flat arrays, readings and
+// keys interned, the key index stores entry numbers, and entry objects are
+// materialised (and cached) only when a lookup actually touches them. The
+// cmn dictionary (156k entries) previously built an object + keys array per
+// entry: ~1.3s parse and >100MB heap on a phone-class CPU.
 export class Dictionary {
-  constructor(entries) {
-    this.index = new Map();
-    this.entries = entries;
-    this.textList = null;
+  // columns: { texts, readings, src, keyStart, keyIds, keyTable, freq? }
+  constructor(entries = [], columns = null) {
     this.textSet = null;
-    entries.forEach((e, i) => { e.o = i; });
-    for (const e of entries) {
-      for (const k of e.keys) {
-        if (!this.index.has(k)) this.index.set(k, []);
-        this.index.get(k).push(e);
+    this._textOrder = null;
+    this._cache = new Map();
+    if (columns) {
+      Object.assign(this, columns);
+    } else {
+      this.texts = entries.map((e) => e.text);
+      this.readings = entries.map((e) => e.reading);
+      this.src = entries[0]?.src;
+      const intern = new Map();
+      this.keyTable = [];
+      this.keyStart = new Int32Array(entries.length + 1);
+      const ids = [];
+      entries.forEach((e, i) => {
+        this.keyStart[i] = ids.length;
+        for (const k of e.keys) {
+          let id = intern.get(k);
+          if (id === undefined) { id = this.keyTable.length; intern.set(k, id); this.keyTable.push(k); }
+          ids.push(id);
+        }
+      });
+      this.keyStart[entries.length] = ids.length;
+      this.keyIds = Int32Array.from(ids);
+      this.freq = Float64Array.from(entries, (e) => e.f || 0);
+    }
+    if (!this.freq) this.freq = new Float64Array(this.texts.length);
+    // key -> [entry numbers], in file order until applyFreq re-sorts.
+    this._index = new Map();
+    for (let i = 0; i < this.texts.length; i++) {
+      for (let j = this.keyStart[i]; j < this.keyStart[i + 1]; j++) {
+        const k = this.keyTable[this.keyIds[j]];
+        let list = this._index.get(k);
+        if (!list) this._index.set(k, (list = []));
+        list.push(i);
       }
     }
-    this.sortedKeys = [...this.index.keys()].sort();
+    this.sortedKeys = [...this._index.keys()].sort();
     this.maxKey = Math.min(32, this.sortedKeys.reduce((m, k) => Math.max(m, k.length), 0));
+    // Public index view: index.get(key) -> materialised entries (cached).
+    const self = this;
+    this.index = {
+      get(key) {
+        const list = self._index.get(key);
+        return list ? list.map((i) => self.entry(i)) : undefined;
+      },
+      has: (key) => self._index.has(key),
+    };
+  }
+
+  get size() { return this.texts.length; }
+
+  // Materialise (once) the entry object for entry number i.
+  entry(i) {
+    let e = this._cache.get(i);
+    if (!e) {
+      const keys = [];
+      for (let j = this.keyStart[i]; j < this.keyStart[i + 1]; j++) keys.push(this.keyTable[this.keyIds[j]]);
+      e = { text: this.texts[i], reading: this.readings[i], src: this.src, keys, o: i };
+      if (this.freq[i]) e.f = this.freq[i];
+      this._cache.set(i, e);
+    }
+    return e;
+  }
+
+  // All entries materialised. Tools/tests only; runtime code must not call
+  // this on a large dictionary (it defeats the columnar storage).
+  get entries() {
+    if (!this._all) this._all = this.texts.map((_, i) => this.entry(i));
+    return this._all;
   }
 
   // `freq` maps headword -> corpus count; homophones then come out most frequent first.
   applyFreq(freq) {
-    for (const e of this.entries) {
-      const f = freq.get(e.text);
-      if (f !== undefined) e.f = f;
+    for (let i = 0; i < this.texts.length; i++) {
+      const f = freq.get(this.texts[i]);
+      if (f !== undefined) {
+        this.freq[i] = f;
+        const e = this._cache.get(i);
+        if (e) e.f = f;
+      }
     }
-    for (const list of this.index.values()) list.sort((a, b) => (b.f || 0) - (a.f || 0) || a.o - b.o);
+    const fr = this.freq;
+    for (const list of this._index.values()) list.sort((a, b) => fr[b] - fr[a] || a - b);
   }
 
   // Entries whose text starts with `prefix` and is longer than it, most frequent first.
   continuations(prefix, limit = 24) {
-    if (!this.textList) this.textList = [...this.entries].sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
-    const list = this.textList;
+    if (!this._textOrder) {
+      this._textOrder = this.texts.map((_, i) => i)
+        .sort((a, b) => (this.texts[a] < this.texts[b] ? -1 : this.texts[a] > this.texts[b] ? 1 : 0));
+    }
+    const list = this._textOrder;
     let lo = 0;
     let hi = list.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (list[mid].text < prefix) lo = mid + 1; else hi = mid;
+      if (this.texts[list[mid]] < prefix) lo = mid + 1; else hi = mid;
     }
     const out = [];
-    for (let i = lo; i < list.length && list[i].text.startsWith(prefix); i++) {
-      if (list[i].text !== prefix) out.push(list[i]);
+    for (let i = lo; i < list.length && this.texts[list[i]].startsWith(prefix); i++) {
+      if (this.texts[list[i]] !== prefix) out.push(list[i]);
     }
-    return out.sort((a, b) => (b.f || 0) - (a.f || 0) || a.o - b.o).slice(0, limit);
+    const fr = this.freq;
+    return out.sort((a, b) => fr[b] - fr[a] || a - b).slice(0, limit).map((i) => this.entry(i));
   }
 
   // Exact key matches first (file order: short or frequent words first), then completions of the key,
   // nearest completion (shortest key, then file order) first.
   lookup(key, limit = 30) {
     if (!key) return [];
-    const out = [...(this.index.get(key) || [])];
+    const out = [...(this._index.get(key) || [])];
     if (out.length < limit) {
       const keys = this.sortedKeys;
       let lo = 0;
@@ -192,10 +262,13 @@ export class Dictionary {
       for (let i = lo; i < keys.length && keys[i].startsWith(key) && near.length < 3000; i++) {
         if (keys[i] !== key) near.push(keys[i]);
       }
-      near.sort((a, b) => a.length - b.length || (this.index.get(b)[0].f || 0) - (this.index.get(a)[0].f || 0) || this.index.get(a)[0].o - this.index.get(b)[0].o);
-      for (const k of near) out.push(...this.index.get(k));
+      const fr = this.freq;
+      near.sort((a, b) => a.length - b.length
+        || fr[this._index.get(b)[0]] - fr[this._index.get(a)[0]]
+        || this._index.get(a)[0] - this._index.get(b)[0]);
+      for (const k of near) out.push(...this._index.get(k));
     }
-    return [...new Set(out)].slice(0, limit);
+    return [...new Set(out)].slice(0, limit).map((i) => this.entry(i));
   }
 }
 
@@ -385,7 +458,7 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
       if (seg && (lang !== 'eng' || plausibleEnglish(seg))) {
         const text = seg.words.map((e) => e.text).join(SPACED.has(lang) ? ' ' : '') + (seg.rest ? (SPACED.has(lang) ? ' ' : '') + seg.rest : '');
         const latinText = seg.words.map((e) => latinOf(e, lang)).join(' ') + (seg.rest ? ` ${seg.rest}` : '');
-        sentences.push([{ text, reading: '整句', latin: latinText, src: dict.entries[0]?.src }, lang]);
+        sentences.push([{ text, reading: '整句', latin: latinText, src: dict.src }, lang]);
       }
     }
     if (lang === order[0]) {
@@ -429,7 +502,7 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
         for (const lang of order) {
           const d = dicts[lang];
           if (!d || lang === 'eng' || lang === 'ind') continue;
-          if (!d.textSet) d.textSet = new Set(d.entries.map((e) => e.text));
+          if (!d.textSet) d.textSet = new Set(d.texts);
           if (d.textSet.has(opts.context + c.text) || d.textSet.has(opts.context.replaceAll('台', '臺') + c.text)) { b += 4; break; }
         }
       }
