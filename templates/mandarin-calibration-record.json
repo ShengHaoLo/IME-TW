@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "purpose": "calibration-only-not-evaluation",
+  "packetVersion": "mandarin-calibration-v1",
+  "rubricVersion": "mandarin-relevance-0-3-v1",
+  "records": [
+    {
+      "annotatorId": "pseudonymous-annotator-id",
+      "completedAt": null,
+      "specialistId": null,
+      "decision": "not-assessed",
+      "rationale": "",
+      "retrainingRequired": false,
+      "retrainingPacketVersion": null
+    }
+  ],
+  "warning": "Calibration records and practice labels must never be imported into the Mandarin gold-set or headline evaluation metrics."
+}
