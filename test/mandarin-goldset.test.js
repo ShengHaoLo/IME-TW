@@ -23,6 +23,10 @@ const adjudicated = () => ({
   leakageGroup: 'group-1',
   annotationStatus: 'adjudicated',
   rationale: 'Candidate B fits the stated context.',
+  annotations: [
+    { annotatorId: 'annotator-1', completedAt: '2026-12-20', contextSufficient: true, ratings: { a: 0, b: 3 }, rationale: 'B matches the context.' },
+    { annotatorId: 'annotator-2', completedAt: '2026-12-20', contextSufficient: true, ratings: { a: 1, b: 3 }, rationale: 'B is the best fit.' }
+  ],
   review: { annotators: ['annotator-1', 'annotator-2'], adjudicator: 'reviewer-1', reviewedAt: '2026-12-20' }
 });
 
@@ -112,4 +116,27 @@ test('duplicate case IDs are rejected', () => {
   const b = { ...adjudicated(), split: 'train', leakageGroup: 'other' };
   dataset.cases = [a, b];
   assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('unique non-empty id')));
+});
+
+test('independent annotator records are retained and must agree with reviewer IDs', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  dataset.cases = [item];
+  const result = validateMandarinGoldset(dataset);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.eligibleCases.length, 1);
+  assert.equal(item.annotations.length, 2);
+  assert.equal(item.annotations[0].ratings.a, 0);
+  assert.equal(item.annotations[1].ratings.a, 1);
+});
+
+test('adjudicated case is rejected if independent ratings are missing or reviewer IDs mismatch', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.annotations[1].ratings = { a: 1 };
+  item.review.annotators = ['annotator-1', 'other-person'];
+  dataset.cases = [item];
+  const errors = validateMandarinGoldset(dataset).errors;
+  assert.ok(errors.some(e => e.includes('incomplete or invalid independent annotation')));
+  assert.ok(errors.some(e => e.includes('requires two distinct annotators')));
 });
