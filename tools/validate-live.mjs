@@ -6,7 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../data/', import.meta.url));
 
-export function validateTsvContent(label, content) {
+// Empty datasets are rejected by default. Add a relative path here only when
+// an intentionally empty file is documented and approved in data/NOTICE.md.
+export const ALLOWED_EMPTY_DATASETS = new Set([]);
+
+export function validateTsvContent(label, content, { allowEmpty = false } = {}) {
   const errors = [];
   const seen = new Set();
   const kind = label === 'eng.tsv' ? 'english'
@@ -16,14 +20,19 @@ export function validateTsvContent(label, content) {
   const expectedColumns = { english: 1, frequency: 2, indigenous: 2, dictionary: 3 }[kind];
   let rows = 0;
 
-  for (const [index, line] of content.split(/\n/).entries()) {
+  if (content.length === 0 || !content.trim()) {
+    if (!allowEmpty) errors.push(label + ': empty dataset (zero records)');
+    return { errors, rows };
+  }
+
+  for (const [index, line] of content.split(/\\n/).entries()) {
     if (!line) continue;
     const lineNo = index + 1;
-    if (line.includes('\r')) {
+    if (line.includes('\\r')) {
       errors.push(label + ':' + lineNo + ': CR character; expected LF line endings');
       continue;
     }
-    const fields = line.split('\t');
+    const fields = line.split('\\t');
     if (fields.length !== expectedColumns) {
       errors.push(label + ':' + lineNo + ': expected ' + expectedColumns + ' column(s) for ' + kind + ', found ' + fields.length);
       continue;
@@ -36,11 +45,12 @@ export function validateTsvContent(label, content) {
       errors.push(label + ':' + lineNo + ': frequency must be a positive number');
       continue;
     }
-    const key = kind === 'english' || kind === 'frequency' ? fields[0] : fields.slice(0, 2).join('\t');
+    const key = kind === 'english' || kind === 'frequency' ? fields[0] : fields.slice(0, 2).join('\\t');
     if (seen.has(key)) errors.push(label + ':' + lineNo + ': duplicate key');
     seen.add(key);
     rows++;
   }
+  if (rows === 0 && !allowEmpty) errors.push(label + ': empty dataset (zero valid records)');
   return { errors, rows };
 }
 
@@ -53,7 +63,7 @@ function walk(dir, files = []) {
   return files;
 }
 
-export function validateDictionaryFiles(files) {
+export function validateDictionaryFiles(files, { allowEmptyFiles = ALLOWED_EMPTY_DATASETS } = {}) {
   const results = [];
   for (const file of files.sort()) {
     const label = relative(root, file);
@@ -64,7 +74,7 @@ export function validateDictionaryFiles(files) {
       results.push({ label, rows: 0, errors: [label + ': invalid UTF-8'] });
       continue;
     }
-    results.push({ label, ...validateTsvContent(label, content) });
+    results.push({ label, ...validateTsvContent(label, content, { allowEmpty: allowEmptyFiles.has(label) }) });
   }
   return results;
 }
