@@ -31,3 +31,10 @@ test('records official metadata without claiming local hash verification or righ
   assert.ok(report.limitations.some(item => item.includes('does not independently hash')));
   assert.ok(report.limitations.some(item => item.includes('rights remain unverified')));
 });
+
+test('does not invent a checksum algorithm when LINDAT omits it', () => {
+  const report = buildReport({ _embedded: { metadatabitstreams: [{ name: 'ud-treebanks-v2.19.tgz', href: '/bitstreams/archive', checksum: '1468d12d41b7232eac9a228e8ceed3d6' }] } }, '2026-12-20T00:00:00.000Z');
+  assert.equal(report.bitstream.checksum, '1468d12d41b7232eac9a228e8ceed3d6');
+  assert.equal(report.bitstream.checksumAlgorithm, null);
+  assert.equal(report.bitstream.sizeBytes, null);
+});
