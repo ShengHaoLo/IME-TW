@@ -1,5 +1,6 @@
 // Input engine: script conversion + dictionary lookup. No DOM access, so it is testable in Node.
 import { tpsToKeys, toneScore, indApproxKeys, TONE_SYMBOLS } from './tps.js';
+import { hakDialect, hakToneDigits, hakDigitScore } from './hakka.js';
 
 // nan Hokkien, hak Hakka, cmn Mandarin, ind the selected Indigenous language, eng English.
 export const LANGS = ['nan', 'hak', 'cmn', 'ind', 'eng'];
@@ -374,7 +375,7 @@ export function typoVariants(key) {
 
 // Correction candidates: exact dictionary hits for edit-distance-1 keys.
 // Keys are toneless, so a wrong/omitted tone digit is already tolerated.
-function typoCandidates(latin, dicts, order, existing) {
+function typoCandidates(latin, dicts, order, existing, hakDialectId = 'sixian') {
   if (latin.length < 3 || latin.length > 16) return [];
   const found = new Map();
   for (const variant of typoVariants(latin)) {
@@ -388,6 +389,7 @@ function typoCandidates(latin, dicts, order, existing) {
         if (!prev || score < prev.score) {
           found.set(e.text, {
             text: e.text, label: `校正 ${variant}`, langs: [lang],
+            ...(lang === 'hak' ? { dialect: hakDialect(hakDialectId).name } : {}),
             src: e.src, latin: latinOf(e, lang), typo: true, score,
           });
         }
@@ -400,6 +402,17 @@ function typoCandidates(latin, dicts, order, existing) {
 
 export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = () => 0, opts = {}) {
   if (!buffer) return [];
+  const hakDialectId = hakDialect(opts.hakDialect).id;
+  // Per typed tone symbol: did its syllable end in a checked coda?
+  // (四縣 ˋ is 上聲 on舒聲 syllables but 陰入 after -b/-d/-g.)
+  const checkedFlags = [];
+  {
+    let prev = '';
+    for (const c of buffer) {
+      if (TONE_SYMBOLS.includes(c)) checkedFlags.push('ㆴㆵㆻㆶ'.includes(prev));
+      else prev = c;
+    }
+  }
   const merged = new Map();
   const add = (text, label, lang, src, latin) => {
     if ((lang === 'eng' || lang === 'ind') && /^[A-Z]/.test(buffer) && /^[a-z]/.test(text)) text = capitalise(text);
@@ -409,6 +422,7 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
       merged.set(text, c);
     }
     if (!c.langs.includes(lang)) c.langs.push(lang);
+    if (lang === 'hak') c.dialect = hakDialect(hakDialectId).name;
   };
 
   const bpmfOnly = STD_BPMF.test(buffer) && !/[a-z]/i.test(buffer);
@@ -443,12 +457,21 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
         }
       }
       if (tones.length) {
-        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones)])
+        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones, hakDialectId, checkedFlags)])
           .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([e]) => e);
       }
     }
     else if (latin) hits = dict.lookup(latin);
     if (lang === 'nan' && /[1-9]/.test(buffer) && /^[A-Za-z0-9'-]+$/.test(buffer)) hits = preferTone(hits, buffer);
+    // Hakka Latin tone-category digits (hag6-ga1): exact category in the
+    // selected dialect first, mismatches demoted but never removed.
+    if (lang === 'hak' && !bpmfOnly) {
+      const td = hakToneDigits(buffer);
+      if (td) {
+        hits = hits.map((e, i) => [e, i, hakDigitScore(e, td.cats, hakDialectId)])
+          .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([e]) => e);
+      }
+    }
     const key = bpmfOnly ? [...(keySet || [])][0] : latin;
     const isExact = (e) => keySet ? e.keys.some((k) => keySet.has(k)) : e.keys.includes(key);
     const ex = hits.filter(isExact);
@@ -476,7 +499,7 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   // Typed tones weight exact matches across languages (ㄋㄧˇ -> 你 first).
   const bufferTones = bpmfOnly ? [...buffer].filter((c) => TONE_SYMBOLS.includes(c)) : [];
   const exactAll = bufferTones.length
-    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones)])
+    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags)])
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([x]) => x)
     : [...firstEx, ...exact];
   const ordered = anyExact
@@ -525,7 +548,7 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   const raw = { text: buffer, label: '原樣', langs: [] };
   const typoKey = bpmfOnly ? bpmfToLatinKey(buffer) : latin;
   const typo = (opts.typo !== false && typoKey)
-    ? typoCandidates(typoKey, dicts, order, new Set(dictList.map((c) => c.text)))
+    ? typoCandidates(typoKey, dicts, order, new Set(dictList.map((c) => c.text)), hakDialectId)
     : [];
 
   // Explicitly typed special characters (ㆠ, ⁿ, tone marks...) should commit as typed first.
