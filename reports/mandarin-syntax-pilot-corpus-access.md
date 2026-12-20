@@ -1,0 +1,162 @@
+# Mandarin Syntax Pilot and Taiwan-Language Corpus Access Review
+
+**Audit date:** 2026-12-20  
+**Project snapshot:** IME-TW integration branch `integration/option-a-live-to-main`  
+**Related:** #64 (orthography/data validation), #66 (syntax/semantics architecture), #67 (resource inventory), #69 (this access and pilot workstream)
+
+## Executive decision
+
+Proceed with a **project-authored CoNLL-U validation harness and synthetic Mandarin fixtures** first. Do not copy third-party sentence text or full treebanks into IME-TW yet.
+
+For Taiwan-language research, the most useful near-term discovery is the National Academy for Educational Research (NAER) Taiwanese Hokkien corpus portal. It already exposes grammar-point descriptions/examples, textbook word classes, collocations and corpus search, and it has a formal application path for downloadable material. The Hakka corpus is also a significant lead: MODA announced approximately 20 million Hakka tokens in the Taiwan Sovereign AI Training Corpus in July 2026, but access is application-gated and its general use terms limit downloaded material to AI model training and learning.
+
+## 1. Mandarin syntax resources
+
+### 1.1 UD Chinese-GSD — engineering benchmark candidate
+
+Official pages:
+- Treebank: https://universaldependencies.org/treebanks/zh_gsd/
+- UD release index: https://universaldependencies.org/download.html
+- Repository: https://github.com/UniversalDependencies/UD_Chinese-GSD
+
+Verified metadata:
+- Traditional Chinese Universal Dependencies treebank; wiki genre.
+- 4,997 sentences and 123,289 tokens.
+- The current UD release index lists **UD 2.19**, released 2026-11-15.
+- The treebank page lists CC BY-SA 4.0.
+- Split in the checked repository metadata: 3,997 train / 500 dev / 500 test.
+- POS and dependency relations were manually annotated in a non-UD scheme and automatically converted to UD. Lemmas and morphological features were assigned by a program with some manual corrections, not fully manually verified.
+
+**Important rights distinction:** the repository README states that the CC BY-SA 4.0 license applies to the UD annotations, not the underlying text, of which Google claims no ownership or copyright. The CoNLL-U files contain the sentence forms themselves. Therefore, the treebank's annotation license alone is not enough to establish rights to redistribute or bundle the raw sentence text.
+
+**Version pinning caveat:** the public release index identifies UD 2.19, but the inspected repository's README changelog only records changes through v2.17. Do not assume the repository default branch is byte-identical to the UD 2.19 release archive. Before benchmarking, obtain the exact 2.19 archive, record the treebank snapshot/commit and SHA-256 checksums, and review the complete release metadata. No external corpus file has been downloaded or committed in this workstream.
+
+Decision: use UD Chinese-GSD to inform schema and validator design. Keep source text external/local-only until source-text rights and exact release provenance are confirmed. It is a wiki-genre Traditional Chinese benchmark, not a representative model of all Taiwan Mandarin conversation.
+
+### 1.2 Sinica Treebank 3.0 — high-value but access-gated
+
+Official access page: https://aclclp.org.tw/use_stb.php
+
+The Association for Computational Linguistics and Chinese Language Processing describes:
+- 61,087 syntactic tree structures and 361,834 words.
+- Segmented and parsed structures with POS and argument labels.
+- 1,000 structures available freely on the website.
+- Licensed access requires an application, institutional proof, a research-only/non-commercial undertaking and an agreement. The published fee is US$200 for individuals, with separate institutional tiers.
+
+Decision: potentially valuable Taiwan-oriented Traditional Chinese syntax resource, but not a freely reusable dataset. Do not download or incorporate it without meeting the current application requirements and obtaining explicit permission. Its research-only/non-commercial conditions may be incompatible with later commercial deployment.
+
+### 1.3 UD Chinese-Beginner — supplementary only
+
+Official page: https://universaldependencies.org/treebanks/zh_beginner/
+
+- Learner-oriented Chinese grammar examples, originally collected from Chinese Grammar Wiki.
+- CC BY-NC-SA 3.0.
+- Manually annotated in native UD style, but the page reports that annotation is incomplete and the current data split is not representative/stable.
+- The material is not a Taiwan-specific native conversational corpus.
+
+Decision: optional supplementary grammar fixtures only after license and attribution review; not the primary IME-TW runtime corpus and not a substitute for Taiwan usage.
+
+## 2. Taiwanese Hokkien resources
+
+### 2.1 NAER Taiwanese Hokkien Corpus Application and Retrieval System
+
+Official portal: https://tggl.naer.edu.tw/  
+System instructions: https://tggl.naer.edu.tw/instructions  
+Corpus search: https://tggl.naer.edu.tw/corpora  
+Grammar-point search: https://tggl.naer.edu.tw/grammars  
+Textbook vocabulary: https://tggl.naer.edu.tw/textbooks
+
+The National Academy for Educational Research system documents:
+- Corpus search with example contexts, collocations and semantically related words.
+- Textbook vocabulary search with word classes and usage examples.
+- Grammar-point search with explanations and attested examples.
+- More than 56,000 searchable Taiwanese Hokkien corpus entries reported by MOE.
+- An application process for downloading corpus material; the applicant submits the form, confirms terms, returns a signed application, and receives a download link after approval.
+
+The underlying materials have different sources and permissions. The system instructions identify TATMOE speech-corpus material, textbook examples licensed from publishers, dictionary examples, separately licensed dictionaries and historical texts. Public search visibility does not mean all source texts/audio may be bulk copied or redistributed.
+
+The MOE announcement also described an earlier speech-corpus project with over 26,000 utterances and 208 hours of recordings. A later corpus expansion project was scheduled through October 2026; the current downloadable release and its exact contents should be confirmed through the portal rather than inferred from the earlier announcement.
+
+Decision: this is the strongest Taiwan-specific Hokkien source lead for POS, collocations, grammar constructions and context examples. Start with public grammar-point and textbook metadata for research. Apply for downloadable corpus only after reviewing the current application terms and project use case. Do not scrape or bulk-copy searchable examples.
+
+### 2.2 MOE Taiwanese Hokkien Dictionary
+
+Editorial policy: https://sutian.moe.edu.tw/und-hani/piantsip/piantsip-thele/
+
+The dictionary editorial policy states that entries (except affixes) receive part-of-speech labels, and that a polyfunctional entry is labeled according to its common use while examples should fit the labeled POS. This is useful for lexical POS metadata and cross-checking Hokkien lexical entries.
+
+Decision: use as a source for dictionary-level POS verification subject to its published terms. It is not a substitute for sentence-level syntax annotation.
+
+## 3. Hakka corpus resources
+
+### 3.1 Taiwan Sovereign AI Training Corpus — Hakka collection
+
+Official MODA announcement: https://moda.gov.tw/en/press/press-releases/20230  
+Portal: https://taic.moda.gov.tw/
+
+MODA announced on 2026-07-24 that approximately 20 million Hakka tokens, supplied in collaboration with the Hakka Affairs Council, had been added. The materials include Hakka resources, publications, historical/cultural materials and research reports. AI development teams, academic institutions and other eligible applicants may apply through the portal.
+
+The application rules require a defined AI development/research purpose and supporting project documents. The corpus terms state that downloaded materials may be used only for AI model training and learning, and users must comply with the individual dataset's license and platform terms. The corpus license also has restrictions on onward licensing/transfer. Therefore, approval to use a corpus for model training does **not** automatically grant permission to turn it into a distributable dictionary, searchable lexical database, runtime lookup table or general-purpose example corpus.
+
+Decision: promising for a future Hakka language-model training/evaluation workstream if the specific Hakka dataset license permits the intended model training. Not currently approved for direct IME-TW dictionary import or runtime retrieval. Request the dataset-level terms and annotation schema before any use.
+
+## 4. Source readiness matrix
+
+| Resource | Useful evidence | Access status | IME-TW decision |
+|---|---|---|---|
+| UD Chinese-GSD | Traditional Chinese POS, morphology and dependencies | Public release; text-rights caveat and release pin needed | Schema/validator benchmark; keep corpus text external for now |
+| Sinica Treebank 3.0 | Taiwan-oriented parsed sentences, POS and argument labels | Application, institutional proof, research-only/non-commercial terms and fee | Defer pending permission and compatibility review |
+| NAER Hokkien corpus | Hokkien POS, collocations, grammar points, usage examples | Searchable portal; bulk corpus requires application; source-specific terms | Best Hokkien research lead; no scraping |
+| MOE Hokkien Dictionary | Entry-level POS and senses/definitions | Public lookup; dictionary terms apply | POS cross-check, not a sentence treebank |
+| Taiwan Sovereign AI Hakka corpus | Approx. 20M Hakka tokens | Application and AI-training-only terms; dataset-specific license applies | Training-only candidate after approval; no direct lexicon import |
+| UD Chinese-Beginner | Manually annotated learner grammar examples | Public, CC BY-NC-SA 3.0; incomplete learner corpus | Optional supplementary fixtures only |
+
+## 5. Recommended implementation sequence
+
+### Phase A — safe local engineering (start here)
+1. Implement a small CoNLL-U reader/structural validator.
+2. Use project-authored synthetic Mandarin fixtures only.
+3. Validate ten-column rows, token IDs, sentence boundaries, head references, root count, cycles and dependency-tree integrity.
+4. Keep structural validation separate from linguistic correctness.
+5. Do not bundle an external parser/model or change candidate ranking.
+
+### Phase B — exact UD release verification
+1. Obtain the UD 2.19 release archive and identify the exact Chinese-GSD snapshot.
+2. Record archive URL, release identifier, repository commit (if available), file SHA-256, license files and README caveats.
+3. Establish whether underlying text may be used for local evaluation and whether any redistribution is allowed.
+4. If rights remain unclear, use only synthetic fixtures and public metadata.
+
+### Phase C — Taiwanese Hokkien research
+1. Build a source map of the NAER portal's POS, grammar-point, collocation and corpus-search fields.
+2. Keep public search results as references only; do not bulk scrape.
+3. Review the current application and dataset-specific licenses before requesting downloads.
+4. If approved, preserve source, variety, annotation scheme, source version and license per record.
+
+### Phase D — Hakka research
+1. Identify the exact Hakka dataset(s) in the Sovereign AI portal.
+2. Obtain dataset-specific terms, variety coverage, text/audio format and annotation schema.
+3. Confirm that the approved AI-training-only purpose is compatible with the proposed model-training task.
+4. Do not use those data as a distributable dictionary or direct runtime lookup resource unless a separate explicit license permits it.
+
+## 6. Governance and boundaries
+
+- No corpus application has been submitted; applications require user/project information and acceptance of legal terms.
+- No external corpus text or audio has been downloaded, copied or committed.
+- No dictionary, runtime engine, keyboard behavior or candidate ranking has been changed.
+- No network calls are permitted at input time.
+- Any later corpus acquisition requires source-specific license review, attribution, variety metadata and a documented intended use.
+- Language specialists/native speakers must review linguistic fixtures; automated structural validation is not proof of grammatical correctness.
+- No changes to `main` or `gh-pages`, no production deployment and no merge authorization implied by this report.
+
+## 7. References
+
+- UD Chinese-GSD: https://universaldependencies.org/treebanks/zh_gsd/
+- UD downloads/releases: https://universaldependencies.org/download.html
+- UD Chinese-Beginner: https://universaldependencies.org/treebanks/zh_beginner/
+- Sinica Treebank access: https://aclclp.org.tw/use_stb.php
+- NAER Taiwanese Hokkien corpus system instructions: https://tggl.naer.edu.tw/instructions
+- NAER Hokkien corpus grammar points: https://tggl.naer.edu.tw/grammars
+- MOE Hokkien dictionary editorial policy: https://sutian.moe.edu.tw/und-hani/piantsip/piantsip-thele/
+- MODA Hakka corpus announcement: https://moda.gov.tw/en/press/press-releases/20230
+- Taiwan Sovereign AI corpus portal: https://taic.moda.gov.tw/
+- Taiwan Sovereign AI corpus application rules: https://www.tngs.tn.edu.tw/wp-content/uploads/sites/54/2026/01/來文附件_A09000000E_1150003766_senddoc1_Attach2.pdf
