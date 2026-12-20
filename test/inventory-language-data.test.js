@@ -4,7 +4,7 @@ import { buildInventory, inspectDataset, renderMarkdown } from '../tools/invento
 
 test('inspects a clean two-column dataset', () => {
   assert.deepEqual(inspectDataset('ami.tsv', 'word\t詞義\n'), {
-    filename: 'ami.tsv', bytes: 11, rows: 1, columnsValid: true,
+    filename: 'ami.tsv', bytes: 12, rows: 1, columnsValid: true,
     emptyFields: 0, duplicatePairs: 0, nonNfcRows: 0, crLines: 0,
     valid: true, errors: [],
   });
