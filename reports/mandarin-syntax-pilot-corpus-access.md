@@ -172,3 +172,15 @@ Decision: promising for a future Hakka language-model training/evaluation workst
 - MODA Hakka corpus announcement: https://moda.gov.tw/en/press/press-releases/20230
 - Taiwan Sovereign AI corpus portal: https://taic.moda.gov.tw/
 - Taiwan Sovereign AI corpus application rules: https://www.tngs.tn.edu.tw/wp-content/uploads/sites/54/2026/01/來文附件_A09000000E_1150003766_senddoc1_Attach2.pdf
+
+
+## 9. CoNLL-U preflight edge cases added (2026-12-20)
+
+The project-authored structural preflight now additionally checks multiword-token range overlap and placement, permitted annotation-column shape (including the `Typo=Yes` FEATS exception), and empty-node placement, sequential suffixes, sentence-initial `0.1` IDs, underscore HEAD/DEPREL and non-empty DEPS. It explicitly permits underscore FORM on empty nodes. Positive/negative test fixtures cover these cases.
+
+Latest verification:
+- Integration validation run 50619232872: Node 20, Node 22 and official UD validator passed.
+- PR CI run 50619236252: Node 20 and Node 22 passed.
+- Browser regression run 50619236245: passed, including artifact upload.
+
+This remains a project-specific structural preflight, not a replacement for the official validator or a linguistic correctness assessment. No third-party corpus was downloaded or imported.
