@@ -8,6 +8,10 @@ import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
+import {
+  normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
+  isGlideStart, pathLetters, decodeGlide,
+} from './glide.js';
 
 // Dictionaries load in the background; typing works (conversions only) before they arrive.
 const dicts = Object.fromEntries(LANGS.map((l) => [l, new Dictionary([])]));
@@ -43,6 +47,11 @@ const state = {
   sugg: [],       // next-word suggestions shown while not composing
   numSelect: false, // digit keys 1-9 pick candidates while composing (#20); off by default so tone digits (tai5) keep working
   sensitive: false, // password / no-personalized-learning field: never learn (#22)
+  oneHand: 'off',   // one-hand keyboard: 'off' | 'left' | 'right' (#44)
+  oneHandWidth: 80, // one-hand width, percent of the full width (#44)
+  glide: true,      // glide (swipe) typing on letter keys (#40)
+  glideFor: '',     // buffer the glide candidates below belong to
+  glideCands: null, // candidates from glide alternatives, while buffer === glideFor
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -53,6 +62,9 @@ const bridgeGet = (k) => {
   try {
     if (k === 'hakDialect') return IME?.getHakDialect?.() || null;
     if (k === 'numSelect') { const v = IME?.getNumSelect?.(); return typeof v === 'boolean' ? v : null; }
+    if (k === 'oneHand') return IME?.getOneHand?.() || null;
+    if (k === 'oneHandWidth') { const v = IME?.getOneHandWidth?.(); return typeof v === 'number' && v > 0 ? v : null; }
+    if (k === 'glide') { const v = IME?.getGlide?.(); return typeof v === 'boolean' ? v : null; }
     const raw = k === 'order' ? IME?.getOrder?.() : k === 'off' ? IME?.getOff?.() : null;
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
@@ -71,6 +83,9 @@ const store = {
       if (k === 'off') IME?.setOff?.(JSON.stringify(v));
       if (k === 'hakDialect') IME?.setHakDialect?.(v);
       if (k === 'numSelect') IME?.setNumSelect?.(v === true);
+      if (k === 'oneHand') IME?.setOneHand?.(v);
+      if (k === 'oneHandWidth') IME?.setOneHandWidth?.(v);
+      if (k === 'glide') IME?.setGlide?.(v === true);
     } catch { /* ignore */ }
   },
 };
@@ -87,6 +102,9 @@ if (store.get('fullwidth') === false) state.fullwidth = false;
 if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
+state.oneHand = normalizeOneHand(store.get('oneHand'));
+state.oneHandWidth = normalizeOneHandWidth(store.get('oneHandWidth'));
+state.glide = normalizeGlide(store.get('glide'));
 
 // What a candidate writes into the text under the current output mode.
 function outText(c) {
@@ -201,6 +219,14 @@ function personalise(list) {
 }
 
 function refresh() {
+  // Glide alternatives stay until the buffer changes (typing, backspace
+  // or committing all change it, which drops back to normal candidates).
+  if (state.buffer && state.glideCands && state.glideFor === state.buffer) {
+    state.cands = state.glideCands;
+    state.sel = 0;
+    render();
+    return;
+  }
   state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, state.sensitive
     ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
     : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
@@ -243,6 +269,12 @@ function render() {
       const s = document.createElement('small');
       s.textContent = c.label;
       li.append(s);
+    }
+    if (c.glide && c.glide !== state.buffer) {
+      const g = document.createElement('small');
+      g.className = 'glide';
+      g.textContent = `滑行 ${c.glide}`;
+      li.append(g);
     }
     if (c.dialect) {
       const d = document.createElement('small');
@@ -641,6 +673,103 @@ const itemAt = (x, y) => {
   return popupItems.includes(el) ? el : null;
 };
 
+
+// ---- Glide typing (#40) ----
+// Only QWERTY letter keys glide. A press becomes a glide when the finger
+// clearly leaves the starting key *before* the long-press timer fires;
+// once the variant popup is open the press is a long-press forever, so
+// slide-to-variant is untouched. The candidate strip and the space bar
+// have their own handlers and never see glide paths.
+let glideOwner = null; // pointerId currently gliding, if any
+let glideTrail = null;
+
+function letterGeometry() {
+  const centers = {};
+  for (const b of document.querySelectorAll('.key[data-key]')) {
+    if (!/^[a-z]$/.test(b.dataset.key)) continue;
+    const r = b.getBoundingClientRect();
+    centers[b.dataset.key] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  const keyWidth = centers.q && centers.w
+    ? Math.abs(centers.w.x - centers.q.x)
+    : 36;
+  return { centers, keyWidth };
+}
+
+function drawGlideTrail(points) {
+  const kbd = $('kbd');
+  if (!glideTrail || glideTrail.parentElement !== kbd) {
+    glideTrail = document.createElement('canvas');
+    glideTrail.id = 'glide-trail';
+    glideTrail.setAttribute('aria-hidden', 'true');
+    kbd.append(glideTrail);
+  }
+  const r = kbd.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  glideTrail.width = Math.round(r.width * dpr);
+  glideTrail.height = Math.round(r.height * dpr);
+  const ctx = glideTrail.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#1f6f5c';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  points.forEach((pt, i) => {
+    const x = pt.x - r.left;
+    const y = pt.y - r.top;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function clearGlideTrail() {
+  const trail = glideTrail;
+  if (!trail) return;
+  setTimeout(() => trail.getContext('2d')?.clearRect(0, 0, trail.width, trail.height), 140);
+}
+
+// Finger lifted after a glide: decode against the loaded dictionaries
+// (English + toneless romanisation keys, on-device) and show the best
+// key as the composing buffer with candidates from every alternative,
+// so a wrong first guess is one tap away instead of a retype.
+function finishGlide(path, centers, keyWidth, base, tap) {
+  const decoded = decodeGlide(path, centers, keyWidth, dicts, activeOrder());
+  if (!decoded.length) { tapKey(base, tap); return; } // no match: type the starting letter
+  state.cycle = null;
+  setShift(false);
+  const cased = (k) => (state.caps
+    ? (state.lock ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1))
+    : k);
+  const key = cased(decoded[0].key);
+  releaseCaps();
+  if (!state.on) { insert(`${key} `); return; } // conversion off: direct text, Gboard-style
+  const hadBuffer = Boolean(state.buffer);
+  state.buffer += key;
+  if (hadBuffer) { refresh(); return; } // syllable-by-syllable: normal candidates for the whole buffer
+  const opts = state.sensitive
+    ? { typo: false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
+    : { typo: false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri };
+  const seen = new Set();
+  const merged = [];
+  for (const d of decoded) {
+    const k = cased(d.key);
+    const order = [d.lang, ...activeOrder().filter((l) => l !== d.lang)];
+    for (const c of candidates(k, dicts, order, 8, prefer, opts)) {
+      if (!c.langs.length || seen.has(c.text)) continue;
+      seen.add(c.text);
+      merged.push({ ...c, glide: k });
+      if (merged.length >= 24) break;
+    }
+    if (merged.length >= 24) break;
+  }
+  if (!seen.has(state.buffer)) merged.push({ text: state.buffer, label: '原樣', langs: [] });
+  state.glideFor = state.buffer;
+  state.glideCands = personalise(merged);
+  refresh();
+}
+
 // A character key: tap types it; long-press opens the variant popup (release over one to choose it).
 function characterKey(base, tap = typePlain) {
   const b = document.createElement('button');
@@ -662,28 +791,70 @@ function characterKey(base, tap = typePlain) {
   let timer = null;
   let active = false;
   let opened = false;
+  let pressStart = null;
+  let path = null;
+  let gliding = false;
+  let geometry = null;
+
+  const glideable = () => state.glide && state.kbd === 'qwerty' && state.layer === 'abc'
+    && /^[a-z]$/.test(base) && !state.shift;
 
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // keep focus and caret in the textarea
     capture(b, e);
     active = true;
     opened = false;
+    gliding = false;
+    pressStart = { x: e.clientX, y: e.clientY };
+    path = [pressStart];
+    geometry = glideable() ? letterGeometry() : null;
     b.classList.add('down');
     if (hasVariants(base)) {
       timer = setTimeout(() => { opened = true; showPopup(b, base); }, LONG_PRESS_MS);
     }
   });
   b.addEventListener('pointermove', (e) => {
-    if (!opened) return;
-    const hit = itemAt(e.clientX, e.clientY);
-    popupItems.forEach((s) => s.classList.toggle('on', s === hit));
+    if (opened) {
+      const hit = itemAt(e.clientX, e.clientY);
+      popupItems.forEach((s) => s.classList.toggle('on', s === hit));
+      return;
+    }
+    if (!active || !geometry) return;
+    const pt = { x: e.clientX, y: e.clientY };
+    const last = path[path.length - 1];
+    if (Math.hypot(pt.x - last.x, pt.y - last.y) > 3) path.push(pt);
+    if (!gliding) {
+      // Another finger is already gliding: this press stays a tap.
+      if (glideOwner !== null) return;
+      if (!isGlideStart(pressStart, pt, geometry.keyWidth)) return;
+      gliding = true;
+      glideOwner = e.pointerId;
+      clearTimeout(timer); // moving early cancels the long-press popup
+      hidePopup();
+    }
+    drawGlideTrail(path);
+    const visited = pathLetters(path, geometry.centers, geometry.keyWidth).join('');
+    if (visited) $('buffer').textContent = state.buffer ? `${state.buffer} ${visited}` : visited;
   });
   const finish = (e, cancelled) => {
     if (!active) return;
     active = false;
     clearTimeout(timer);
     b.classList.remove('down');
-    if (!opened) { if (!cancelled) tapKey(base, tap); return; }
+    if (gliding) {
+      gliding = false;
+      glideOwner = null;
+      clearGlideTrail();
+      if (cancelled) { refresh(); return; } // restore the real buffer display, type nothing
+      path.push({ x: e.clientX, y: e.clientY });
+      finishGlide(path, geometry.centers, geometry.keyWidth, base, tap);
+      return;
+    }
+    if (!opened) {
+      // A second finger tapping mid-glide must not type into the glide.
+      if (!cancelled && glideOwner === null) tapKey(base, tap);
+      return;
+    }
     const hit = cancelled ? null : itemAt(e.clientX, e.clientY);
     // Released elsewhere: leave the popup open so a variant can still be tapped.
     if (hit) { pickVariant(hit.textContent); hidePopup(); }
@@ -908,7 +1079,7 @@ function updateHint() {
     ? '密碼欄：不學習、不記錄剪貼簿、不顯示個人建議。'
     : state.native
     ? '使用系統鍵盤：不進行轉換。'
-    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字${state.numSelect ? '，組字中按數字 1–9 選編號候選' : ''}。`;
+    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字${state.numSelect ? '，組字中按數字 1–9 選編號候選' : ''}${state.oneHand !== 'off' ? `，單手模式（${state.oneHand === 'left' ? '靠左' : '靠右'} ${state.oneHandWidth}%）` : ''}。`;
 }
 
 function setOrder(list) {
@@ -959,6 +1130,12 @@ window.__imeReloadSettings = () => {
   if (hak !== state.hakDialect) setHakDialect(hak);
   const numSel = bridgeGet('numSelect');
   if (typeof numSel === 'boolean' && numSel !== state.numSelect) setNumSelect(numSel);
+  const oneHand = normalizeOneHand(bridgeGet('oneHand') || state.oneHand);
+  if (oneHand !== state.oneHand) setOneHand(oneHand);
+  const ohWidth = bridgeGet('oneHandWidth');
+  if (typeof ohWidth === 'number' && normalizeOneHandWidth(ohWidth) !== state.oneHandWidth) setOneHandWidth(ohWidth);
+  const glide = bridgeGet('glide');
+  if (typeof glide === 'boolean' && glide !== state.glide) setGlide(glide);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
   state.order = order;
   state.off = off;
@@ -1248,6 +1425,39 @@ function setNumSelect(on) {
   render();
 }
 
+// One-hand mode (#44): shrink the composer + keyboard to one side.
+// The choice and width are remembered (localStorage, and SharedPreferences
+// via the bridge on Android, so the app settings screen agrees).
+function applyOneHand() {
+  document.body.dataset.onehand = state.oneHand;
+  document.documentElement.style.setProperty('--onehand-w', `${state.oneHandWidth}%`);
+  document.querySelectorAll('button[data-onehand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.onehand === state.oneHand)));
+  const slider = $('onehand-width');
+  if (slider) slider.value = state.oneHandWidth;
+  const label = $('onehand-width-val');
+  if (label) label.textContent = `${state.oneHandWidth}%`;
+}
+
+function setOneHand(mode) {
+  state.oneHand = normalizeOneHand(mode);
+  store.set('oneHand', state.oneHand);
+  applyOneHand();
+  updateHint();
+}
+
+function setOneHandWidth(w) {
+  state.oneHandWidth = normalizeOneHandWidth(w);
+  store.set('oneHandWidth', state.oneHandWidth);
+  applyOneHand();
+}
+
+function setGlide(on) {
+  state.glide = on === true;
+  store.set('glide', state.glide);
+  $('toggle-glide')?.setAttribute('aria-pressed', String(state.glide));
+  updateHint();
+}
+
 function setNative(on) {
   state.native = on;
   $('toggle-native').setAttribute('aria-pressed', String(on));
@@ -1270,6 +1480,9 @@ $('toggle-ime').addEventListener('click', (e) => {
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
 $('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
+document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
+$('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
+$('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
 $('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
@@ -1280,6 +1493,8 @@ document.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click
 setKbd(state.kbd);
 setOut(state.out);
 setNumSelect(state.numSelect);
+applyOneHand();
+setGlide(state.glide);
 setNative(false);
 setFullwidth(state.fullwidth);
 setOrder(state.order);
