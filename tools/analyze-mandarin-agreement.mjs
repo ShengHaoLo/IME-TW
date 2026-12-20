@@ -3,13 +3,15 @@ import { pathToFileURL } from 'node:url';
 const CATEGORIES = [0, 1, 2, 3];
 function safeRatio(a, b) { return b === 0 ? null : a / b; }
 export function analyzeMandarinAgreement(dataset) {
-  const pairs = [], cases = [];
+  const pairs = [], cases = [], candidateGroups = new Map();
   for (const item of dataset?.cases || []) {
     if (!['double-annotated', 'adjudicated'].includes(item.annotationStatus) || !Array.isArray(item.annotations) || item.annotations.length !== 2) continue;
     const [left, right] = item.annotations;
     for (const candidate of item.candidates || []) {
       const a = left.ratings?.[candidate.id], b = right.ratings?.[candidate.id];
       if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= 3 && b >= 0 && b <= 3) pairs.push({ caseId: item.id, candidateId: candidate.id, a, b });
+      if (!candidateGroups.has(candidate.id)) candidateGroups.set(candidate.id, []);
+      candidateGroups.get(candidate.id).push({ a, b });
     }
     const valid = (item.candidates || []).filter(c => Number.isInteger(left.ratings?.[c.id]) && Number.isInteger(right.ratings?.[c.id]));
     const disagreements = valid.filter(c => left.ratings[c.id] !== right.ratings[c.id]);
@@ -44,13 +46,19 @@ export function analyzeMandarinAgreement(dataset) {
     expectedDisagreement = safeRatio(expectedDisagreement, totalRatings * (totalRatings - 1));
   } else expectedDisagreement = null;
   const ordinalAlpha = expectedDisagreement === null || expectedDisagreement === 0 || observedDisagreement === null ? null : 1 - observedDisagreement / expectedDisagreement;
+  const candidateSummaries = [...candidateGroups.entries()].map(([candidateId, rows]) => ({
+    candidateId, pairedRatingCount: rows.length,
+    exactAgreement: safeRatio(rows.filter(p => p.a === p.b).length, rows.length),
+    meanAbsoluteDifference: safeRatio(rows.reduce((sum, p) => sum + Math.abs(p.a - p.b), 0), rows.length),
+    severeDisagreementCount: rows.filter(p => Math.abs(p.a - p.b) >= 2).length
+  }));
   return {
     schemaVersion: 1, datasetId: dataset?.datasetId || null, status: n < 2 ? 'insufficient-paired-ratings' : 'computed',
     unit: 'case-candidate rating pair', pairedRatingCount: n, caseCount: cases.length,
     exactAgreement: safeRatio(exact, n), withinOnePointAgreement: safeRatio(withinOne, n),
     severeDisagreementRate: safeRatio(severe, n), quadraticWeightedCohenKappa: weightedKappa,
     krippendorffOrdinalAlpha: ordinalAlpha,
-    note: 'Agreement measures consistency, not correctness. It does not replace expert adjudication or establish linguistic quality.', cases
+    note: 'Agreement measures consistency, not correctness. It does not replace expert adjudication or establish linguistic quality.', cases, candidateSummaries
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
