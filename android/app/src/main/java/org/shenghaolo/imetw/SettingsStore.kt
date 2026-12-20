@@ -59,7 +59,7 @@ object SettingsStore {
 
     // Candidate selection keys 1-9 (#20): while composing, digits pick the
     // numbered candidate; off restores tone digits / the 大千 number row.
-    fun numSelect(ctx: Context): Boolean = prefs(ctx).getBoolean("num_select", true)
+    fun numSelect(ctx: Context): Boolean = prefs(ctx).getBoolean("num_select", false)
     fun saveNumSelect(ctx: Context, on: Boolean) =
         prefs(ctx).edit().putBoolean("num_select", on).apply()
 }
