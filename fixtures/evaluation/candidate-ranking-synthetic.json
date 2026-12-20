@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "purpose": "project-authored synthetic software fixture; not a linguistically validated dataset",
+  "provenance": {
+    "kind": "project-authored-synthetic",
+    "reference": "fixtures/evaluation/candidate-ranking-synthetic.json",
+    "license": "project-authored"
+  },
+  "cases": [
+    {
+      "id": "cmn-demo-reviewed-order",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "synthetic",
+      "baselineOrder": [
+        "蘋果",
+        "喜歡"
+      ],
+      "candidateOrder": [
+        "喜歡",
+        "蘋果"
+      ],
+      "relevance": {
+        "喜歡": 2,
+        "蘋果": 0
+      }
+    },
+    {
+      "id": "cmn-demo-unknown-neutral",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "unknown",
+      "baselineOrder": [
+        "蘋果",
+        "喜歡"
+      ],
+      "candidateOrder": [
+        "蘋果",
+        "喜歡"
+      ],
+      "relevance": {
+        "蘋果": 1,
+        "喜歡": 0
+      }
+    },
+    {
+      "id": "cmn-demo-unreviewed-neutral",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "unreviewed",
+      "baselineOrder": [
+        "喜歡",
+        "蘋果"
+      ],
+      "candidateOrder": [
+        "喜歡",
+        "蘋果"
+      ],
+      "relevance": {
+        "喜歡": 1,
+        "蘋果": 0
+      }
+    }
+  ]
+}

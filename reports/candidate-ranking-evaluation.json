@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "fixture": {
+    "kind": "project-authored-synthetic",
+    "reference": "fixtures/evaluation/candidate-ranking-synthetic.json",
+    "license": "project-authored"
+  },
+  "purpose": "project-authored synthetic software fixture; not a linguistically validated dataset",
+  "k": 5,
+  "caseCount": 3,
+  "cases": [
+    {
+      "id": "cmn-demo-reviewed-order",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "synthetic",
+      "baseline": {
+        "top1": 0,
+        "reciprocalRank": 0.5,
+        "ndcgAtK": 0.6309297535714574
+      },
+      "candidate": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "delta": {
+        "top1": 1,
+        "reciprocalRank": 0.5,
+        "ndcgAtK": 0.3690702464285426
+      }
+    },
+    {
+      "id": "cmn-demo-unknown-neutral",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "unknown",
+      "baseline": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "candidate": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "delta": {
+        "top1": 0,
+        "reciprocalRank": 0,
+        "ndcgAtK": 0
+      }
+    },
+    {
+      "id": "cmn-demo-unreviewed-neutral",
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "annotationStatus": "unreviewed",
+      "baseline": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "candidate": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "delta": {
+        "top1": 0,
+        "reciprocalRank": 0,
+        "ndcgAtK": 0
+      }
+    }
+  ],
+  "summaries": [
+    {
+      "language": "cmn",
+      "dialect": "illustrative-Taiwan-Mandarin",
+      "profileId": "cmn-TW-synthetic-demo-v1",
+      "caseCount": 3,
+      "baseline": {
+        "top1": 0.6666666666666666,
+        "reciprocalRank": 0.8333333333333334,
+        "ndcgAtK": 0.8769765845238191
+      },
+      "candidate": {
+        "top1": 1,
+        "reciprocalRank": 1,
+        "ndcgAtK": 1
+      },
+      "delta": {
+        "top1": 0.33333333333333337,
+        "reciprocalRank": 0.16666666666666663,
+        "ndcgAtK": 0.1230234154761809
+      }
+    }
+  ]
+}
