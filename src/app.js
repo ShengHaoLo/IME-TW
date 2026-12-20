@@ -4,6 +4,7 @@ import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
 } from './layout.js';
 import { normalizeOrder, normalizeOff } from './settings.js';
+import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 
 // Dictionaries load in the background; typing works (conversions only) before they arrive.
@@ -37,6 +38,7 @@ const state = {
   kbd: 'qwerty',  // 'qwerty' | 'dachen'
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
   sugg: [],       // next-word suggestions shown while not composing
+  sensitive: false, // password / no-personalized-learning field: never learn (#22)
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -64,6 +66,7 @@ const store = {
   },
 };
 
+try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }
 state.order = normalizeOrder(store.get('order'), LANGS);
 state.off = normalizeOff(store.get('off'), LANGS);
 // Migrate a keyboard-only order into shared storage so the app screen sees it.
@@ -81,7 +84,7 @@ function outText(c) {
 }
 
 // What the user taught the keyboard: candidates they reordered, words they picked, which word followed which.
-const learn = { pref: store.get('pref') || {}, uni: store.get('uni') || {}, bi: store.get('bi') || {}, tri: store.get('tri') || {} };
+let learn = { pref: store.get('pref') || {}, uni: store.get('uni') || {}, bi: store.get('bi') || {}, tri: store.get('tri') || {} };
 let prevWord2 = ''; // word before lastWord, for trigram learning
 let lastWord = ''; // last word committed from the candidate bar, for learning word pairs
 
@@ -92,7 +95,7 @@ function bump(map, key, by = 1) {
 }
 
 const saveLearn = () => { store.set('pref', learn.pref); store.set('uni', learn.uni); store.set('bi', learn.bi); store.set('tri', learn.tri); };
-const prefer = (text) => Math.min(6, Math.log(1 + (learn.uni[text] || 0)) * 2);
+const prefer = (text) => (state.sensitive ? 0 : Math.min(6, Math.log(1 + (learn.uni[text] || 0)) * 2));
 
 const graphemes = (s) => (typeof Intl.Segmenter === 'function'
   ? Array.from(new Intl.Segmenter().segment(s), (x) => x.segment)
@@ -102,7 +105,7 @@ const graphemes = (s) => (typeof Intl.Segmenter === 'function'
 
 let capNext = false;
 function insert(text) {
-  if (text.length > 1) {
+  if (text.length > 1 && isLearningAllowed(state.sensitive)) {
     const clip = [text, ...(store.get('clip') || []).filter((t) => t !== text)].slice(0, 20);
     store.set('clip', clip);
   }
@@ -176,6 +179,7 @@ const activeOrder = () => state.order.filter((l) => !state.off.includes(l));
 
 // The user's manual order for this buffer first, then words they picked before, then the engine's ranking.
 function personalise(list) {
+  if (state.sensitive) return list; // no personal-dictionary ranking in password fields
   const pref = learn.pref[state.buffer.toLowerCase()] || [];
   const rank = (c) => {
     const i = pref.indexOf(c.text);
@@ -186,13 +190,16 @@ function personalise(list) {
 }
 
 function refresh() {
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, { typo: store.get('typo') !== false, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
+  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, state.sensitive
+    ? { typo: store.get('typo') !== false, context: '', prev2: '', bigram: {}, trigram: {} }
+    : { typo: store.get('typo') !== false, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
   state.sel = 0;
   render();
 }
 
 // Next-word suggestions: words that followed the last one before, then compounds starting with the text so far.
 function suggest() {
+  if (state.sensitive) return []; // never surface learned words in a password field
   const before = IME ? lastWord : pad.value.slice(0, pad.selectionStart);
   const out = [];
   const seen = new Set();
@@ -329,6 +336,7 @@ function setupCandidateStrip() {
 setupCandidateStrip();
 
 function learnWord(text) {
+  if (!isLearningAllowed(state.sensitive)) return;
   if (lastWord && pad.value.slice(0, pad.selectionStart).endsWith(lastWord)) {
     learn.bi[lastWord] = learn.bi[lastWord] || {};
     bump(learn.bi[lastWord], text);
@@ -366,8 +374,10 @@ function acceptSuggestion(c) {
 
 // Manual reorder from the long-press popup: remember the order for this buffer.
 function reorderCandidates(texts, picked) {
-  learn.pref[state.buffer.toLowerCase()] = texts;
-  saveLearn();
+  if (isLearningAllowed(state.sensitive)) {
+    learn.pref[state.buffer.toLowerCase()] = texts;
+    saveLearn();
+  }
   const rest = state.cands.filter((c) => !texts.includes(c.text));
   state.cands = [...texts.map((t) => state.cands.find((c) => c.text === t)), ...rest];
   state.sel = Math.max(0, texts.indexOf(picked));
@@ -852,7 +862,9 @@ function buildKeyboard() {
 function updateHint() {
   const order = activeOrder().map(langLabel).join(' › ');
   const status = loading.size ? `字典載入中（${[...loading].map((l) => LANG_NAME[l]).join('、')}）…` : '';
-  $('hint').textContent = state.native
+  $('hint').textContent = state.sensitive
+    ? '密碼欄：不學習、不記錄剪貼簿、不顯示個人建議。'
+    : state.native
     ? '使用系統鍵盤：不進行轉換。'
     : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字。`;
 }
@@ -878,6 +890,24 @@ function setActive(lang, on) {
 
 // Called by the Android shell every time the keyboard opens, so changes made
 // in the app settings screen apply immediately (and vice versa via store.set).
+// Called by the Android shell on every field change (#22): password and
+// no-personalized-learning fields disable learning, personal ranking,
+// suggestions and clipboard recording, and drop the learning context so
+// nothing typed before/after leaks across the boundary.
+window.__imeSetSensitive = (on) => {
+  const next = on === true;
+  if (next === state.sensitive) return;
+  state.sensitive = next;
+  lastWord = '';
+  prevWord2 = '';
+  state.buffer = '';
+  state.cycle = null;
+  document.body.classList.toggle('sensitive-field', next);
+  refresh();
+  updateHint();
+};
+if (state.sensitive) document.body.classList.add('sensitive-field');
+
 window.__imeReloadSettings = () => {
   const mode = window.AndroidIME?.getKbdMode?.();
   if (mode && mode !== state.kbd) setKbd(mode);
@@ -1212,6 +1242,10 @@ $('emoji-grid').replaceChildren(...EMOJI.map((e) => {
   return b;
 }));
 function renderClip() {
+  if (state.sensitive) {
+    $('clip-list').replaceChildren(Object.assign(document.createElement('span'), { textContent: '（密碼欄已停用剪貼簿）' }));
+    return;
+  }
   const clip = store.get('clip') || [];
   $('clip-list').replaceChildren(...(clip.length ? clip.map((t) => {
     const b = document.createElement('button');
@@ -1222,6 +1256,10 @@ function renderClip() {
 }
 $('clip-clear').addEventListener('click', () => { store.set('clip', []); renderClip(); });
 function renderDict() {
+  if (state.sensitive) {
+    $('dict-list').replaceChildren(Object.assign(document.createElement('span'), { textContent: '（密碼欄已停用個人字典）' }));
+    return;
+  }
   const top = Object.entries(learn.uni).sort((a, b) => b[1] - a[1]).slice(0, 20);
   $('dict-list').replaceChildren(...(top.length ? top.map(([t, n]) => {
     const b = document.createElement('button');
@@ -1231,8 +1269,42 @@ function renderDict() {
     return b;
   }) : [Object.assign(document.createElement('span'), { textContent: '（尚無學習資料）' })]));
 }
-$('dict-clear').addEventListener('click', () => {
-  learn.pref = {}; learn.uni = {}; learn.bi = {}; learn.tri = {}; saveLearn(); renderDict();
+let clearArmed = false;
+$('dict-clear').addEventListener('click', (e) => {
+  if (!clearArmed) {
+    clearArmed = true;
+    e.currentTarget.textContent = '確定清除全部學習資料與剪貼簿？再點一次';
+    setTimeout(() => { clearArmed = false; e.currentTarget.textContent = '清除全部學習資料'; }, 4000);
+    return;
+  }
+  clearArmed = false;
+  e.currentTarget.textContent = '清除全部學習資料';
+  learn = clearLearningData(store);
+  lastWord = ''; prevWord2 = '';
+  renderDict(); renderClip(); refresh();
+  $('privacy-status').textContent = '學習資料與剪貼簿歷史已清除。';
+});
+$('dict-export').addEventListener('click', async () => {
+  const json = JSON.stringify(buildLearningExport(learn, store.get('clip') || []), null, 2);
+  const status = $('privacy-status');
+  if (IME?.copyText) {
+    // Android WebView has no download UI: hand the JSON to the system
+    // clipboard (explicit user action) so it can be pasted anywhere.
+    status.textContent = IME.copyText(json)
+      ? '學習資料 JSON 已複製到剪貼簿，可貼到記事或檔案保存。'
+      : '複製失敗，請稍後再試。';
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'ime-tw-learning.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = '學習資料已匯出為 ime-tw-learning.json。';
+  } catch {
+    try { await navigator.clipboard.writeText(json); status.textContent = '學習資料 JSON 已複製到剪貼簿。'; }
+    catch { status.textContent = '匯出失敗，請稍後再試。'; }
+  }
 });
 const heightInput = $('kbd-height');
 heightInput.value = store.get('keyH') || 46;

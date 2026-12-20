@@ -84,9 +84,11 @@
         <button id="toggle-autocap" aria-pressed="true">英文自動大寫</button>
       </div>
       <h3>個人字典（學習資料）</h3>
-      <p class="help">學習到的常用詞只存在這台裝置；點詞可刪除。密碼欄不學習。</p>
+      <p class="help">學習到的常用詞只存在這台裝置，不上傳；點詞可刪除。密碼欄不學習、不記錄剪貼簿、不顯示個人建議。</p>
       <div id="dict-list" class="navrow"></div>
-      <div class="navrow"><button id="dict-clear">清除全部學習資料</button></div>
+      <div class="navrow"><button id="dict-export">匯出學習資料（JSON）</button><button id="dict-clear">清除全部學習資料</button></div>
+      <p class="help" id="privacy-status" role="status"></p>
+      <p class="help"><a href="privacy.html" target="_blank" rel="noopener">隱私政策</a>：打字與學習資料只存在本機，唯一的網路功能是可關閉的更新檢查。</p>
       <h3>文字</h3>
       <div class="navrow"><button id="copy">複製</button><button id="clear">清除</button></div>
       <p class="help">空白鍵：點一下輸入空白／選字；長按後左右滑動可切換候選字或移動游標，放開確認；長按時向上滑入面板可拖曳語言排序。</p>
@@ -96,7 +98,7 @@
   <div id="popup" hidden role="listbox" aria-label="變體"></div>
 
   <footer>
-    字典來源：教育部臺灣閩南語常用詞辭典、臺灣客家語常用詞辭典、重編國語辭典修訂本（CC BY-ND 3.0 臺灣）；族語詞表：原住民族語言研究發展基金會《族語E樂園》（CC BY-NC-SA 4.0，經 FormosanBank 取得）；英語常用字：FrequencyWords（CC BY-SA 4.0）。詳見 data/NOTICE.md。<span id="version">v17</span>
+    字典來源：教育部臺灣閩南語常用詞辭典、臺灣客家語常用詞辭典、重編國語辭典修訂本（CC BY-ND 3.0 臺灣）；族語詞表：原住民族語言研究發展基金會《族語E樂園》（CC BY-NC-SA 4.0，經 FormosanBank 取得）；英語常用字：FrequencyWords（CC BY-SA 4.0）。詳見 data/NOTICE.md。<a href="privacy.html">隱私政策</a>。<span id="version">v18</span>
   </footer>
 
   <button id="update-banner" hidden>有新版，點此更新</button>
