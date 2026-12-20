@@ -13,8 +13,13 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #191c1a; --fg: #e2e6e2; --key: #2c322e; --key-border: transparent; --key-fn: #3a423c; --muted: #c3cec6; --accent: #7fd8bd; --accent-fg: #06382a; --accent-container: #1d4a3c; }
+  :root:not([data-theme="light"]) { --bg: #191c1a; --fg: #e2e6e2; --key: #2c322e; --key-border: transparent; --key-fn: #3a423c; --muted: #c3cec6; --accent: #7fd8bd; --accent-fg: #06382a; --accent-container: #1d4a3c; }
 }
+/* Explicit theme decided before first paint (native getTheme() in the
+   Android shell, matchMedia on the web) wins over the media query, so
+   the first frame is already the right mode. */
+:root[data-theme="dark"] { --bg: #191c1a; --fg: #e2e6e2; --key: #2c322e; --key-border: transparent; --key-fn: #3a423c; --muted: #c3cec6; --accent: #7fd8bd; --accent-fg: #06382a; --accent-container: #1d4a3c; color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {

@@ -44,15 +44,27 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun getOrder(): String? = SettingsStore.getOrderJson(this@ImeService)
         @JavascriptInterface fun setOrder(json: String) = SettingsStore.setOrderJson(this@ImeService, json)
         @JavascriptInterface fun getOff(): String? = SettingsStore.getOffJson(this@ImeService)
+        // Synchronous theme answer read by index.html before first paint,
+        // so the keyboard never flashes light in dark mode.
+        @JavascriptInterface fun getTheme(): String = if (isDark()) "dark" else "light"
         @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
     }
+
+    private fun isDark(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    private fun bgColor(): Int = Color.parseColor(if (isDark()) "#191c1a" else "#eef2ee")
 
     override fun onCreateInputView(): View {
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         val wv = WebView(this)
+        // Paint the WebView itself the right colour before any page load,
+        // so even the first frame is not a white/light flash in dark mode.
+        wv.setBackgroundColor(bgColor())
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true // learning data stays on-device
         // Network isolation: the keyboard must never reach the network.
@@ -75,6 +87,11 @@ class ImeService : InputMethodService() {
             }
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean =
                 req.url.host != "appassets.androidplatform.net"
+            override fun onPageFinished(view: WebView, url: String) {
+                // evaluateJavascript before load finishes is dropped; this
+                // is the reliable moment to apply dynamic colors.
+                applyDynamicColors()
+            }
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
         webView = wv
@@ -83,15 +100,14 @@ class ImeService : InputMethodService() {
         // the space row: navigation-bar inset + breathing room, with a floor
         // for gesture-nav devices that report a tiny inset.
         val density = resources.displayMetrics.density
-        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
         val spacer = View(this).apply {
-            setBackgroundColor(Color.parseColor(if (dark) "#151a18" else "#f6f7f4"))
+            setBackgroundColor(bgColor())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, (32 * density).toInt(),
             )
         }
         val root = LinearLayout(this).apply {
+            setBackgroundColor(bgColor())
             orientation = LinearLayout.VERTICAL
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -125,17 +141,31 @@ class ImeService : InputMethodService() {
         // (learning data is localStorage-only and never leaves the device).
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        webView?.setBackgroundColor(bgColor())
+        applyDynamicColors()
+    }
+
     /** Material You: feed system dynamic colors into the keyboard CSS
-     *  variables (API 31+; older devices keep the built-in palette). */
+     *  variables (API 31+; older devices keep the built-in palette, but
+     *  still get the explicit data-theme so dark mode is right). */
     private fun applyDynamicColors() {
-        if (Build.VERSION.SDK_INT < 31) return
+        val dark = isDark()
+        if (Build.VERSION.SDK_INT < 31) {
+            webView?.evaluateJavascript(
+                "document.documentElement.dataset.theme='${if (dark) "dark" else "light"}';" +
+                    "document.documentElement.style.colorScheme='${if (dark) "dark" else "light"}';",
+                null,
+            )
+            return
+        }
         fun hex(res: Int) = String.format("#%06X", 0xFFFFFF and getColor(res))
-        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
         // Every variable must be set in both modes: the IME WebView does
         // not reliably report prefers-color-scheme, so overriding only
         // backgrounds left dark text on dark keys (contrast ~1.3:1).
         val js = if (dark) """
+            document.documentElement.dataset.theme='dark';
             document.documentElement.style.colorScheme='dark';
             document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_200)}');
             document.documentElement.style.setProperty('--accent-fg','${hex(android.R.color.system_accent1_900)}');
@@ -147,6 +177,7 @@ class ImeService : InputMethodService() {
             document.documentElement.style.setProperty('--key-fn','${hex(android.R.color.system_neutral2_700)}');
             document.documentElement.style.setProperty('--key-border','${hex(android.R.color.system_neutral2_700)}');
         """ else """
+            document.documentElement.dataset.theme='light';
             document.documentElement.style.colorScheme='light';
             document.documentElement.style.setProperty('--accent','${hex(android.R.color.system_accent1_600)}');
             document.documentElement.style.setProperty('--accent-fg','${hex(android.R.color.system_neutral1_50)}');
