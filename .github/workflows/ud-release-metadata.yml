@@ -1,6 +1,8 @@
 name: UD release metadata audit
 
 on:
+  push:
+    branches: ['research/**']
   workflow_dispatch:
   schedule:
     - cron: '23 5 * * 1'
