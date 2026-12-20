@@ -73,7 +73,12 @@ export function validateMandarinGoldset(dataset) {
 
     const review = item.review || {};
     if (item.annotationStatus === 'draft') counts.draft++;
-    if (item.annotationStatus === 'double-annotated') counts.doubleAnnotated++;
+    if (item.annotationStatus === 'double-annotated') {
+      counts.doubleAnnotated++;
+      if (!Array.isArray(review.annotators) || review.annotators.length < 2 || new Set(review.annotators).size !== review.annotators.length) {
+        errors.push('double-annotated case ' + item.id + ' requires two distinct annotators');
+      }
+    }
     if (item.annotationStatus === 'adjudicated') {
       counts.adjudicated++;
       if (!Array.isArray(review.annotators) || review.annotators.length < 2
