@@ -63,7 +63,7 @@ New characterization tests cover:
 - continuation ordering;
 - empty lookup behavior.
 
-This is a structural extraction only. Candidate ranking algorithms and dictionary row formats are unchanged. Full Node 20/22 and browser regression results are pending CI.
+This is a structural extraction only. Candidate ranking algorithms and dictionary row formats are unchanged. The extraction and normalization characterization tests now pass in Node 20/22; the latest Chromium regression also passes.
 
 ## Second extraction: input normalization
 
@@ -74,3 +74,6 @@ The engine-only standard-Bopomofo detection remains in `engine.js`; language-spe
 ## Benchmark harness
 
 Run `npm run bench:engine` to measure five representative language paths (Mandarin, Hokkien, Hakka, Amis and English). The report includes first-query latency after dictionary loading and warm p50/p95 across 150 samples after warm-up. This is a repeatable local comparison harness, not full application cold-start latency and not a CI performance gate. Compare measurements on the same machine/runtime and investigate material regressions before accepting further extraction work.
+
+
+The first recorded latency baseline is in `reports/engine-benchmark-baseline.md`. On GitHub-hosted runners, all five representative queries returned their expected candidates; warm p95 ranged from 0.160–0.483 ms on Node 20 and 0.257–0.664 ms on Node 22. These measurements occur after dictionary loading and are not mobile-device or cold-start guarantees.
