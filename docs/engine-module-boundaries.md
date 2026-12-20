@@ -1,0 +1,53 @@
+# IME-TW engine module boundaries
+
+Status: architecture baseline proposal. This phase must preserve current behavior.
+
+## Current observed entry point
+
+The integration branch exposes `src/engine.js` as the central input-engine module. It currently combines script conversion and dictionary lookup concerns and imports `src/tps.js`. Dictionary data is consumed through `src/dictdata.js`; browser/UI state and keyboard layout live outside the pure engine. The opt-in linguistic ranker is being developed separately in PR #74 and must remain disabled by default.
+
+This is a preliminary map, not a complete call-graph audit. Each extraction must be preceded by repository-level import/export inspection and characterization tests.
+
+## Target boundaries
+
+1. **Input normalization** — Unicode normalization, tone stripping, script/key conversion and canonical input representation.
+2. **Language adapters** — language-specific parsing/conversion rules; no cross-language grammar assumptions.
+3. **Dictionary providers** — read-only lookup, source metadata and language/dialect partitioning.
+4. **Candidate ranking** — legacy ranking as the compatibility default; opt-in linguistic ranking as an injected strategy.
+5. **Composition/session state** — buffer, caret, candidate selection and commit lifecycle.
+6. **Presentation adapter** — maps engine outputs to UI state; no DOM access in pure engine modules.
+
+## Migration rules
+
+- Add characterization tests before moving code.
+- Extract one boundary per PR/commit; retain compatibility exports until callers migrate.
+- Do not alter candidate order, language priority, tone handling, punctuation behavior or keyboard layout as part of structural extraction.
+- Keep data immutable and avoid new runtime network access.
+- Keep language and dialect profiles isolated.
+- Keep optional linguistic ranking off unless the caller explicitly opts in.
+
+## Required baseline
+
+Before extraction, record:
+- Node 20 and 22 unit-test results;
+- current candidate-order fixtures for Mandarin, Taiwanese Hokkien, Hakka, Indigenous languages and English where available;
+- browser regression at 320px, 390px and 1280px;
+- reproducible input-to-candidate latency measurements with warm/cold conditions;
+- bundle/file-size baseline for shipped runtime assets.
+
+## Proposed sequence
+
+1. Generate module/import map and identify public exports.
+2. Add contract tests around existing engine functions.
+3. Define typed-by-schema data contracts (plain JS objects with runtime validation).
+4. Extract pure normalization helpers first.
+5. Extract language adapters one at a time.
+6. Separate dictionary provider interface without changing dictionary payload format.
+7. Add ranking strategy interface; preserve legacy strategy as default.
+8. Report candidate-order and latency deltas after each step.
+
+## Stop conditions
+
+Stop and split the change if any baseline candidate order changes, language/dialect data crosses profiles, offline behavior changes, browser layout regresses, or performance degrades beyond a documented threshold.
+
+No production deployment or main/gh-pages changes are in scope.
