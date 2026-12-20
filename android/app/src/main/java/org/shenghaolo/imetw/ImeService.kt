@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
+import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -22,6 +23,13 @@ import androidx.webkit.WebViewAssetLoader
  *  only the app's update checker may use the network, github.com only. */
 class ImeService : InputMethodService() {
     private var webView: WebView? = null
+
+    // True while the current field is a password field or the host app
+    // asked for no personalized learning (#22). The keyboard JS reads
+    // this synchronously (isSensitive) and is pushed updates on every
+    // field change (__imeSetSensitive), so learning, the personal
+    // dictionary, suggestions and clipboard recording stay off there.
+    @Volatile private var sensitiveField = false
 
     inner class Bridge {
         @JavascriptInterface fun commit(text: String) {
@@ -49,6 +57,14 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun getTheme(): String = if (isDark()) "dark" else "light"
         @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
+        @JavascriptInterface fun isSensitive(): Boolean = sensitiveField
+        // Explicit user action only (export learning data from the menu):
+        // copy the JSON to the system clipboard so it can be saved.
+        @JavascriptInterface fun copyText(text: String): Boolean = try {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("IME-TW learning data", text))
+            true
+        } catch (e: Exception) { false }
     }
 
     private fun isDark(): Boolean =
@@ -91,6 +107,7 @@ class ImeService : InputMethodService() {
                 // evaluateJavascript before load finishes is dropped; this
                 // is the reliable moment to apply dynamic colors.
                 applyDynamicColors()
+                applySensitive()
             }
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
@@ -132,13 +149,56 @@ class ImeService : InputMethodService() {
         return root
     }
 
+    override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(info, restarting)
+        updateSensitive(info)
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        updateSensitive(info)
         // Pick up language-order changes made in the app settings screen.
         webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
         applyDynamicColors()
-        // Password fields: host apps switch IME or we simply never learn
-        // (learning data is localStorage-only and never leaves the device).
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        // Do not carry a stale sensitive flag into the next field; the
+        // next onStartInput(View) sets it from that field's EditorInfo.
+        sensitiveField = false
+        applySensitive()
+    }
+
+    private fun updateSensitive(info: EditorInfo?) {
+        sensitiveField = isSensitive(info)
+        applySensitive()
+    }
+
+    private fun applySensitive() {
+        webView?.evaluateJavascript(
+            "window.__imeSetSensitive && window.__imeSetSensitive($sensitiveField)", null,
+        )
+    }
+
+    companion object {
+        /** Password fields (text/visible/web/number variations) and
+         *  fields flagged IME_FLAG_NO_PERSONALIZED_LEARNING are
+         *  sensitive: the keyboard must not learn from them (#22). */
+        fun isSensitive(info: EditorInfo?): Boolean {
+            if (info == null) return false
+            if (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0) return true
+            val type = info.inputType
+            val variation = type and InputType.TYPE_MASK_VARIATION
+            return when (type and InputType.TYPE_MASK_CLASS) {
+                InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                InputType.TYPE_CLASS_NUMBER ->
+                    variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                else -> false
+            }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
