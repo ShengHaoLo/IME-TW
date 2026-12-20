@@ -19,15 +19,17 @@ test('licenses page attributes every data source with its licence and link', () 
     // English + frequencies + libraries
     'FrequencyWords', 'CC BY-SA 4.0', 'english-words', 'Unlicense',
     'jieba', 'MIT', 'AndroidX', 'Apache',
+    // Embedded symbol font subsets, SIL OFL 1.1
+    'Noto Sans TC', 'Noto Sans', 'IME-TW Symbols', 'SIL Open Font License', 'OFL', 'U+31A0',
   ]) assert.ok(page.includes(token), `licenses.html must mention ${token}`);
 });
 
 test('licenses page is linked from menu and footer, cached, and bundled in the APK', () => {
   const index = read('../index.html');
   assert.ok((index.match(/licenses\.html/g) || []).length >= 2, 'menu + footer links');
-  assert.match(index, /id="version">v19</);
+  assert.match(index, /id="version">v20</);
   const sw = read('../sw.js');
-  assert.match(sw, /ime-tw-v19/);
+  assert.match(sw, /ime-tw-v20/);
   assert.ok(sw.includes("'licenses.html'"), 'service worker precaches licenses.html');
   const gradle = read('../android/app/build.gradle');
   assert.ok(gradle.includes("'licenses.html'"), 'APK bundles licenses.html');

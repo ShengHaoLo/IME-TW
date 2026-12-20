@@ -304,6 +304,9 @@ FrequencyWords（github.com/hermitdave/FrequencyWords，源自 OpenSubtitles，C
 詞頻（候選排序）
 jieba dict.txt.big（github.com/fxsjy/jieba，MIT，© 2013 Sun Junyi），僅保留辭典中詞的次數。
 
+符號字型
+方音符號（U+31A0–U+31BF）、聲調符號與羅馬字使用內嵌子集字型 IME-TW Symbols，取自 Noto Sans TC 與 Noto Sans，SIL Open Font License 1.1（OFL）；U+31BC–U+31BF 以同字型元件合成。
+
 程式庫
 AndroidX WebKit、WorkManager（Apache License 2.0）。
 
