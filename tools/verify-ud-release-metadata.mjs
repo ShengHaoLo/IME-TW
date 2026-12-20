@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const HANDLE = '11234/1-6316';
 export const API_BASE = 'https://lindat.mff.cuni.cz/repository/server/api/core/metadatabitstreams/search/byHandle';
@@ -40,7 +42,7 @@ export function buildReport(payload, retrievedAt = new Date().toISOString()) {
     bitstream: {
       id: bitstream.id ?? null,
       name: bitstream.name,
-      sizeBytes: Number.isFinite(Number(bitstream.size)) ? Number(bitstream.size) : null,
+      sizeBytes: bitstream.size != null && Number.isFinite(Number(bitstream.size)) ? Number(bitstream.size) : null,
       checksum: bitstream.checksum ?? null,
       checksumAlgorithm: bitstream.checksumAlgorithm ?? bitstream.checksumAlgorithmName ?? null,
       href: bitstream.href
@@ -68,7 +70,7 @@ async function main() {
   process.stdout.write(`Wrote metadata report to ${output} (archive not downloaded).\\n`);
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch(error => {
     process.stderr.write(`UD release metadata verification failed: ${error.message}\\n`);
     process.exitCode = 1;
