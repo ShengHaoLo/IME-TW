@@ -6,7 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../data/', import.meta.url));
 
-export function validateTsvContent(label, content) {
+// Empty datasets are rejected by default. Add a relative path here only when
+// an intentionally empty file is documented and approved in data/NOTICE.md.
+export const ALLOWED_EMPTY_DATASETS = new Set([]);
+
+export function validateTsvContent(label, content, { allowEmpty = false } = {}) {
   const errors = [];
   const seen = new Set();
   const kind = label === 'eng.tsv' ? 'english'
@@ -15,6 +19,11 @@ export function validateTsvContent(label, content) {
     : 'dictionary';
   const expectedColumns = { english: 1, frequency: 2, indigenous: 2, dictionary: 3 }[kind];
   let rows = 0;
+
+  if (content.length === 0 || !content.trim()) {
+    if (!allowEmpty) errors.push(label + ': empty dataset (zero records)');
+    return { errors, rows };
+  }
 
   for (const [index, line] of content.split(/\n/).entries()) {
     if (!line) continue;
@@ -41,6 +50,9 @@ export function validateTsvContent(label, content) {
     seen.add(key);
     rows++;
   }
+  // A malformed non-empty dataset already has actionable row-level errors.
+  // Add the zero-valid-record summary only when no more specific error exists.
+  if (rows === 0 && errors.length === 0 && !allowEmpty) errors.push(label + ': empty dataset (zero valid records)');
   return { errors, rows };
 }
 
@@ -53,7 +65,7 @@ function walk(dir, files = []) {
   return files;
 }
 
-export function validateDictionaryFiles(files) {
+export function validateDictionaryFiles(files, { allowEmptyFiles = ALLOWED_EMPTY_DATASETS } = {}) {
   const results = [];
   for (const file of files.sort()) {
     const label = relative(root, file);
@@ -64,7 +76,7 @@ export function validateDictionaryFiles(files) {
       results.push({ label, rows: 0, errors: [label + ': invalid UTF-8'] });
       continue;
     }
-    results.push({ label, ...validateTsvContent(label, content) });
+    results.push({ label, ...validateTsvContent(label, content, { allowEmpty: allowEmptyFiles.has(label) }) });
   }
   return results;
 }

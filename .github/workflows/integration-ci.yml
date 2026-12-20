@@ -4,7 +4,7 @@ on:
   push:
     branches: ['integration/option-a-live-to-main']
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/option-a-live-to-main']
   workflow_dispatch:
 
 permissions:
