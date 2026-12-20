@@ -140,3 +140,23 @@ test('adjudicated case is rejected if independent ratings are missing or reviewe
   assert.ok(errors.some(e => e.includes('incomplete or invalid independent annotation')));
   assert.ok(errors.some(e => e.includes('requires two distinct annotators')));
 });
+
+test('malformed ranking IDs never crash adjudicated-case conversion', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.candidateOrder = ['missing', 'b'];
+  dataset.cases = [item];
+  const result = validateMandarinGoldset(dataset);
+  assert.ok(result.errors.some(e => e.includes('ranking contains duplicate or unknown')));
+  assert.equal(result.eligibleCases.length, 0);
+});
+
+test('null independent annotation is reported as invalid rather than throwing', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.annotations[1] = null;
+  dataset.cases = [item];
+  const result = validateMandarinGoldset(dataset);
+  assert.ok(result.errors.some(e => e.includes('incomplete or invalid independent annotation')));
+  assert.equal(result.eligibleCases.length, 0);
+});
