@@ -7,11 +7,14 @@ export function analyzeMandarinAgreement(dataset) {
   for (const item of dataset?.cases || []) {
     if (!['double-annotated', 'adjudicated'].includes(item.annotationStatus) || !Array.isArray(item.annotations) || item.annotations.length !== 2) continue;
     const [left, right] = item.annotations;
+    if (!left || !right || !left.ratings || !right.ratings) continue;
     for (const candidate of item.candidates || []) {
       const a = left.ratings?.[candidate.id], b = right.ratings?.[candidate.id];
-      if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= 3 && b >= 0 && b <= 3) pairs.push({ caseId: item.id, candidateId: candidate.id, a, b });
-      if (!candidateGroups.has(candidate.id)) candidateGroups.set(candidate.id, []);
-      candidateGroups.get(candidate.id).push({ a, b });
+      if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= 3 && b >= 0 && b <= 3) {
+        pairs.push({ caseId: item.id, candidateId: candidate.id, a, b });
+        if (!candidateGroups.has(candidate.id)) candidateGroups.set(candidate.id, []);
+        candidateGroups.get(candidate.id).push({ a, b });
+      }
     }
     const valid = (item.candidates || []).filter(c => Number.isInteger(left.ratings?.[c.id]) && Number.isInteger(right.ratings?.[c.id]));
     const disagreements = valid.filter(c => left.ratings[c.id] !== right.ratings[c.id]);
