@@ -20,11 +20,14 @@ The validator checks:
 npm test
 npm run validate:conllu
 node tools/validate-conllu.mjs path/to/local-file.conllu
+
+# Official UD validator (requires the pinned UniversalDependencies/tools checkout)
+python ud-tools/validate.py --lang=zh --level=1 --max-err=0 fixtures/syntax/mandarin-synthetic.conllu
 ```
 
 ## Scope limitations
 
-This is intentionally a **structural preflight**, not the official UD validator and not a linguistic correctness checker. It does not yet validate every CoNLL-U convention, all enhanced dependency graph constraints, feature-value inventories, language-specific annotation guidelines, or project-specific language profiles.
+This is intentionally a **structural preflight**, not a replacement for the official UD validator and not a linguistic correctness checker. CI now runs the official validator from UniversalDependencies/tools at pinned commit `75587a04643554fdd8321451fc15511f6cd1e4a4`, using `--lang=zh --level=1`. Level 1 is a structural baseline only; higher levels apply additional morphology, syntax, enhanced dependency and language-specific checks. It does not yet validate every CoNLL-U convention, all enhanced dependency graph constraints, feature-value inventories, language-specific annotation guidelines, or project-specific language profiles.
 
 A structurally valid tree only means that the checked representation is internally consistent. It does not prove that the tokenization, POS, lemma, morphology, syntax or semantics are linguistically correct.
 
@@ -38,7 +41,7 @@ Do not commit third-party sentence text or audio until exact release provenance 
 
 ## Next validation work
 
-1. Compare this preflight against the official UD validator using synthetic fixtures.
+1. Expand the synthetic fixture suite and compare it with the pinned official UD validator at higher levels where the language-specific metadata permits.
 2. Add positive/negative fixtures for multiword tokens and empty nodes.
 3. Pin exact UD 2.19 archive metadata and checksums before using any source corpus.
 4. Obtain native-speaker / language-specialist review before using parsed examples to influence candidate ranking.
