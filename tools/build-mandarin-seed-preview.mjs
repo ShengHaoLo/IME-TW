@@ -34,6 +34,8 @@ export const MANDARIN_SEED_PROMPTS = [
 export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) {
   const cases = [];
   const skipped = [];
+  const groups = [...new Set(prompts.map(([, , group]) => group))].sort();
+  const splitByGroup = new Map(groups.map((group, index) => [group, index % 5 === 0 ? 'test' : index % 5 === 1 ? 'dev' : 'train']));
   prompts.forEach(([input, context, group, expected], index) => {
     const hits = candidates(input, { cmn: dict }, ['cmn'], 12)
       .filter((item, i, all) => all.findIndex(other => other.text === item.text) === i);
@@ -53,7 +55,7 @@ export function buildMandarinSeedPreview(dict, prompts = MANDARIN_SEED_PROMPTS) 
       candidates: candidateRows,
       baselineOrder: order,
       candidateOrder: order,
-      split: (() => { const bucket = createHash('sha256').update(group).digest().readUInt32BE(0) % 5; return bucket === 0 ? 'test' : bucket === 1 ? 'dev' : 'train'; })(),
+      split: splitByGroup.get(group),
       leakageGroup: group,
       annotationStatus: 'draft',
       annotations: [],
