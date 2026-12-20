@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ime-tw.invalid/schemas/mandarin-goldset-v1.json",
+  "title": "IME-TW Mandarin Candidate Ranking Gold Set",
+  "type": "object",
+  "required": ["schemaVersion", "datasetId", "language", "dialect", "profileId", "provenance", "cases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "datasetId": { "type": "string", "minLength": 1 },
+    "language": { "const": "cmn" },
+    "dialect": { "type": "string", "minLength": 1 },
+    "profileId": { "type": "string", "minLength": 1 },
+    "purpose": { "type": "string" },
+    "provenance": {
+      "type": "object",
+      "required": ["kind", "licenseStatus", "textRightsStatus", "attribution"],
+      "properties": {
+        "kind": { "enum": ["project-authored", "licensed-external", "external-local-only"] },
+        "sourceUrl": { "type": ["string", "null"] },
+        "release": { "type": ["string", "null"] },
+        "retrievedAt": { "type": ["string", "null"] },
+        "checksumSha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "licenseStatus": { "enum": ["verified", "pending", "not-applicable"] },
+        "textRightsStatus": { "enum": ["verified", "pending", "not-applicable"] },
+        "attribution": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cases": { "type": "array" }
+  }
+}
