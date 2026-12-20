@@ -43,7 +43,7 @@ export function validateMandarinGoldset(dataset) {
     }
     ids.add(item.id);
     if (!isNonEmptyString(item.input) || !Array.isArray(item.candidates) || item.candidates.length < 2
-      || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder)
+      || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder) || !Array.isArray(item.goldOrder)
       || !['train', 'dev', 'test'].includes(item.split) || !isNonEmptyString(item.leakageGroup)
       || !['draft', 'double-annotated', 'adjudicated'].includes(item.annotationStatus)) {
       errors.push('case ' + item.id + ' has missing input, candidates, rankings, split, leakageGroup or annotationStatus');
@@ -58,12 +58,12 @@ export function validateMandarinGoldset(dataset) {
     }
     const candidateIdSet = new Set(candidateIds);
     for (const order of [item.baselineOrder, item.candidateOrder, item.goldOrder || []]) {
-      if (new Set(order).size !== order.length || order.some(id => !candidateIdSet.has(id))
-        || (order !== (item.goldOrder || []) && order.length !== candidateIds.length)) {
+      if (new Set(order).size !== order.length || order.some(id => !candidateIdSet.has(id)) || order.length !== candidateIds.length) {
         errors.push('case ' + item.id + ' ranking contains duplicate or unknown candidate IDs');
       }
     }
     if (!item.relevance || typeof item.relevance !== 'object' || Array.isArray(item.relevance)
+      || Object.keys(item.relevance).length !== candidateIds.length
       || Object.entries(item.relevance).some(([id, grade]) => !candidateIdSet.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3)) {
       errors.push('case ' + item.id + ' relevance must map candidate IDs to integer grades 0..3');
     }
