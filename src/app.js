@@ -1079,7 +1079,7 @@ function updateHint() {
     ? '密碼欄：不學習、不記錄剪貼簿、不顯示個人建議。'
     : state.native
     ? '使用系統鍵盤：不進行轉換。'
-    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字${state.numSelect ? '，組字中按數字 1–9 選編號候選' : ''}${state.glide ? '，在字母鍵上滑行可輸入英文／羅馬字' : ''}${state.oneHand !== 'off' ? `，單手模式（${state.oneHand === 'left' ? '靠左' : '靠右'} ${state.oneHandWidth}%）` : ''}。`;
+    : `${status}優先順序：${order}。長按按鍵或 ⇧＋按鍵 選擇擴充字母與標點，空白鍵選字${state.numSelect ? '，組字中按數字 1–9 選編號候選' : ''}${state.oneHand !== 'off' ? `，單手模式（${state.oneHand === 'left' ? '靠左' : '靠右'} ${state.oneHandWidth}%）` : ''}。`;
 }
 
 function setOrder(list) {
@@ -1431,7 +1431,7 @@ function setNumSelect(on) {
 function applyOneHand() {
   document.body.dataset.onehand = state.oneHand;
   document.documentElement.style.setProperty('--onehand-w', `${state.oneHandWidth}%`);
-  document.querySelectorAll('[data-onehand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.onehand === state.oneHand)));
+  document.querySelectorAll('button[data-onehand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.onehand === state.oneHand)));
   const slider = $('onehand-width');
   if (slider) slider.value = state.oneHandWidth;
   const label = $('onehand-width-val');
@@ -1480,7 +1480,7 @@ $('toggle-ime').addEventListener('click', (e) => {
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
 $('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
-document.querySelectorAll('[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
+document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));

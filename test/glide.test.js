@@ -126,6 +126,10 @@ test('app wires glide without breaking long-press, candidate strip or space', ()
   assert.match(app, /if \(!cancelled && glideOwner === null\) tapKey\(base, tap\)/);
   // Glide candidates drop away as soon as the buffer changes.
   assert.match(app, /state\.glideCands && state\.glideFor === state\.buffer/);
+  // body[data-onehand] drives the CSS, so menu wiring must select
+  // buttons only or every tap would re-apply the one-hand setting.
+  assert.equal((app.match(/button\[data-onehand\]/g) || []).length, 2);
+  assert.ok(!app.includes("querySelectorAll('[data-onehand]')"));
   // Settings persist and sync through the Android bridge.
   for (const token of ['getOneHand', 'setOneHand', 'getOneHandWidth', 'setOneHandWidth', 'getGlide', 'setGlide']) {
     assert.ok(app.includes(token), `app must use bridge ${token}`);
