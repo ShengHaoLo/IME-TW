@@ -1,6 +1,7 @@
 # sent_id = synthetic-zh-001
 # text = 我愛臺灣。
-1	我	我	PRON	_	Person=1|PronType=Prs	2	nsubj	_	SpaceAfter=No
+1	我	我	PRON	_	Person=1	2	nsubj	_	SpaceAfter=No
 2	愛	愛	VERB	_	_	0	root	_	SpaceAfter=No
 3	臺灣	臺灣	PROPN	_	_	2	obj	_	SpaceAfter=No
 4	。	。	PUNCT	_	_	2	punct	_	_
+
