@@ -30,12 +30,12 @@ The fixture is deliberately project-authored synthetic data. Its labels and weig
 
 ## Data contract
 
-- `profile.id`, positive integer `version`, and `language` are mandatory.
+- `schemaVersion: 1`, `profile.id`, positive integer `version`, and `language` are mandatory.
 - Optional `dialect` identifies a specific variety; it must not be silently inherited by another language or dialect.
 - `weights.syntax` and `weights.semantic` are independent bounded weights.
 - `syntaxTransitions` keys use `UPOS>UPOS` (for example, `PRON>VERB`).
 - `semanticCompatibility` keys use `TYPE>TYPE`.
-- Context and candidate annotations must match the profile language.
+- Context and candidate annotations must match the profile language and exact dialect scope. A general profile (no dialect) cannot silently consume dialect-specific annotations.
 - Candidate annotations require a UPOS and/or semantic type plus provenance (`kind`, `reference`, `reviewStatus`).
 - Review states are `synthetic`, `unreviewed` and `reviewed`; only a language specialist can establish linguistic review.
 
