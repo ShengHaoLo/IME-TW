@@ -48,20 +48,21 @@ test('app wires numbering, physical-key selection before 大千 map, and the tog
   assert.ok(pick >= 0 && map > pick, 'pickByDigit must precede DACHEN_MAP in the keydown handler');
   assert.match(app, /function typePlain\(c\) \{\n  state\.cycle = null;\n  if \(pickByDigit\(c\)\) return;/);
   assert.match(app, /toggle-numselect/);
+  assert.match(app, /numSelect: false,/); // default off: tai5 tone digit must keep working (smoke test)
   assert.match(app, /getNumSelect/);
   assert.match(app, /setNumSelect/);
 });
 
 test('menu toggle, help text, styles and SW asset list cover the feature', () => {
   const index = read('index.html');
-  assert.match(index, /id="toggle-numselect" aria-pressed="true">數字選字 1–9</);
+  assert.match(index, /id="toggle-numselect" aria-pressed="false">數字選字 1–9</);
   assert.match(index, /沒在組字時數字鍵照常輸入（大千模式輸入該鍵注音，如 1 是 ㄅ）/);
   assert.match(read('style.css'), /#cands li \.num \{/);
   assert.match(read('sw.js'), /'src\/selectkeys\.js'/);
 });
 
 test('Android settings mirror the toggle through the bridge', () => {
-  assert.match(read('android/app/src/main/java/org/shenghaolo/imetw/SettingsStore.kt'), /getBoolean\("num_select", true\)/);
+  assert.match(read('android/app/src/main/java/org/shenghaolo/imetw/SettingsStore.kt'), /getBoolean\("num_select", false\)/);
   const svc = read('android/app/src/main/java/org/shenghaolo/imetw/ImeService.kt');
   assert.match(svc, /fun getNumSelect\(\): Boolean/);
   assert.match(svc, /fun setNumSelect\(on: Boolean\)/);

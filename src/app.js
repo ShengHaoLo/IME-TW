@@ -41,7 +41,7 @@ const state = {
   kbd: 'qwerty',  // 'qwerty' | 'dachen'
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
   sugg: [],       // next-word suggestions shown while not composing
-  numSelect: true, // digit keys 1-9 pick candidates while composing (#20)
+  numSelect: false, // digit keys 1-9 pick candidates while composing (#20); off by default so tone digits (tai5) keep working
   sensitive: false, // password / no-personalized-learning field: never learn (#22)
 };
 
@@ -86,7 +86,7 @@ state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
 if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
-if (store.get('numSelect') === false) state.numSelect = false;
+if (store.get('numSelect') === true) state.numSelect = true;
 
 // What a candidate writes into the text under the current output mode.
 function outText(c) {
