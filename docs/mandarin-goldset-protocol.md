@@ -57,7 +57,7 @@ UD annotation licensing does not automatically grant rights to the underlying se
 - [x] Synthetic and reviewed examples reported separately.
 - [x] Unreviewed examples excluded from headline metrics.
 - [x] Grouped held-out split and leakage tests implemented.
-- [ ] Deterministic reports and latest Node 20/22 CI pass.
+- [x] Deterministic reports and Node 20/22 CI pass.
 - [ ] Language-specialist adjudication completed before any linguistic-performance claim.
 
 This document is a protocol proposal, not a claim that a real gold set already exists.
@@ -80,3 +80,6 @@ The annotation guide, blank packet template and packet builder are now available
 
 Command:
 `npm run build:mandarin-review-packet -- <input.json> <annotator-id> <packet.json> <coordinator-map.json>`
+
+
+Latest validation: PR workflow run [50625034616](https://github.com/ShengHaoLo/IME-TW/actions/runs/50625034616) and repository CI run [50625034624](https://github.com/ShengHaoLo/IME-TW/actions/runs/50625034624) passed. The report remains blocked because no human-reviewed cases have been supplied.
