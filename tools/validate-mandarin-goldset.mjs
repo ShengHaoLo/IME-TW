@@ -42,6 +42,7 @@ export function validateMandarinGoldset(dataset) {
       continue;
     }
     ids.add(item.id);
+    const caseErrorStart = errors.length;
     if (!isNonEmptyString(item.input) || !Array.isArray(item.candidates) || item.candidates.length < 2
       || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder) || !Array.isArray(item.goldOrder)
       || !Array.isArray(item.annotations)
@@ -79,11 +80,11 @@ export function validateMandarinGoldset(dataset) {
       errors.push('case ' + item.id + ' annotations require unique non-empty annotator IDs');
     }
     for (const annotation of item.annotations) {
-      if (!isNonEmptyString(annotation.completedAt) || typeof annotation.contextSufficient !== 'boolean'
+      if (!annotation || !isNonEmptyString(annotation.completedAt) || typeof annotation.contextSufficient !== 'boolean'
         || !isNonEmptyString(annotation.rationale) || !annotation.ratings || typeof annotation.ratings !== 'object'
         || Array.isArray(annotation.ratings) || Object.keys(annotation.ratings).length !== candidateIds.length
         || Object.entries(annotation.ratings).some(([id, grade]) => !candidateIdSet.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3)) {
-        errors.push('case ' + item.id + ' has incomplete or invalid independent annotation from ' + annotation.annotatorId);
+        errors.push('case ' + item.id + ' has incomplete or invalid independent annotation from ' + (annotation?.annotatorId || 'unknown'));
       }
     }
     if (item.annotationStatus === 'draft') counts.draft++;
@@ -102,7 +103,7 @@ export function validateMandarinGoldset(dataset) {
         || !isNonEmptyString(review.adjudicator) || review.annotators.includes(review.adjudicator)
         || !isNonEmptyString(review.reviewedAt) || !isNonEmptyString(item.rationale)) {
         errors.push('adjudicated case ' + item.id + ' requires two distinct annotators, adjudicator, reviewedAt and rationale');
-      } else {
+      } else if (errors.length === caseErrorStart) {
         eligibleCases.push({
           id: item.id,
           language: dataset.language,
