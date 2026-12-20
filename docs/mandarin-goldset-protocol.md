@@ -1,0 +1,63 @@
+# Mandarin candidate-ranking gold-set protocol
+
+Status: Phase 0 protocol. No third-party corpus text is included in this branch.
+
+## Purpose
+
+Move the candidate-ranking evaluator beyond project-authored synthetic fixtures without confusing software-pipeline tests with evidence of Mandarin linguistic quality.
+
+## Data classes
+
+Every example must be assigned exactly one provenance class:
+
+- `synthetic`: project-authored test fixture; useful for deterministic software tests only.
+- `project-authored-reviewed`: a project-authored natural-language example reviewed by qualified annotators; not corpus-derived.
+- `licensed-external`: sourced from a pinned external release with verified text rights and a recorded license/attribution.
+- `external-local-only`: permitted for local evaluation but not redistribution; never commit sentence text.
+
+Do not promote an example to a higher class by inference.
+
+## Proposed record contract
+
+Each case records:
+
+- stable case ID and schema version;
+- language, script/locale and profile ID;
+- input spelling and optional preceding context;
+- candidate IDs and candidate strings;
+- graded relevance labels (0..3) and optional adjudicated gold order;
+- rationale for relevance and disambiguation;
+- provenance class, source URL, exact release/version, retrieval date and checksum where applicable;
+- license identifier, attribution and separate status for annotation-layer and underlying-text rights;
+- annotator IDs, review timestamps, review state and adjudication note;
+- split assignment (train/dev/test) and a grouping key to prevent near-duplicate leakage.
+
+No personal information or real user-typed text is permitted.
+
+## Annotation protocol
+
+1. Two independent annotators label candidate relevance without seeing each other's labels or the system ranking.
+2. Disagreements are adjudicated by a qualified Mandarin language specialist.
+3. Record rationale and preserve original annotations; never overwrite disagreement history.
+4. Only adjudicated cases enter headline metrics. Pending/unreviewed cases appear only in coverage counts.
+5. Split by source/document or lexical/context group, not randomly by row, to reduce leakage.
+
+## Metrics and reporting
+
+Reuse the evaluator from PR #77. Report Top-1, MRR and NDCG@k, with counts and coverage by split and profile. Keep each profile separate. Include baseline-vs-opt-in deltas and confidence intervals only when sample size and methodology justify them. Empty or underpowered partitions must be labelled insufficient, not scored as success.
+
+## Rights gate
+
+UD annotation licensing does not automatically grant rights to the underlying sentence text. The current UD Chinese-GSD access review in #69 / PR #70 remains a blocker until exact release metadata, archive checksum algorithm/value and underlying text rights are independently resolved. Do not download, commit, redistribute or train on external corpus text before approval.
+
+## Acceptance checklist
+
+- [ ] JSON schema and validation tests implemented.
+- [ ] Provenance/license and annotator review fields required.
+- [ ] Synthetic and reviewed examples reported separately.
+- [ ] Unreviewed examples excluded from headline metrics.
+- [ ] Grouped held-out split and leakage tests implemented.
+- [ ] Deterministic reports and Node 20/22 CI pass.
+- [ ] Language-specialist adjudication completed before any linguistic-performance claim.
+
+This document is a protocol proposal, not a claim that a real gold set already exists.
