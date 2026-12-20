@@ -154,7 +154,7 @@ Decision: promising for a future Hakka language-model training/evaluation workst
 
 - The project has a small dependency-free structural preflight validator for fast local feedback.
 - CI now additionally checks the project-authored fixture with the official `UniversalDependencies/tools` validator at pinned commit `75587a04643554fdd8321451fc15511f6cd1e4a4`.
-- Official validator invocation is `--lang=zh --level=1 --max-err=0`. This deliberately checks the structural baseline only; it does not claim full level-5 UD validity or linguistic correctness.
+- Official validator invocation is `--lang=zh --level=5 --max-err=0`, pinned to tools commit `75587a04643554fdd8321451fc15511f6cd1e4a4`. The project-authored fixture passes all currently implemented levels; one non-blocking warning remains because the PRON token has no `PronType` value accepted by the inspected zh-specific registry. This is a single synthetic fixture, not a complete treebank validation or linguistic certification.
 - The official validator repository README explains that level 5 is the release-level validation target and that the validator uses language-specific metadata. The project should not silently promote level 1 success to full conformance.
 
 ## 8. References
