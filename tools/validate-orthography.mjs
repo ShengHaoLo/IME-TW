@@ -6,8 +6,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const profileUrl = new URL('../specs/orthographies/amis-2024.json', import.meta.url);
 export const amisProfile = JSON.parse(readFileSync(profileUrl, 'utf8'));
 
-const isLetter = (token) => /^[a-z]+$/i.test(token);
-
 export function validateAmisWord(word, dialect = 'general') {
   if (typeof word !== 'string' || !word.length) {
     return [{ severity: 'error', code: 'empty-word', message: 'Expected a non-empty word form.' }];
@@ -39,10 +37,10 @@ export function validateAmisWord(word, dialect = 'general') {
     const char = [...rest][0];
     const width = char.length;
     if (char === ':') {
-      if (!previousWasLetter) {
-        findings.push({ severity: 'error', code: 'long-marker-without-preceding-letter', message: 'The long-vowel marker must follow a letter.' });
-      } else if (previousWasLongMarker) {
+      if (previousWasLongMarker) {
         findings.push({ severity: 'error', code: 'repeated-long-marker', message: 'The long-vowel marker cannot be repeated.' });
+      } else if (!previousWasLetter) {
+        findings.push({ severity: 'error', code: 'long-marker-without-preceding-letter', message: 'The long-vowel marker must follow a letter.' });
       }
       tokens.push(char);
       i += width;
