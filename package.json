@@ -7,6 +7,8 @@
     "test": "node --test test/*.test.js",
     "start": "python3 -m http.server 8080",
     "validate": "node tools/validate-live.mjs",
+    "inventory": "node tools/inventory-language-data.mjs",
+    "inventory:check": "node tools/inventory-language-data.mjs --check",
     "test:e2e": "node --test browser-tests/*.test.js"
   }
 }
