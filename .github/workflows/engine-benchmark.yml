@@ -1,0 +1,39 @@
+name: Engine latency benchmark
+
+on:
+  push:
+    branches: ['architecture/engine-module-boundaries']
+  pull_request:
+    branches: ['integration/option-a-live-to-main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run engine unit tests
+        run: npm test
+      - name: Run multilingual latency benchmark
+        run: npm run bench:engine > "${{ runner.temp }}/engine-benchmark.json"
+      - name: Upload benchmark measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-benchmark-node-${{ matrix.node-version }}
+          path: ${{ runner.temp }}/engine-benchmark.json
+          retention-days: 14
