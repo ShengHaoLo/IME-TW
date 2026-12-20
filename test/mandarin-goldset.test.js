@@ -50,6 +50,8 @@ test('unreviewed and double-annotated cases are excluded from headline metrics',
   const dataset = structuredClone(base);
   const item = adjudicated();
   item.annotationStatus = 'double-annotated';
+  delete item.goldOrder;
+  delete item.relevance;
   item.review = { annotators: ['annotator-1', 'annotator-2'] };
   item.candidateOrder = item.baselineOrder;
   dataset.cases = [item];
