@@ -1,5 +1,5 @@
-const CACHE = 'ime-tw-v17';
-const ASSETS = ['./', 'index.html', 'style.css', 'src/app.js', 'src/engine.js', 'src/layout.js', 'src/dictdata.js', 'src/gesture.js', 'manifest.webmanifest', 'icons/icon.svg'];
+const CACHE = 'ime-tw-v18';
+const ASSETS = ['./', 'index.html', 'style.css', 'src/app.js', 'src/engine.js', 'src/layout.js', 'src/dictdata.js', 'src/gesture.js', 'src/settings.js', 'src/privacy.js', 'privacy.html', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -134,6 +134,30 @@ class MainActivity : Activity() {
             text = "更新檢查只會連 github.com 讀取版本檔與下載 APK，不傳送任何打字或使用資料。"
             textSize = 12f
         })
+        // --- Privacy section (#22) ---
+        layout.addView(TextView(this).apply {
+            text = "\n隱私"
+            textSize = 18f
+        })
+        layout.addView(TextView(this).apply {
+            text = "打字與學習資料只存在這台手機，不上傳、無帳號、無追蹤。密碼欄（及 App 標示不學習的欄位）不學習、不記錄剪貼簿、不顯示個人建議。學習資料可在鍵盤選單「個人字典」匯出（JSON）或全部清除。"
+            textSize = 14f
+        })
+        layout.addView(Button(this).apply {
+            text = "隱私政策"
+            setOnClickListener {
+                val body = TextView(this@MainActivity).apply {
+                    text = PRIVACY_POLICY
+                    setPadding(48, 32, 48, 32)
+                    textSize = 15f
+                }
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("IME-TW 隱私政策")
+                    .setView(ScrollView(this@MainActivity).apply { addView(body) })
+                    .setPositiveButton("關閉", null)
+                    .show()
+            }
+        })
         UpdateChecker.schedule(this)
         if (intent?.getBooleanExtra("download_update", false) == true) {
             statusText.text = "下載新版中…"
@@ -220,5 +244,26 @@ class MainActivity : Activity() {
         }
         SettingsStore.saveOff(this, off)
         renderOrder()
+    }
+
+    companion object {
+        // Mirrors privacy.html (bundled in the APK and on the website),
+        // shown offline here so the policy is readable without network.
+        const val PRIVACY_POLICY = """打字內容不離開裝置
+鍵盤本身完全離線運作：輸入的文字、組字與選字不會傳送到任何伺服器，也沒有帳號、廣告或追蹤分析。唯一的網路功能是更新檢查：只連 github.com 讀版本與下載新版 APK，不傳送打字或使用資料，可在上方關閉自動檢查。
+
+學習資料只存在本機
+選過的詞與次數、詞的搭配、手動調整的候選順序與本機剪貼簿歷史，只存在這台裝置，不上傳、不同步。解除安裝即刪除。
+
+密碼欄不學習
+欄位是密碼欄（一般／顯示型／網頁／數字密碼）或 App 標示「不進行個人化學習」時，停用學習、個人字典排序、下一詞建議與剪貼簿記錄，輸入內容不會被記錄。
+
+匯出與清除
+鍵盤選單「個人字典（學習資料）」可匯出學習資料 JSON（複製到剪貼簿保存），或一次清除全部學習資料與剪貼簿歷史（無法復原）；也可逐詞刪除。
+
+權限
+網路僅供更新檢查；通知僅在開啟自動檢查時提示新版；安裝未知來源僅在你確認下載更新後使用。不要求聯絡人、位置、麥克風、相機等權限。
+
+完整版見網站 privacy.html。問題請至 github.com/ShengHaoLo/IME-TW 反映。"""
     }
 }

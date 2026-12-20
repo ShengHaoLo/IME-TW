@@ -48,3 +48,7 @@ The MOE site <https://mhi.moe.edu.tw/resource/index.html> could not be reached f
 - **English**: top 20,000 words of FrequencyWords (CC BY-SA 4.0), built by `tools/build-english.mjs`.
 
 Have the data reviewed by native speakers before relying on it.
+
+## Privacy
+
+Typing and learning data never leave the device: the keyboard is fully offline (the only network use is the Android app's optional update check against github.com, which sends no typing or usage data). Learned words, candidate ordering and the local clipboard history are stored on-device only, can be exported as JSON or cleared entirely from the keyboard menu （個人字典）, and password fields (plus fields flagged no-personalized-learning) disable learning, personal ranking, suggestions and clipboard recording. See [privacy.html](privacy.html) for the full policy.
