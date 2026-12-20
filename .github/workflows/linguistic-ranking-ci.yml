@@ -1,0 +1,32 @@
+name: Linguistic ranking prototype CI
+
+on:
+  push:
+    branches: ['prototype/linguistic-candidate-ranking']
+  pull_request:
+    branches: ['integration/option-a-live-to-main']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linguistic-ranking-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run complete test suite
+        run: npm test
+      - name: Validate dictionary data
+        run: npm run validate

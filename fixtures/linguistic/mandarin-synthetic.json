@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "purpose": "project-authored synthetic test data; not a linguistically validated grammar profile",
+  "profile": {
+    "id": "cmn-TW-synthetic-demo-v1",
+    "version": 1,
+    "language": "cmn",
+    "dialect": "illustrative-Taiwan-Mandarin",
+    "weights": {
+      "syntax": 1,
+      "semantic": 0.5
+    },
+    "syntaxTransitions": {
+      "PRON>VERB": 1,
+      "PRON>NOUN": -0.5
+    },
+    "semanticCompatibility": {
+      "PERSON>VOLITIONAL_ACTION": 1,
+      "PERSON>FOOD": 0.25
+    }
+  },
+  "context": {
+    "language": "cmn",
+    "upos": "PRON",
+    "semanticTypes": [
+      "PERSON"
+    ],
+    "dialect": "illustrative-Taiwan-Mandarin"
+  },
+  "annotations": {
+    "cmn|喜歡": {
+      "language": "cmn",
+      "upos": "VERB",
+      "semanticTypes": [
+        "VOLITIONAL_ACTION"
+      ],
+      "source": {
+        "kind": "project-authored-synthetic",
+        "reference": "fixtures/linguistic/mandarin-synthetic.json",
+        "reviewStatus": "synthetic"
+      },
+      "dialect": "illustrative-Taiwan-Mandarin"
+    },
+    "cmn|蘋果": {
+      "language": "cmn",
+      "upos": "NOUN",
+      "semanticTypes": [
+        "FOOD"
+      ],
+      "source": {
+        "kind": "project-authored-synthetic",
+        "reference": "fixtures/linguistic/mandarin-synthetic.json",
+        "reviewStatus": "synthetic"
+      },
+      "dialect": "illustrative-Taiwan-Mandarin"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // Input engine: script conversion + dictionary lookup. No DOM access, so it is testable in Node.
 import { tpsToKeys, toneScore, indApproxKeys, TONE_SYMBOLS } from './tps.js';
+import { rankCandidatesWithLinguistics } from './linguistic-ranking.js';
 
 // nan Hokkien, hak Hakka, cmn Mandarin, ind the selected Indigenous language, eng English.
 export const LANGS = ['nan', 'hak', 'cmn', 'ind', 'eng'];
@@ -440,6 +441,11 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
       scored.sort((a, b) => b[2] - a[2] || a[1] - b[1]);
       dictList.splice(0, dictList.length, ...scored.map(([c]) => c));
     }
+  }
+  // Optional source-backed syntax/semantic ranking; absent by default and neutral for unknown data.
+  if (opts.linguisticRanking) {
+    const ranked = rankCandidatesWithLinguistics(dictList, opts.linguisticRanking);
+    dictList.splice(0, dictList.length, ...ranked);
   }
   const extras = [];
   if (/^[A-Za-z0-9'-]+$/.test(buffer)) {
