@@ -44,6 +44,7 @@ export function validateMandarinGoldset(dataset) {
     ids.add(item.id);
     if (!isNonEmptyString(item.input) || !Array.isArray(item.candidates) || item.candidates.length < 2
       || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder) || !Array.isArray(item.goldOrder)
+      || !item.review || typeof item.review !== 'object' || Array.isArray(item.review)
       || !['train', 'dev', 'test'].includes(item.split) || !isNonEmptyString(item.leakageGroup)
       || !['draft', 'double-annotated', 'adjudicated'].includes(item.annotationStatus)) {
       errors.push('case ' + item.id + ' has missing input, candidates, rankings, split, leakageGroup or annotationStatus');
