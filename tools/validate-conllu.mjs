@@ -107,17 +107,26 @@ function validateSentence(rows, sentenceNumber, errors) {
       if (!record.fields[8] || record.fields[8] === '_') {
         issue(errors, sentenceNumber, record.line, 'empty node DEPS must not be empty or underscore');
       }
+      const baseWord = record.id.base === 0
+        ? null
+        : records.find((item) => item.id.type === 'word' && item.id.value === record.id.base);
+      const nextWord = records.find((item) => item.id.type === 'word' && item.id.value === record.id.base + 1);
+      if (record.id.base !== 0 && (!baseWord || records.indexOf(record) < records.indexOf(baseWord))) {
+        issue(errors, sentenceNumber, record.line, 'empty node must appear after its base word');
+      }
+      if (nextWord && records.indexOf(record) > records.indexOf(nextWord)) {
+        issue(errors, sentenceNumber, record.line, 'empty node must appear before the next integer word');
+      }
       const sequence = emptyNodeSequences.get(record.id.base) ?? [];
       sequence.push({ sub: record.id.sub, line: record.line });
       emptyNodeSequences.set(record.id.base, sequence);
     }
   }
   for (const [base, sequence] of emptyNodeSequences) {
-    sequence.sort((a, b) => a.sub - b.sub);
     sequence.forEach((node, index) => {
       if (node.sub !== index + 1) {
         issue(errors, sentenceNumber, node.line,
-          'empty node IDs after base ' + base + ' must form a sequence starting at 1');
+          'empty node IDs after base ' + base + ' must form a sequence starting at 1 in file order');
       }
     });
   }
