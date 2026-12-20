@@ -1,6 +1,6 @@
 // Loads the generated data/*.tsv files (see tools/build-dict.mjs) into Dictionary instances.
 import { Dictionary } from './dictionary.js';
-import { stripBpmfTone, toLatinKey } from './engine.js';
+import { stripBpmfTone, toLatinKey } from './normalization.js';
 
 export const SOURCES = {
   nan: '教育部《臺灣閩南語常用詞辭典》',
