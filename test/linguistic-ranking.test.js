@@ -113,3 +113,31 @@ test('unreviewed annotations are neutral and cannot influence candidate order', 
   assert.ok(ranked.every(item => item.linguistic.total === 0));
   assert.ok(ranked.every(item => item.linguistic.annotationStatus === 'unknown'));
 });
+
+
+test('profile validation requires a supported schema version', () => {
+  const input = clone(fixture);
+  input.schemaVersion = 2;
+  assert.throws(() => validateLinguisticRankingInput(input), /schemaVersion/);
+});
+
+test('profile validation prevents dialect annotations from crossing profiles', () => {
+  const wrongContext = clone(fixture);
+  wrongContext.context.dialect = 'different-variety';
+  assert.throws(() => validateLinguisticRankingInput(wrongContext), /context dialect/);
+  const wrongAnnotation = clone(fixture);
+  wrongAnnotation.annotations['cmn|喜歡'].dialect = 'different-variety';
+  assert.throws(() => validateLinguisticRankingInput(wrongAnnotation), /Annotation dialect/);
+});
+
+test('profile validation requires at least one linguistic annotation dimension', () => {
+  const input = clone(fixture);
+  delete input.annotations['cmn|喜歡'].upos;
+  delete input.annotations['cmn|喜歡'].semanticTypes;
+  assert.throws(() => validateLinguisticRankingInput(input), /requires UPOS or semanticTypes/);
+});
+
+test('ranker rejects malformed candidate shapes', () => {
+  assert.throws(() => rankCandidatesWithLinguistics([null], fixture), /candidate requires text/);
+  assert.throws(() => rankCandidatesWithLinguistics([{ text: 'x', langs: 'cmn' }], fixture), /candidate requires text/);
+});
