@@ -37,7 +37,7 @@ The fixture is deliberately project-authored synthetic data. Its labels and weig
 - `semanticCompatibility` keys use `TYPE>TYPE`.
 - Context and candidate annotations must match the profile language and exact dialect scope. A general profile (no dialect) cannot silently consume dialect-specific annotations.
 - Candidate annotations require a UPOS and/or semantic type plus provenance (`kind`, `reference`, `reviewStatus`).
-- Review states are `synthetic`, `unreviewed` and `reviewed`; only a language specialist can establish linguistic review.
+- Review states are `synthetic`, `unreviewed` and `reviewed`; `reviewed` records must include `reviewedBy` and a parseable `reviewedAt` timestamp. These fields provide traceability, not independent proof of reviewer qualifications.
 
 ## Ranking semantics
 
@@ -55,7 +55,7 @@ The optional scorer runs after the existing local context-LM ordering and before
 
 ## Safety and validation boundaries
 
-1. Structural validation checks schema shape, language scope, UPOS labels, score ranges and provenance presence.
+1. Structural validation checks schema version, language/dialect scope, UPOS labels and transitions, score ranges, provenance, and reviewer audit fields.
 2. Unit tests check deterministic ordering, stable ties, unknown neutrality, language isolation and explainable contributions.
 3. These checks do not establish grammatical correctness, semantic truth, annotation quality or corpus representativeness.
 4. The included Mandarin fixture is synthetic and explicitly marked not linguistically validated.
