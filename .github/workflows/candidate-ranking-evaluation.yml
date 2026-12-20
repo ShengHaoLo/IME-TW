@@ -32,6 +32,14 @@ jobs:
         run: npm run validate
       - name: Validate reviewed Mandarin gold-set provenance and annotations
         run: npm run validate:mandarin-goldset
+      - name: Generate Mandarin seed preview from real runtime dictionary candidates
+        run: npm run preview:mandarin-seed -- /tmp/mandarin-seed-preview.json
+      - name: Upload unreviewed Mandarin seed preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: mandarin-seed-preview-node-${{ matrix.node-version }}
+          path: /tmp/mandarin-seed-preview.json
+          retention-days: 14
       - name: Regenerate synthetic ranking reports
         run: npm run evaluate:ranking
       - name: Regenerate Mandarin gold-set coverage report
