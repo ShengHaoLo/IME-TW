@@ -31,6 +31,8 @@ Verified metadata:
 
 **Version pinning caveat:** the public release index identifies UD 2.19, but the inspected repository's README changelog only records changes through v2.17. Do not assume the repository default branch is byte-identical to the UD 2.19 release archive. Before benchmarking, obtain the exact 2.19 archive, record the treebank snapshot/commit and SHA-256 checksums, and review the complete release metadata. No external corpus file has been downloaded or committed in this workstream.
 
+Release pinning evidence (2026-12-20): the official download index identifies UD 2.19 as released 2026-11-15 at persistent handle `http://hdl.handle.net/11234/1-6316`. The Chinese-GSD repository's latest inspected commit is `d01c0c04c7de341c85212f30c184d9b16a516ccc` (2026-11-10), which is a pre-release snapshot, not proof of byte identity with the 2.19 archive. Record this commit only as a traceable repository snapshot; do not label it the exact 2.19 release until the LINDAT archive's Chinese-GSD files are compared and checksummed.
+
 Decision: use UD Chinese-GSD to inform schema and validator design. Keep source text external/local-only until source-text rights and exact release provenance are confirmed. It is a wiki-genre Traditional Chinese benchmark, not a representative model of all Taiwan Mandarin conversation.
 
 ### 1.2 Sinica Treebank 3.0 — high-value but access-gated
@@ -148,10 +150,20 @@ Decision: promising for a future Hakka language-model training/evaluation workst
 - Language specialists/native speakers must review linguistic fixtures; automated structural validation is not proof of grammatical correctness.
 - No changes to `main` or `gh-pages`, no production deployment and no merge authorization implied by this report.
 
-## 7. References
+## 7. Validator implementation status
+
+- The project has a small dependency-free structural preflight validator for fast local feedback.
+- CI now additionally checks the project-authored fixture with the official `UniversalDependencies/tools` validator at pinned commit `75587a04643554fdd8321451fc15511f6cd1e4a4`.
+- Official validator invocation is `--lang=zh --level=1 --max-err=0`. This deliberately checks the structural baseline only; it does not claim full level-5 UD validity or linguistic correctness.
+- The official validator repository README explains that level 5 is the release-level validation target and that the validator uses language-specific metadata. The project should not silently promote level 1 success to full conformance.
+
+## 8. References
 
 - UD Chinese-GSD: https://universaldependencies.org/treebanks/zh_gsd/
-- UD downloads/releases: https://universaldependencies.org/download.html
+- UD downloads/releases: https://universaldependencies.org/download.html (UD 2.19, released 2026-11-15, persistent handle http://hdl.handle.net/11234/1-6316)
+- Official UD validator documentation: https://universaldependencies.org/contributing/validation.html
+- Pinned official validator tools commit: https://github.com/UniversalDependencies/tools/commit/75587a04643554fdd8321451fc15511f6cd1e4a4
+- Chinese-GSD repository snapshot inspected: https://github.com/UniversalDependencies/UD_Chinese-GSD/commit/d01c0c04c7de341c85212f30c184d9b16a516ccc
 - UD Chinese-Beginner: https://universaldependencies.org/treebanks/zh_beginner/
 - Sinica Treebank access: https://aclclp.org.tw/use_stb.php
 - NAER Taiwanese Hokkien corpus system instructions: https://tggl.naer.edu.tw/instructions
