@@ -13,7 +13,7 @@ test('Top-1 and reciprocal rank use the first relevant candidate', () => {
 
 test('NDCG uses graded relevance and the requested cutoff', () => {
   const result = rankingMetrics(['low', 'high'], { high: 3, low: 1 }, 1);
-  assert.equal(result.ndcgAtK, 0);
+  assert.ok(Math.abs(result.ndcgAtK - (1 / 7)) < 1e-12);
   const full = rankingMetrics(['high', 'low'], { high: 3, low: 1 }, 2);
   assert.equal(full.ndcgAtK, 1);
 });
