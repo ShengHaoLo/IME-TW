@@ -160,3 +160,34 @@ test('null independent annotation is reported as invalid rather than throwing', 
   assert.ok(result.errors.some(e => e.includes('incomplete or invalid independent annotation')));
   assert.equal(result.eligibleCases.length, 0);
 });
+
+test('draft cases need real candidates and baseline order but no gold labels or annotations', () => {
+  const dataset = structuredClone(base);
+  const item = {
+    id: 'draft-1', input: 'ni3', context: 'Project-authored context.',
+    candidates: [{ id: 'a', text: '你' }, { id: 'b', text: '妳' }],
+    baselineOrder: ['a', 'b'], candidateOrder: ['a', 'b'],
+    split: 'dev', leakageGroup: 'draft-group', annotationStatus: 'draft',
+    annotations: [], review: {}
+  };
+  dataset.cases = [item];
+  const result = validateMandarinGoldset(dataset);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.coverage.draft, 1);
+  assert.equal(result.coverage.excluded, 1);
+  assert.equal(result.eligibleCases.length, 0);
+});
+
+test('draft cases reject ranking changes and pre-filled gold labels', () => {
+  const dataset = structuredClone(base);
+  const item = {
+    id: 'draft-2', input: 'hao3', candidates: [{ id: 'a', text: '好' }, { id: 'b', text: '號' }],
+    baselineOrder: ['a', 'b'], candidateOrder: ['b', 'a'],
+    split: 'train', leakageGroup: 'draft-group-2', annotationStatus: 'draft',
+    annotations: [], review: {}, relevance: { a: 3, b: 0 }
+  };
+  dataset.cases = [item];
+  const errors = validateMandarinGoldset(dataset).errors;
+  assert.ok(errors.some(e => e.includes('must preserve baseline order')));
+  assert.ok(errors.some(e => e.includes('must not contain adjudicated relevance labels')));
+});
