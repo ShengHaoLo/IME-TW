@@ -2,9 +2,9 @@ name: Candidate ranking evaluation CI
 
 on:
   push:
-    branches: ['prototype/candidate-ranking-evaluation', 'evaluation/mandarin-reviewed-goldset']
+    branches: ['prototype/candidate-ranking-evaluation', 'evaluation/mandarin-reviewed-goldset', 'evaluation/mandarin-split-coverage-report']
   pull_request:
-    branches: ['integration/option-a-live-to-main', 'prototype/candidate-ranking-evaluation']
+    branches: ['integration/option-a-live-to-main', 'prototype/candidate-ranking-evaluation', 'evaluation/mandarin-reviewed-goldset']
 
 permissions:
   contents: read
