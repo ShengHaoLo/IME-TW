@@ -4,7 +4,7 @@ import { buildMandarinReviewPacket } from '../tools/build-mandarin-review-packet
 
 const source = {
   schemaVersion: 1,
-  datasetId: 'blind-test',
+  datasetId: 'blind-dataset',
   language: 'cmn',
   dialect: 'zh-TW',
   cases: [{
