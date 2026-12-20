@@ -47,3 +47,8 @@ test('renders deterministic Markdown with scope limitations', () => {
   assert.match(markdown, /CC BY-NC-SA 4\.0/);
   assert.match(markdown, /does not assess linguistic correctness or completeness/);
 });
+
+test('rejects zero-byte and whitespace-only datasets', () => {
+  assert.equal(inspectDataset('ami.tsv', '').valid, false);
+  assert.equal(inspectDataset('ami.tsv', '   \n').valid, false);
+});
