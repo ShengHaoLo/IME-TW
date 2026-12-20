@@ -36,6 +36,10 @@ export function validateLinguisticRankingInput(input) {
     throw new TypeError('profile weights.syntax and weights.semantic must be between 0 and 2');
   }
   assertScoreMap(profile.syntaxTransitions, 'syntaxTransitions', /^[A-Z]+>[A-Z]+$/);
+  for (const key of Object.keys(profile.syntaxTransitions)) {
+    const [from, to] = key.split('>');
+    if (!UPOS.has(from) || !UPOS.has(to)) throw new TypeError(`Unsupported UPOS transition: ${key}`);
+  }
   assertScoreMap(profile.semanticCompatibility, 'semanticCompatibility', /^[A-Z0-9_-]+>[A-Z0-9_-]+$/);
 
   if (context != null) {
@@ -77,6 +81,11 @@ export function validateLinguisticRankingInput(input) {
       || typeof source.reference !== 'string' || !source.reference.trim()
       || !REVIEW_STATES.has(source.reviewStatus)) {
       throw new TypeError(`Annotation provenance is required: ${key}`);
+    }
+    if (source.reviewStatus === 'reviewed'
+      && (typeof source.reviewedBy !== 'string' || !source.reviewedBy.trim()
+        || typeof source.reviewedAt !== 'string' || !Number.isFinite(Date.parse(source.reviewedAt)))) {
+      throw new TypeError(`Reviewed annotations require reviewer identity and review timestamp: ${key}`);
     }
   }
   return true;
