@@ -24,7 +24,9 @@ test('Mandarin preview separates candidate generation from ranking and preserves
  assert.match(preview.provenance.attribution,/CC BY-ND 3.0 Taiwan/);
 });
 test('generation metrics retain a target-absent prompt instead of dropping it',()=>{
- const preview=buildMandarinSeedPreview({},[['unlikely-input','project context','one-group','不存在的目標']]);
+ const dict=parseTsv(readFileSync(new URL('../data/cmn.tsv',import.meta.url),'utf8'),'cmn');
+ dict.applyFreq(parseFreq(readFileSync(new URL('../data/freq.tsv',import.meta.url),'utf8')));
+ const preview=buildMandarinSeedPreview(dict,[['ni3','project context','one-group','不存在的目標']]);
  assert.equal(preview.cases.length,1);assert.equal(preview.cases[0].targetMatchStatus,'absent');
  assert.equal(preview.generation.targetMissingCount,1);assert.equal(preview.generation.metrics.all.recallAtK[12],0);
 });
