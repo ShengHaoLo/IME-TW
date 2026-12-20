@@ -44,6 +44,7 @@ export function validateMandarinGoldset(dataset) {
     ids.add(item.id);
     if (!isNonEmptyString(item.input) || !Array.isArray(item.candidates) || item.candidates.length < 2
       || !Array.isArray(item.baselineOrder) || !Array.isArray(item.candidateOrder) || !Array.isArray(item.goldOrder)
+      || !Array.isArray(item.annotations)
       || !item.review || typeof item.review !== 'object' || Array.isArray(item.review)
       || !['train', 'dev', 'test'].includes(item.split) || !isNonEmptyString(item.leakageGroup)
       || !['draft', 'double-annotated', 'adjudicated'].includes(item.annotationStatus)) {
@@ -73,17 +74,31 @@ export function validateMandarinGoldset(dataset) {
     leakageSplits.set(item.leakageGroup, item.split);
 
     const review = item.review || {};
+    const annotationIds = item.annotations.map(a => a?.annotatorId);
+    if (annotationIds.some(id => !isNonEmptyString(id)) || new Set(annotationIds).size !== annotationIds.length) {
+      errors.push('case ' + item.id + ' annotations require unique non-empty annotator IDs');
+    }
+    for (const annotation of item.annotations) {
+      if (!isNonEmptyString(annotation.completedAt) || typeof annotation.contextSufficient !== 'boolean'
+        || !isNonEmptyString(annotation.rationale) || !annotation.ratings || typeof annotation.ratings !== 'object'
+        || Array.isArray(annotation.ratings) || Object.keys(annotation.ratings).length !== candidateIds.length
+        || Object.entries(annotation.ratings).some(([id, grade]) => !candidateIdSet.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3)) {
+        errors.push('case ' + item.id + ' has incomplete or invalid independent annotation from ' + annotation.annotatorId);
+      }
+    }
     if (item.annotationStatus === 'draft') counts.draft++;
     if (item.annotationStatus === 'double-annotated') {
       counts.doubleAnnotated++;
-      if (!Array.isArray(review.annotators) || review.annotators.length < 2 || new Set(review.annotators).size !== review.annotators.length) {
+      if (!Array.isArray(review.annotators) || review.annotators.length < 2 || new Set(review.annotators).size !== review.annotators.length
+        || annotationIds.length !== 2 || review.annotators.some(id => !annotationIds.includes(id))) {
         errors.push('double-annotated case ' + item.id + ' requires two distinct annotators');
       }
     }
     if (item.annotationStatus === 'adjudicated') {
       counts.adjudicated++;
-      if (!Array.isArray(review.annotators) || review.annotators.length < 2
+      if (!Array.isArray(review.annotators) || review.annotators.length !== 2
         || new Set(review.annotators).size !== review.annotators.length
+        || annotationIds.length !== 2 || review.annotators.some(id => !annotationIds.includes(id))
         || !isNonEmptyString(review.adjudicator) || review.annotators.includes(review.adjudicator)
         || !isNonEmptyString(review.reviewedAt) || !isNonEmptyString(item.rationale)) {
         errors.push('adjudicated case ' + item.id + ' requires two distinct annotators, adjudicator, reviewedAt and rationale');
