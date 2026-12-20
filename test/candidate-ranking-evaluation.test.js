@@ -74,3 +74,17 @@ test('Markdown report is deterministic and clearly labels synthetic scope', () =
   assert.match(markdown, /not a measure of real-world linguistic quality/);
   assert.match(markdown, /cmn-demo-unknown-neutral/);
 });
+
+
+test('different language and dialect profiles are never pooled', () => {
+  const extra = {
+    ...structuredClone(fixture.cases[1]),
+    id: 'nan-demo-unknown-neutral',
+    language: 'nan',
+    dialect: 'Tâi-lô-demo',
+    profileId: 'nan-demo-profile'
+  };
+  const report = evaluateRankingCases([...fixture.cases, extra]);
+  assert.equal(report.summaries.length, 2);
+  assert.deepEqual(report.summaries.map(row => row.language), ['cmn', 'nan']);
+});
