@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateMandarinGoldset } from '../tools/validate-mandarin-goldset.mjs';
+
+const base = {
+  schemaVersion: 1,
+  datasetId: 'cmn-test',
+  language: 'cmn',
+  dialect: 'zh-TW',
+  profileId: 'cmn-tw-v1',
+  provenance: { kind: 'project-authored', licenseStatus: 'not-applicable', textRightsStatus: 'not-applicable', attribution: 'project-authored test fixture' },
+  cases: []
+};
+const adjudicated = () => ({
+  id: 'case-1',
+  input: 'example input',
+  candidates: [{ id: 'a', text: '候選甲' }, { id: 'b', text: '候選乙' }],
+  baselineOrder: ['a', 'b'],
+  candidateOrder: ['b', 'a'],
+  goldOrder: ['b', 'a'],
+  relevance: { a: 0, b: 3 },
+  split: 'test',
+  leakageGroup: 'group-1',
+  annotationStatus: 'adjudicated',
+  rationale: 'Candidate B fits the stated context.',
+  review: { annotators: ['annotator-1', 'annotator-2'], adjudicator: 'reviewer-1', reviewedAt: '2026-12-20' }
+});
+
+test('empty rights-safe template validates but has no evaluation-eligible cases', () => {
+  const result = validateMandarinGoldset(base);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.coverage.total, 0);
+  assert.equal(result.eligibleCases.length, 0);
+});
+
+test('adjudicated case requires two annotators, adjudicator, timestamp and rationale', () => {
+  const dataset = structuredClone(base);
+  dataset.cases = [adjudicated()];
+  const result = validateMandarinGoldset(dataset);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.eligibleCases.length, 1);
+  assert.deepEqual(result.eligibleCases[0].candidateOrder, ['候選乙', '候選甲']);
+});
+
+test('unreviewed and double-annotated cases are excluded from headline metrics', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.annotationStatus = 'double-annotated';
+  item.review = { annotators: ['annotator-1', 'annotator-2'] };
+  item.candidateOrder = item.baselineOrder;
+  dataset.cases = [item];
+  const result = validateMandarinGoldset(dataset);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.eligibleCases.length, 0);
+  assert.equal(result.coverage.excluded, 1);
+});
+
+test('non-adjudicated cases cannot reorder baseline candidates', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.annotationStatus = 'draft';
+  item.candidateOrder = ['b', 'a'];
+  dataset.cases = [item];
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('must preserve baseline order')));
+});
+
+test('external data requires separately verified annotation license and text rights', () => {
+  const dataset = structuredClone(base);
+  dataset.provenance = { kind: 'licensed-external', licenseStatus: 'verified', textRightsStatus: 'pending', attribution: 'source' };
+  const result = validateMandarinGoldset(dataset);
+  assert.ok(result.errors.some(e => e.includes('separately verified')));
+  assert.ok(result.errors.some(e => e.includes('sourceUrl, exact release')));
+});
+
+test('adjudicated cases require independent annotators and review evidence', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.review.annotators = ['same', 'same'];
+  item.review.adjudicator = '';
+  item.rationale = '';
+  dataset.cases = [item];
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('requires two distinct annotators')));
+});
+
+test('leakage groups cannot cross train/dev/test splits', () => {
+  const dataset = structuredClone(base);
+  const a = adjudicated();
+  const b = { ...adjudicated(), id: 'case-2', split: 'train' };
+  dataset.cases = [a, b];
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('crosses dataset splits')));
+});
+
+test('candidate IDs and relevance grades are validated', () => {
+  const dataset = structuredClone(base);
+  const item = adjudicated();
+  item.relevance = { a: 4, unknown: 1 };
+  item.candidates[1].id = 'a';
+  dataset.cases = [item];
+  const errors = validateMandarinGoldset(dataset).errors;
+  assert.ok(errors.some(e => e.includes('invalid or duplicate candidate')));
+  assert.ok(errors.some(e => e.includes('relevance must map')));
+});
+
+test('duplicate case IDs are rejected', () => {
+  const dataset = structuredClone(base);
+  const a = adjudicated();
+  const b = { ...adjudicated(), split: 'train', leakageGroup: 'other' };
+  dataset.cases = [a, b];
+  assert.ok(validateMandarinGoldset(dataset).errors.some(e => e.includes('unique non-empty id')));
+});
