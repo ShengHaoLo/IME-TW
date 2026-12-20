@@ -51,3 +51,16 @@ Before extraction, record:
 Stop and split the change if any baseline candidate order changes, language/dialect data crosses profiles, offline behavior changes, browser layout regresses, or performance degrades beyond a documented threshold.
 
 No production deployment or main/gh-pages changes are in scope.
+
+## First extraction completed
+
+The first low-risk extraction moves the `Dictionary` index/lookup class from `src/engine.js` into `src/dictionary.js`. The engine re-exports the same class for compatibility, while `src/dictdata.js` imports the implementation directly. Existing consumers can keep importing `Dictionary` from the engine entry point during migration.
+
+New characterization tests cover:
+- identical class identity through the compatibility export;
+- exact lookup and prefix completion ordering;
+- frequency ordering with stable ties;
+- continuation ordering;
+- empty lookup behavior.
+
+This is a structural extraction only. Candidate ranking algorithms and dictionary row formats are unchanged. Full Node 20/22 and browser regression results are pending CI.
