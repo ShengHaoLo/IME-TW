@@ -19,7 +19,30 @@
     "draft": 0,
     "doubleAnnotated": 0,
     "adjudicated": 0,
-    "excluded": 0
+    "excluded": 0,
+    "bySplit": {
+      "train": {
+        "total": 0,
+        "draft": 0,
+        "doubleAnnotated": 0,
+        "adjudicated": 0,
+        "excluded": 0
+      },
+      "dev": {
+        "total": 0,
+        "draft": 0,
+        "doubleAnnotated": 0,
+        "adjudicated": 0,
+        "excluded": 0
+      },
+      "test": {
+        "total": 0,
+        "draft": 0,
+        "doubleAnnotated": 0,
+        "adjudicated": 0,
+        "excluded": 0
+      }
+    }
   },
   "metricsStatus": "blocked-no-adjudicated-cases",
   "metrics": null
