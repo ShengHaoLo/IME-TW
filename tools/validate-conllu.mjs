@@ -39,7 +39,7 @@ function validateSentence(rows, sentenceNumber, errors) {
       issue(errors, sentenceNumber, row.line, 'invalid token ID: ' + fields[0]);
       continue;
     }
-    if (!fields[1] || fields[1] === '_') {
+    if (id.type !== 'empty' && (!fields[1] || fields[1] === '_')) {
       issue(errors, sentenceNumber, row.line, 'FORM must not be empty or underscore');
     }
     if (id.type === 'word' && !UPOS.has(fields[3])) {
