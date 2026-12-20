@@ -81,3 +81,24 @@ test('profile validation rejects malformed compatibility scores', () => {
   malformed.profile.semanticCompatibility['PERSON>FOOD'] = 10;
   assert.throws(() => validateLinguisticRankingInput(malformed), /semanticCompatibility/);
 });
+
+
+test('engine applies linguistic ranking only when the option is explicitly enabled', async () => {
+  const { candidates: getCandidates, Dictionary } = await import('../src/engine.js');
+  const dictionary = new Dictionary([
+    { text: '蘋果', reading: 'ping-guo', keys: ['x'], src: 'synthetic' },
+    { text: '喜歡', reading: 'xi-huan', keys: ['x'], src: 'synthetic' }
+  ]);
+  const dicts = { cmn: dictionary };
+  const base = getCandidates('x', dicts, ['cmn'], 10, () => 0, { typo: false });
+  const unchanged = getCandidates('x', dicts, ['cmn'], 10, () => 0, { typo: false });
+  assert.deepEqual(unchanged, base);
+  assert.equal(base[0].text, '蘋果');
+  const enabled = getCandidates('x', dicts, ['cmn'], 10, () => 0, {
+    typo: false,
+    linguisticRanking: fixture
+  });
+  assert.equal(enabled[0].text, '喜歡');
+  assert.ok(enabled[0].linguistic);
+  assert.equal(base[0].linguistic, undefined);
+});
