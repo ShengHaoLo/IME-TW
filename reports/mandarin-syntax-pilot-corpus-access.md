@@ -184,3 +184,31 @@ Latest verification:
 - Browser regression run 50619236245: passed, including artifact upload.
 
 This remains a project-specific structural preflight, not a replacement for the official validator or a linguistic correctness assessment. No third-party corpus was downloaded or imported.
+
+
+## 10. UD 2.19 archive checksum lead (2026-12-20)
+
+A secondary technical release analysis page reports the following LINDAT-record values for the multi-treebank archive:
+
+- File: `ud-treebanks-v2.19.tgz`
+- Reported size: 693,376,253 bytes
+- Reported MD5: `b17a48b52be561010470f8c5c2146809`
+- Secondary source: https://mova.elamur.ai/free/en/docs/dialects/ud-2.19/
+
+This is useful as a concrete verification target, but it is **not yet accepted as authoritative provenance** in this project: the LINDAT landing/bitstream metadata endpoint was not retrievable in this audit session, the archive was not downloaded, and no local digest was computed. MD5 is recorded here only as a repository-reported cross-check value; it does not replace a locally computed SHA-256 or prove the Chinese-GSD subtree matches the release archive.
+
+The UD 2.19 release index independently confirms the persistent handle and release date, while the Chinese-GSD treebank page continues to describe its annotation license. UD's own licensing guidance explicitly warns that underlying text may have separate copyright status and that individual treebank LICENSE files must be consulted.
+
+Next verification gate:
+1. Retrieve the archive metadata and bitstream checksum directly from the LINDAT record.
+2. If access permits, download the archive to a temporary audit workspace only; do not commit it.
+3. Compute SHA-256 locally and extract only the Chinese-GSD subtree for comparison with the repository snapshot.
+4. Compare file paths, byte sizes and hashes; retain a manifest of results.
+5. Keep raw text out of the repository and runtime until the source-text rights review is resolved.
+
+Current PR-head validation (commit `4186f9372170b497321785c43ff00516ea43f862`):
+- Integration PR validation: run 50619369349 — passed.
+- PR CI: run 50619371372 — passed.
+- Browser regression: run 50619371438 — passed.
+
+No archive was downloaded, no third-party corpus was imported, and no licensing or runtime-use approval is inferred from the secondary checksum report.
