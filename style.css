@@ -265,3 +265,25 @@ body.ime-mode #candidate-page { z-index:12; max-height:min(48vh, 20rem); }
 @media (orientation:landscape) and (max-height:500px) {
  #settings-panel .settings-sheet { max-height:82dvh; }
 }
+
+/* Android settings behave like a Gboard tools page: inline above the keys,
+   never a full-screen dimmer or a sheet that hides the keyboard. */
+body.ime-mode #settings-panel {
+  position:static; inset:auto; z-index:2; display:flex; justify-content:stretch;
+  background:transparent; pointer-events:auto; margin:.15rem 0; min-width:0;
+}
+body.ime-mode #settings-panel[hidden] { display:none; }
+body.ime-mode #settings-panel .settings-sheet {
+  width:100%; max-width:none; max-height:min(26dvh,176px); overflow:auto;
+  border:1px solid var(--key-border); border-radius:10px; padding:.35rem .5rem;
+  box-shadow:none;
+}
+body.ime-mode #settings-panel .sheet-head { padding-bottom:.2rem; }
+body.ime-mode #settings-panel .sheet-head h2 { font-size:.9rem; }
+body.ime-mode #settings-panel .settings-tabs { top:0; padding:.15rem 0 .3rem; }
+body.ime-mode #settings-panel .settings-tabs button { min-height:32px; font-size:.78rem; }
+body.ime-mode #settings-panel [data-settings-panel] h3 { font-size:.8rem; }
+body.ime-mode #settings-panel .help { font-size:.68rem; line-height:1.35; }
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode #settings-panel .settings-sheet { max-height:30dvh; }
+}
