@@ -299,7 +299,7 @@ function render() {
       li.append(b);
     }
     if (c.src) li.title = c.src;
-    if (!state.buffer) li.className = 'sugg';
+    if (!state.buffer) li.className = state.candidatePage && i === state.sel ? 'sugg sel' : 'sugg';
     else if (i === state.sel) li.className = 'sel';
     li.dataset.index = i;
     li.dataset.kind = state.buffer ? 'cand' : 'sugg';
@@ -442,6 +442,7 @@ $('candidate-up')?.addEventListener('click', () => { moveSelection(-1); render()
 $('candidate-down')?.addEventListener('click', () => { moveSelection(1); render(); });
 $('candidate-enter')?.addEventListener('click', () => {
   if (state.buffer) commit(state.sel);
+  else if (state.candidatePage && state.sugg[state.sel]) acceptSuggestion(state.sugg[state.sel]);
   else insert(String.fromCharCode(10));
   state.candidatePage = false;
   render();
@@ -967,6 +968,9 @@ const SLIDE_START_PX = 12; // a swipe this wide on the space bar starts moving t
 function moveSelection(d) {
   if (state.on && state.buffer && state.cands.length > 1) {
     state.sel = Math.max(0, Math.min(state.cands.length - 1, state.sel + d));
+    render();
+  } else if (!state.buffer && state.candidatePage && state.sugg.length > 1) {
+    state.sel = Math.max(0, Math.min(state.sugg.length - 1, state.sel + d));
     render();
   } else if (!state.buffer) moveCaret(d);
 }
