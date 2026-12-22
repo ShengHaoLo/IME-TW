@@ -32,7 +32,8 @@ echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
 # Wait for PackageManager to publish the two new IME services after APK install.
 for i in 1 2 3 4 5; do
-  if adb shell ime list -a | grep -q QwertyImeService && adb shell ime list -a | grep -q DachenImeService; then break; fi
+  IME_LIST=$(adb shell ime list -a)
+  if printf '%s\n' "$IME_LIST" | grep -F "QwertyImeService" >/dev/null && printf '%s\n' "$IME_LIST" | grep -F "DachenImeService" >/dev/null; then break; fi
   echo "waiting for both IME services to register ($i)"
   sleep 2
 done
