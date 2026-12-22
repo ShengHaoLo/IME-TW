@@ -46,3 +46,23 @@ test('settings sheet wraps long labels and respects safe areas', () => {
 });
 
 // CI trigger: keep this regression suite attached to the complete UI-fix snapshot.
+
+
+test('Android IME distributes keyboard rows across the available viewport', () => {
+  assert.match(css, /body\\.ime-mode main \\{[\\s\\S]*?height:100dvh/);
+  assert.match(css, /body\\.ime-mode #kbd \\{[\\s\\S]*?flex:1 1 auto/);
+  assert.match(css, /body\\.ime-mode #kbd \\.row \\{[\\s\\S]*?flex:1 1 0/);
+  assert.match(css, /safe-area-inset-bottom/);
+});
+
+test('QWERTY and Dachen keycap legends have stable separate positions', () => {
+  assert.match(css, /body\\.ime-mode \\.key \\.lbl \\{[\\s\\S]*?font-weight:600/);
+  assert.match(css, /body\\.ime-mode \\.key \\.hint \\{[\\s\\S]*?left:4px/);
+  assert.match(css, /white-space:nowrap/);
+});
+
+test('candidate strip protects the scroll area and expansion hit target', () => {
+  assert.match(css, /body\\.ime-mode #candidate-strip #cands \\{[\\s\\S]*?min-width:0/);
+  assert.match(css, /overscroll-behavior-x:contain/);
+  assert.match(css, /body\\.ime-mode #candidate-strip #candidate-expand \\{[\\s\\S]*?min-width:36px/);
+});
