@@ -1393,6 +1393,7 @@ let grabbed = null;
 function openSettings(section = 'keyboard') {
   closePops();
   menu.hidden = true;
+  document.body.classList.add('settings-open');
   settingsPanel.hidden = false;
   settingsPanel.querySelectorAll('[data-settings-tab]').forEach((b) =>
     b.setAttribute('aria-pressed', String(b.dataset.settingsTab === section)));
@@ -1401,6 +1402,7 @@ function openSettings(section = 'keyboard') {
 }
 function closeSettings() {
   settingsPanel.hidden = true;
+  document.body.classList.remove('settings-open');
 }
 settingsPanel?.querySelectorAll('[data-settings-tab]').forEach((b) => {
   b.addEventListener('pointerdown', (e) => {
