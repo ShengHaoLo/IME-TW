@@ -30,6 +30,13 @@ echo "::notice title=launcher-icon::$(adb shell cmd package resolve-activity --b
 echo "== ime list before =="; adb shell ime list -s || true
 echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '\n' ' ')"
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
+# Wait for PackageManager to publish the two new IME services after APK install.
+for i in 1 2 3 4 5; do
+  if adb shell ime list -a | grep -q QwertyImeService && adb shell ime list -a | grep -q DachenImeService; then break; fi
+  echo "waiting for both IME services to register ($i)"
+  sleep 2
+done
+
 adb shell ime enable "$IME_QWERTY" || fail "enable QWERTY IME"
 adb shell ime enable "$IME_DACHEN" || fail "enable Dachen IME"
 adb shell ime list -a | grep -F "QwertyImeService" || fail "QWERTY IME not registered"
