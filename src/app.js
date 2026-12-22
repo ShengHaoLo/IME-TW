@@ -322,7 +322,7 @@ function render() {
   if (page) page.hidden = !state.candidatePage;
   $('candidate-expand')?.setAttribute('aria-expanded', String(state.candidatePage));
   const expand = $('candidate-expand');
-  if (expand) expand.textContent = state.candidatePage ? '收合候選 ▴' : '更多候選 ▾';
+  if (expand) { expand.textContent = state.candidatePage ? '▴' : '▾'; expand.setAttribute('aria-label', state.candidatePage ? '收合完整候選' : '展開完整候選'); }
 }
 
 // Candidate strip gestures, handled once on the list (items are rebuilt
