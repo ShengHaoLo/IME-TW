@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   push:
     branches: [vigilant-adventure, 'feat/**', 'feature/**']
-    paths: ['android/**', 'src/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'src/**', 'test/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
