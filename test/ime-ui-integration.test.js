@@ -29,3 +29,20 @@ test('Android keyboard top band switches between options and candidates', async 
   assert.match(css, /body\.ime-mode\.is-composing #candidate-strip/);
   assert.match(css, /@media \(orientation: landscape\) and \(max-height: 500px\)/);
 });
+
+test('Dachen spacebar supplies first tone before committing candidates and labels active dialect', async () => {
+  const app = await read('../src/app.js');
+  assert.match(app, /state\.kbd === 'dachen' && state\.buffer/);
+  assert.match(app, /const hasTone = \/\[ˉˊˇˋ˫˪˙\]\//);
+  assert.match(app, /if \(!hasTone\) emit\('ˉ'\);\s*else commit\(\);/);
+  assert.match(app, /const label = active \? langLabel\(active\) : resolved\.label/);
+  assert.match(app, /spaceButton\.setAttribute\('aria-label'/);
+});
+
+test('expanded candidate sheet owns its hit area and vertical scrolling', async () => {
+  const css = await read('../style.css');
+  assert.match(css, /#candidate-page \{[^}]*z-index: 100/);
+  assert.match(css, /#candidate-page \{[^}]*pointer-events: auto/);
+  assert.match(css, /#candidate-page \{[^}]*overscroll-behavior: contain/);
+  assert.match(css, /#candidate-page \{[^}]*touch-action: pan-y/);
+});
