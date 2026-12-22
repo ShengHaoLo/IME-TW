@@ -42,3 +42,5 @@ test('settings sheet wraps long labels and respects safe areas', () => {
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /max-height:min\(68dvh,520px\)/);
 });
+
+// CI trigger: keep this regression suite attached to the complete UI-fix snapshot.
