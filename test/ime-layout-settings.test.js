@@ -8,7 +8,8 @@ const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 
 test('function menu and settings open separate surfaces', () => {
   assert.match(html, /id="menu"/);
-  assert.match(html, /id="settings-panel"/);\n  assert.ok(html.indexOf('id="settings-panel"') < html.indexOf('id="buffer"'), 'settings tools stay inline in the composer before the key rows');
+  assert.match(html, /id="settings-panel"/);
+  assert.ok(html.indexOf('id="settings-panel"') < html.indexOf('id="buffer"'), 'settings tools stay inline in the composer before the key rows');
   assert.match(app, /function openMenu\(\)/);
   const menuOpen = app.slice(app.indexOf('function openMenu()'), app.indexOf('function closeMenu()'));
   assert.doesNotMatch(menuOpen, /commitRaw\(\)/, 'opening tools must preserve composing text');
