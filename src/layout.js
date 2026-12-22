@@ -68,7 +68,7 @@ const DACHEN_EXTRA = {
   'ㄟ': ['ㆥ'], 'ㄠ': ['ㆯ'], 'ㄡ': ['ㆱ'], 'ㄢ': ['ㆰ'],
   'ㄣ': ['ㆬ'], 'ㄤ': ['ㆭ'], 'ㄥ': ['ㆲ'], 'ㄦ': ['ㄭ'],
   'ˊ': ['˪'], 'ˇ': ['˪'], 'ˋ': ['˫'],
-
+};
 for (const [key, list] of Object.entries(DACHEN_EXTRA)) EXTRA[key] = list.map((c) => [c, 'nan']);
 
 // Punctuation and symbols: the key shown is the base; the variants are its width forms and relatives.
