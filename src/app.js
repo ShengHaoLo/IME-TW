@@ -425,15 +425,16 @@ function setupCandidateStrip() {
   list.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 setupCandidateStrip();
-$('function-menu')?.addEventListener('click', openMenu);
-$('function-settings')?.addEventListener('click', openMenu);
+$('function-menu')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(); });
+$('function-settings')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openSettings(); });
 $('function-clipboard')?.addEventListener('click', () => {
   openMenu();
   $('clip-list')?.scrollIntoView({block:'center'});
 });
-$('function-language')?.addEventListener('click', (e) => openPop(prioPop, e.currentTarget));
+$('function-language')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closePops(); openPop(prioPop, e.currentTarget); });
 
-$('candidate-expand')?.addEventListener('click', () => {
+$('candidate-expand')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
   state.candidatePage = !state.candidatePage;
   render();
 });
@@ -1386,7 +1387,33 @@ function closePops() {
 // ---- Menu (GUI) with W A S D / arrow navigation; hold Shift to grab a language and move it ----
 
 const menu = $('menu');
+const settingsPanel = $('settings-panel');
 let grabbed = null;
+
+function openSettings(section = 'keyboard') {
+  closePops();
+  menu.hidden = true;
+  settingsPanel.hidden = false;
+  settingsPanel.querySelectorAll('[data-settings-tab]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.dataset.settingsTab === section)));
+  settingsPanel.querySelectorAll('[data-settings-panel]').forEach((p) =>
+    p.hidden = p.dataset.settingsPanel !== section);
+}
+function closeSettings() {
+  settingsPanel.hidden = true;
+}
+settingsPanel?.querySelectorAll('[data-settings-tab]').forEach((b) => {
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    openSettings(b.dataset.settingsTab);
+  });
+});
+$('settings-close')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation(); closeSettings();
+});
+settingsPanel?.addEventListener('pointerdown', (e) => {
+  if (e.target === settingsPanel) closeSettings();
+});
 
 function openMenu() {
   commitRaw();
@@ -1438,7 +1465,7 @@ const NAV_KEYS = { KeyW: [-1, 0], KeyS: [1, 0], KeyA: [0, -1], KeyD: [0, 1], Arr
 
 document.addEventListener('keydown', (e) => {
   if (menu.hidden) return;
-  if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); if (!settingsPanel.hidden) closeSettings(); else closeMenu(); return; }
   if (e.key === 'Shift') {
     const li = document.activeElement.closest?.('#prio-list li');
     if (li && !e.repeat) { grabbed = li; li.classList.add('grab'); drag.ol = prioList; drag.li = li; }
