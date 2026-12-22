@@ -298,3 +298,163 @@ body.ime-mode.settings-open #settings-panel .settings-tabs { padding:.1rem 0 .2r
 @media (orientation:landscape) and (max-height:500px) {
   body.ime-mode.settings-open #settings-panel .settings-sheet { max-height:28dvh; }
 }
+
+
+/* Android IME visual polish (#105): distribute the keyboard through the
+   available IME viewport instead of pinning short rows to its top edge. */
+html, body.ime-mode { min-height:100%; }
+body.ime-mode main {
+  min-height:100dvh;
+  height:100dvh;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding-top:2px;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body.ime-mode #composer { flex:0 0 auto; padding:0 2px; }
+body.ime-mode #buffer { min-height:0; }
+body.ime-mode #hint { display:none; }
+body.ime-mode #kbd {
+  flex:1 1 auto;
+  min-height:0;
+  justify-content:space-evenly;
+  gap:clamp(3px, .9vh, 8px);
+  padding:3px 0 2px;
+  box-sizing:border-box;
+}
+body.ime-mode #kbd .row {
+  flex:1 1 0;
+  min-height:0;
+  align-items:stretch;
+}
+body.ime-mode #kbd .key {
+  height:auto;
+  min-height:38px;
+  max-height:58px;
+  box-sizing:border-box;
+}
+
+/* Keep the QWERTY legend dominant and the Dachen/extended legend anchored
+   consistently in the upper corner of every keycap. */
+body.ime-mode .key .lbl {
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:clip;
+  white-space:nowrap;
+  line-height:1.15;
+  font-size:clamp(.88rem, 3.5vw, 1.08rem);
+  font-weight:600;
+  transform:translateY(2px);
+}
+body.ime-mode .key .hint {
+  top:3px;
+  left:4px;
+  right:auto;
+  max-width:calc(100% - 8px);
+  overflow:hidden;
+  text-overflow:clip;
+  white-space:nowrap;
+  font-size:clamp(.48rem, 1.8vw, .62rem);
+  line-height:1;
+  opacity:.82;
+  pointer-events:none;
+}
+
+/* Candidate text leads; metadata stays quiet and the expand affordance never
+   steals width from the scrollable candidate list. */
+body.ime-mode #candidate-strip {
+  flex:0 0 auto;
+  width:100%;
+  min-width:0;
+  gap:2px;
+}
+body.ime-mode #candidate-strip #cands {
+  flex:1 1 0;
+  width:0;
+  min-width:0;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  gap:clamp(3px, 1vw, 7px);
+}
+body.ime-mode #cands li {
+  flex:0 0 auto;
+  min-width:0;
+  min-height:38px;
+  padding:.25rem clamp(.38rem, 1.6vw, .65rem);
+  gap:.15rem;
+  font-size:clamp(.95rem, 4vw, 1.12rem);
+}
+body.ime-mode #cands li small,
+body.ime-mode #cands li .badge {
+  font-size:.62em;
+  line-height:1.1;
+  opacity:.72;
+}
+body.ime-mode #candidate-strip #candidate-expand {
+  flex:0 0 36px;
+  width:36px;
+  min-width:36px;
+  min-height:36px;
+  height:36px;
+  border-radius:8px;
+  margin:0;
+  padding:0;
+  touch-action:manipulation;
+}
+body.ime-mode #candidate-page {
+  flex:0 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+body.ime-mode #candidate-all {
+  min-width:0;
+}
+body.ime-mode #candidate-all li {
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+
+/* The tools strip is intentionally compact and each control keeps a clear
+   touch target even on 320px-wide screens. */
+body.ime-mode #function-row {
+  flex:0 0 auto;
+  min-height:40px;
+  gap:clamp(2px, 1vw, 6px);
+}
+body.ime-mode #function-row button {
+  min-width:0;
+  min-height:38px;
+  flex:1 1 0;
+  padding:.15rem .25rem;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:clamp(.72rem, 2.8vw, .84rem);
+}
+body.ime-mode #function-row button:first-child {
+  flex:0 0 42px;
+  width:42px;
+}
+body.ime-mode.settings-open #settings-panel .settings-sheet {
+  max-height:min(24dvh, 150px);
+  overflow:auto;
+}
+@media (max-width:360px) {
+  body.ime-mode #kbd { gap:2px; padding:2px 0; }
+  body.ime-mode #kbd .key { min-height:36px; }
+  body.ime-mode .key .hint { left:3px; top:2px; }
+  body.ime-mode #function-row button { padding-inline:2px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode main { min-height:100dvh; height:100dvh; }
+  body.ime-mode #kbd { gap:2px; padding:1px 0; }
+  body.ime-mode #kbd .key { min-height:26px; max-height:40px; }
+  body.ime-mode #function-row,
+  body.ime-mode.is-composing #candidate-strip { min-height:28px; }
+  body.ime-mode #function-row button,
+  body.ime-mode #candidate-strip #candidate-expand { min-height:28px; height:28px; }
+}
