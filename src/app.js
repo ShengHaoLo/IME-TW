@@ -977,8 +977,8 @@ function updateSpaceLanguageLabel() {
   spaceButton.title = resolved.title;
 }
 
-// ---- Space bar: tap = space / pick; swipe (or long-press + slide) = move through candidates or the caret, release
-// confirms; long-press opens a popup to drag candidates (while composing) or languages into a new order ----
+// ---- Space bar: tap = space / confirm highlighted candidate; swipe = move the highlight only.
+// Long-press opens Android's IME picker, or the web fallback popup.
 
 const STEP_PX = 22; // horizontal slide per step
 const SLIDE_START_PX = 12; // a swipe this wide on the space bar starts moving through candidates
@@ -1116,7 +1116,7 @@ function buildKeyboard() {
     else setShift(!state.shift);
   });
   shiftBtn.setAttribute('aria-label', state.kbd === 'qwerty' && state.layer === 'abc' ? '切換大小寫 Shift' : '變體切換 Shift');
-  shiftBtn.setAttribute('aria-pressed', String(state.shift));
+  shiftBtn.setAttribute('aria-pressed', String(shiftBehavior(state.kbd, state.layer) === 'caps' ? state.caps : state.shift));
   capsBtn = actionKey(state.lock ? 'AA' : 'Aa', 'fn', toggleCaps);
   capsBtn.setAttribute('aria-pressed', String(state.caps));
   capsBtn.setAttribute('aria-label', '大寫（連點兩下鎖定）');
