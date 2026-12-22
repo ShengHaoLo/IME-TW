@@ -101,7 +101,18 @@ dump ime-ui-composing
 # before the candidate is committed (the screenshot captures the underline).
 grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
 echo 'SMOKE PASS: composing text tai5 visible before commit'
-tap_frac 0.50 0.875  # space / commit (bottom row)
+# Space uses a deliberate-touch duration floor in the web IME. A zero-distance
+# swipe generates a press/release with enough duration while keeping the
+# pointer stationary; a very short adb tap is intentionally ignored as a graze.
+press_frac() {
+  local x y
+  x=$(python3 -c "print(int($W*$1))")
+  y=$(python3 -c "print(int($H*$2))")
+  echo "press $1,$2 -> $x,$y for 150ms"
+  adb shell input swipe "$x" "$y" "$x" "$y" 150
+  sleep 0.8
+}
+press_frac 0.50 0.875  # space / commit (bottom row)
 sleep 1
 snap ime-committed
 dump ime-ui-after
