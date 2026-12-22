@@ -53,6 +53,7 @@ const state = {
   glideFor: '',     // buffer the glide candidates below belong to
   glideCands: null, // candidates from glide alternatives, while buffer === glideFor
   candidatePage: false,
+  candidateWordOnly: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -306,7 +307,10 @@ function render() {
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const all = $('candidate-all');
   if (all) {
-    all.replaceChildren(...[...list.children].map((node, i) => {
+    const source = state.buffer ? state.cands : state.sugg;
+    const nodes = [...list.children].map((node, i) => ({ node, i })).filter(({ i }) =>
+      !state.candidateWordOnly || graphemes(source[i]?.text || '').length > 1);
+    all.replaceChildren(...nodes.map(({ node, i }) => {
       const clone = node.cloneNode(true);
       clone.dataset.index = String(i);
       return clone;
@@ -439,11 +443,14 @@ $('candidate-input')?.addEventListener('click', () => {
   render();
 });
 $('candidate-correction')?.addEventListener('click', () => {
-  store.set('typo', true);
+  const enabled = store.get('typo') !== false;
+  store.set('typo', !enabled);
+  $('candidate-correction')?.setAttribute('aria-pressed', String(!enabled));
   refresh();
 });
 $('candidate-words')?.addEventListener('click', () => {
-  state.candidatePage = false;
+  state.candidateWordOnly = !state.candidateWordOnly;
+  $('candidate-words')?.setAttribute('aria-pressed', String(state.candidateWordOnly));
   render();
 });
 
