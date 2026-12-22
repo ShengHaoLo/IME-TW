@@ -191,3 +191,7 @@ body.ime-mode #candidate-expand { min-height:30px; }
 #function-row button { min-height:34px; padding:.15rem .55rem; font-size:.82rem; border:0; background:transparent; color:var(--muted); }
 #function-row button:first-child { font-size:1.05rem; }
 body.ime-mode #function-row { display:flex; }
+
+#candidate-strip { display:flex; align-items:center; gap:.2rem; min-width:0; }
+#candidate-strip #cands { flex:1 1 auto; min-width:0; }
+#candidate-strip #candidate-expand { flex:0 0 34px; width:34px; height:40px; margin:0; padding:0; font-size:1rem; }
