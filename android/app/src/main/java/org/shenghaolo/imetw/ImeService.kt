@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -24,6 +26,7 @@ import androidx.webkit.WebViewAssetLoader
 open class ImeService : InputMethodService() {
     protected open val keyboardMode: String = "qwerty"
     private var webView: WebView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     // True while the current field is a password field or the host app
     // asked for no personalized learning (#22). The keyboard JS reads
@@ -34,27 +37,31 @@ open class ImeService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface fun commit(text: String) {
-            currentInputConnection?.commitText(text, 1)
+            mainHandler.post { currentInputConnection?.commitText(text, 1) }
         }
         // Keep the unconfirmed buffer in the host editor's composing region.
         // Android supplies the native underline and replaces this span on update.
         @JavascriptInterface fun setComposingText(text: String) {
-            currentInputConnection?.setComposingText(text, 1)
+            mainHandler.post { currentInputConnection?.setComposingText(text, 1) }
         }
         @JavascriptInterface fun finishComposingText() {
-            currentInputConnection?.finishComposingText()
+            mainHandler.post { currentInputConnection?.finishComposingText() }
         }
         @JavascriptInterface fun deleteBefore() {
-            val ic = currentInputConnection ?: return
-            val sel = ic.getSelectedText(0)
-            if (!sel.isNullOrEmpty()) ic.commitText("", 1)
-            else ic.deleteSurroundingText(1, 0)
+            mainHandler.post {
+                val ic = currentInputConnection ?: return@post
+                val sel = ic.getSelectedText(0)
+                if (!sel.isNullOrEmpty()) ic.commitText("", 1)
+                else ic.deleteSurroundingText(1, 0)
+            }
         }
         @JavascriptInterface fun moveCaret(d: Int) {
-            val code = if (d < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-            repeat(kotlin.math.abs(d)) {
-                currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-                currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+            mainHandler.post {
+                val code = if (d < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                repeat(kotlin.math.abs(d)) {
+                    currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                    currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                }
             }
         }
         // Language priority shared with the app settings screen.
@@ -152,7 +159,8 @@ open class ImeService : InputMethodService() {
             orientation = LinearLayout.VERTICAL
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                0,
+                1f,
             ))
             addView(spacer)
         }
