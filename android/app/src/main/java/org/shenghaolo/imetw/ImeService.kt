@@ -35,6 +35,14 @@ class ImeService : InputMethodService() {
         @JavascriptInterface fun commit(text: String) {
             currentInputConnection?.commitText(text, 1)
         }
+        // Keep the unconfirmed buffer in the host editor's composing region.
+        // Android supplies the native underline and replaces this span on update.
+        @JavascriptInterface fun setComposingText(text: String) {
+            currentInputConnection?.setComposingText(text, 1)
+        }
+        @JavascriptInterface fun finishComposingText() {
+            currentInputConnection?.finishComposingText()
+        }
         @JavascriptInterface fun deleteBefore() {
             val ic = currentInputConnection ?: return
             val sel = ic.getSelectedText(0)
@@ -167,6 +175,8 @@ class ImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         updateSensitive(info)
+        // A newly focused field must never inherit the previous field's composition.
+        webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
         // Pick up language-order changes made in the app settings screen.
         webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
         applyDynamicColors()
@@ -174,6 +184,7 @@ class ImeService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        currentInputConnection?.finishComposingText()
         // Do not carry a stale sensitive flag into the next field; the
         // next onStartInput(View) sets it from that field's EditorInfo.
         sensitiveField = false
