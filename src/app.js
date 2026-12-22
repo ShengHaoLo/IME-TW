@@ -221,13 +221,18 @@ function personalise(list) {
   return list.map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
 }
 
+let lastComposingText = IME ? '' : null;
+function syncComposingText() {
+  if (!IME || state.buffer === lastComposingText) return;
+  if (state.buffer) IME.setComposingText?.(state.buffer);
+  else IME.finishComposingText?.();
+  lastComposingText = state.buffer;
+}
+
 function refresh() {
-  // Mirror the unconfirmed buffer into the host editor. Android renders
-  // composing text with its native underline; the standalone web pad is unchanged.
-  if (IME) {
-    if (state.buffer) IME.setComposingText?.(state.buffer);
-    else IME.finishComposingText?.();
-  }
+  // Update the host composing span only when its text actually changes.
+  // Avoid duplicate InputConnection transactions during UI-only renders.
+  syncComposingText();
   // Glide alternatives stay until the buffer changes (typing, backspace
   // or committing all change it, which drops back to normal candidates).
   if (state.buffer && state.glideCands && state.glideFor === state.buffer) {
@@ -259,6 +264,7 @@ function suggest() {
 }
 
 function render() {
+  document.body.classList.toggle('is-composing', Boolean(state.buffer));
   $('buffer').textContent = state.buffer;
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
@@ -306,6 +312,7 @@ function render() {
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  updateSpaceLanguageLabel();
   const all = $('candidate-all');
   if (all) {
     const source = state.buffer ? state.cands : state.sugg;
@@ -579,7 +586,6 @@ function press(key) {
       return true;
     case 'Escape':
       // Escape cancels rather than commits the host editor's composing span.
-      if (IME) IME.setComposingText?.('');
       state.buffer = ''; refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
@@ -627,6 +633,7 @@ function setShift(on) {
 function setCaps(on) {
   state.caps = on;
   if (!on) state.lock = false;
+  shiftBtn?.setAttribute('aria-pressed', String(on));
   capsBtn?.setAttribute('aria-pressed', String(on));
   if (capsBtn) capsBtn.textContent = state.lock ? 'AA' : 'Aa';
   $('kbd').classList.toggle('caps', on);
@@ -959,6 +966,17 @@ function actionKey(label, cls, fn, { repeat = false } = {}) {
   return b;
 }
 
+let spaceButton = null;
+function updateSpaceLanguageLabel() {
+  if (!spaceButton) return;
+  const list = state.buffer ? state.cands : state.sugg;
+  const candidate = list[state.sel] || list[0];
+  const language = candidate?.langs?.[0] || activeOrder()[0];
+  const label = LANG_NAME[language] || '語言';
+  spaceButton.textContent = label;
+  spaceButton.title = candidate?.langs?.map((code) => LANG_NAME[code]).filter(Boolean).join('、') || label;
+}
+
 // ---- Space bar: tap = space / pick; swipe (or long-press + slide) = move through candidates or the caret, release
 // confirms; long-press opens a popup to drag candidates (while composing) or languages into a new order ----
 
@@ -988,7 +1006,8 @@ function spaceKey() {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key wide';
-  b.textContent = 'English (US)';
+  b.textContent = activeOrder().length ? LANG_NAME[activeOrder()[0]] : '語言';
+  spaceButton = b;
   let timer = null;
   let held = false;
   let sliding = false;
@@ -1070,7 +1089,7 @@ function spaceKey() {
     // must not lose the commit the user was holding: if the press was
     // clearly deliberate (>=300ms), commit once anyway. Short cancels
     // (system took a fresh touch) do not commit.
-    else if (state.on && state.buffer && (!cancelled || heldMs >= 300)) commit();
+    // Sliding only changes the highlighted candidate. A later space tap commits it.
     closePops();
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
@@ -1092,11 +1111,11 @@ function backspace() {
 
 function buildKeyboard() {
   shiftBtn = actionKey('⇧', 'fn', () => {
-    const on = !state.shift;
     state.cycle = null;
-    setShift(on);
+    if (state.kbd === 'qwerty' && state.layer === 'abc') toggleCaps();
+    else setShift(!state.shift);
   });
-  shiftBtn.setAttribute('aria-label', '變體切換 Shift');
+  shiftBtn.setAttribute('aria-label', state.kbd === 'qwerty' && state.layer === 'abc' ? '切換大小寫 Shift' : '變體切換 Shift');
   shiftBtn.setAttribute('aria-pressed', String(state.shift));
   capsBtn = actionKey(state.lock ? 'AA' : 'Aa', 'fn', toggleCaps);
   capsBtn.setAttribute('aria-pressed', String(state.caps));
@@ -1199,7 +1218,6 @@ function setActive(lang, on) {
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
-  if (IME && state.buffer) IME.setComposingText?.('');
   state.buffer = '';
   state.cycle = null;
   refresh();
@@ -1211,7 +1229,6 @@ window.__imeSetSensitive = (on) => {
   state.sensitive = next;
   lastWord = '';
   prevWord2 = '';
-  if (IME && state.buffer) IME.setComposingText?.('');
   state.buffer = '';
   state.cycle = null;
   document.body.classList.toggle('sensitive-field', next);
