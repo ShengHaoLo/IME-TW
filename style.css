@@ -210,3 +210,18 @@ body.ime-mode #candidate-expand { min-height: 36px; }
 /* Prevent transient pressed transforms from making the Android WebView
    keyboard appear to pulse during rapid pointer events. */
 body.ime-mode .key { transition: none; }
+
+/* Compact docked keyboard for landscape/short-height devices. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.ime-mode main { padding: 0; }
+  body.ime-mode #composer,
+  body.ime-mode #function-row,
+  body.ime-mode.is-composing #candidate-strip { min-height: 24px; }
+  body.ime-mode #function-row button { min-height: 22px; padding: 0 .35rem; }
+  body.ime-mode #kbd { gap: 1px; }
+  body.ime-mode #kbd .row { gap: 2px; }
+  body.ime-mode .key { height: 24px; font-size: .85rem; }
+  body.ime-mode #cands li { min-height: 24px; padding: .1rem .3rem; font-size: .9rem; }
+  body.ime-mode #candidate-strip #cands { min-height: 24px; }
+  body.ime-mode #candidate-expand { min-height: 24px; height: 24px; }
+}
