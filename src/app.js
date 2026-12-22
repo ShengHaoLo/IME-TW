@@ -412,6 +412,41 @@ function setupCandidateStrip() {
   list.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 setupCandidateStrip();
+$('candidate-expand')?.addEventListener('click', () => {
+  state.candidatePage = !state.candidatePage;
+  render();
+});
+$('candidate-all')?.addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-index]');
+  if (!li) return;
+  const i = Number(li.dataset.index);
+  if (state.buffer) commit(i);
+  else if (state.sugg[i]) acceptSuggestion(state.sugg[i]);
+  state.candidatePage = false;
+  render();
+});
+$('candidate-up')?.addEventListener('click', () => { moveSelection(-1); render(); });
+$('candidate-down')?.addEventListener('click', () => { moveSelection(1); render(); });
+$('candidate-enter')?.addEventListener('click', () => {
+  if (state.buffer) commit(state.sel);
+  else insert(String.fromCharCode(10));
+  state.candidatePage = false;
+  render();
+});
+$('candidate-input')?.addEventListener('click', () => {
+  commitRaw();
+  state.candidatePage = false;
+  render();
+});
+$('candidate-correction')?.addEventListener('click', () => {
+  store.set('typo', true);
+  refresh();
+});
+$('candidate-words')?.addEventListener('click', () => {
+  state.candidatePage = false;
+  render();
+});
+
 
 function learnWord(text) {
   if (!isLearningAllowed(state.sensitive)) return;
