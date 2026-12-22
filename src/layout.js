@@ -212,7 +212,7 @@ export function createDoubleTap() {
         // Closed cycle: next state, or back to plain symbol.
         const states = CYCLES[key] || (plan.from === key ? [...(DACHEN_EXTRA[key] || '')] : []);
         const idx = states.indexOf(plan.to);
-        const nextTo = idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
+        const nextTo = idx < 0 && states.length ? states[0] : idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
         const next = { from: plan.to, to: nextTo, preview: nextTo };
         pending = { key, plan: next, at: now };
         return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
