@@ -101,7 +101,8 @@ if (IME?.setOff && !bridgeGet('off') && state.off.length) store.set('off', state
 if (IND_LANGS.some(([c]) => c === store.get('ind'))) state.ind = store.get('ind');
 state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
-if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = ['qwerty', 'dachen'].includes(IME?.getKbdMode?.()) ? IME.getKbdMode() : (store.get('kbd') || 'qwerty');
+const imeMode = IME?.getKbdMode?.();
+state.kbd = ['qwerty', 'dachen'].includes(imeMode) ? imeMode : (['qwerty', 'dachen'].includes(store.get('kbd')) ? store.get('kbd') : 'qwerty');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
