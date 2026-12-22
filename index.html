@@ -34,6 +34,12 @@
     <textarea id="pad" placeholder="在這裡寫下你的故事… Write your story here…" aria-label="書寫區" spellcheck="false" autofocus></textarea>
 
     <div id="composer" aria-live="polite">
+      <div id="function-row" aria-label="輸入法功能列">
+        <button id="function-menu" type="button" aria-label="功能選單">☰</button>
+        <button id="function-clipboard" type="button">剪貼簿</button>
+        <button id="function-language" type="button">語言</button>
+        <button id="function-settings" type="button">設定</button>
+      </div>
       <div id="buffer"></div>
       <ol id="cands"></ol>
       <button id="candidate-expand" class="candidate-expand" type="button" aria-expanded="false">更多候選 ▾</button>
