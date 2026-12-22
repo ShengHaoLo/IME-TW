@@ -959,7 +959,7 @@ function spaceKey() {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key wide';
-  b.textContent = '空白 / 選字';
+  b.textContent = 'English (US)';
   let timer = null;
   let held = false;
   let sliding = false;
@@ -1101,8 +1101,8 @@ function buildKeyboard() {
       row(...chars(DACHEN_ROWS[2], tapSymbol)),
       row(shiftBtn, ...chars(DACHEN_ROWS[3], tapSymbol), back),
       row(
-        actionKey('EN', 'fn', () => setKbd('qwerty')),
-        actionKey('符', 'fn', layer('sym')),
+        actionKey('😊', 'fn', () => { openMenu(); $('emoji-grid')?.scrollIntoView({block:'center'}); }),
+        actionKey('?123', 'fn', layer('sym')),
         characterKey(',', typePunct),
         space,
         characterKey('.', typePunct),
@@ -1117,12 +1117,10 @@ function buildKeyboard() {
     row(...chars(ROWS[2])),
     row(shiftBtn, ...chars(ROWS[3]), back),
     row(
-      capsBtn,
-      actionKey('符', 'fn', layer('sym')),
+      actionKey('😊', 'fn', () => { openMenu(); $('emoji-grid')?.scrollIntoView({block:'center'}); }),
+      actionKey('?123', 'fn', layer('sym')),
       characterKey(',', typePunct),
-      characterKey("'"),
       space,
-      characterKey('-'),
       characterKey('.', typePunct),
       enter,
     ),
