@@ -176,3 +176,18 @@ for (const viewport of [{width:320,height:740},{width:360,height:800},{width:390
     }
   });
 }
+
+
+test('settings sheet exposes content instead of collapsing to a short strip', async ({ page }) => {
+  await openIme(page, 320, 740);
+  await page.locator('#function-settings').click();
+  const sheet = page.locator('#settings-panel .settings-sheet');
+  await expect(sheet).toBeVisible();
+  const box = await sheet.boundingBox();
+  expect(box.height).toBeGreaterThan(220);
+  expect(box.height).toBeLessThanOrEqual(740);
+  await expect(page.locator('[data-settings-tab="layout"]')).toBeVisible();
+  await page.locator('[data-settings-tab="layout"]').click();
+  await expect(page.locator('[data-settings-panel="layout"]')).toBeVisible();
+  await page.locator('#settings-close').click();
+});
