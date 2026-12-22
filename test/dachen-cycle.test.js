@@ -37,3 +37,13 @@ test('Dachen keys with multiple extended variants cycle and restart after base',
   assert.equal(cycle.press('ㄇ', 4, '').target, 'ㄇ');
   assert.equal(cycle.press('ㄇ', 5, '').target, 'ㆬ');
 });
+
+test('Dachen three-variant keys traverse every extended symbol before looping', () => {
+  const cycle = createDoubleTap();
+  assert.equal(cycle.press('ㄋ', 1, '').target, 'ㆭ');
+  assert.equal(cycle.press('ㄋ', 2, '').target, 'ㆭ');
+  assert.equal(cycle.press('ㄋ', 3, '').target, 'ㄫ');
+  assert.equal(cycle.press('ㄋ', 4, '').target, 'ⁿ');
+  assert.equal(cycle.press('ㄋ', 5, '').target, 'ㄋ');
+  assert.equal(cycle.press('ㄋ', 6, '').target, 'ㆭ');
+});
