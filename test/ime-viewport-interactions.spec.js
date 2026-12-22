@@ -191,3 +191,35 @@ test('settings sheet exposes content instead of collapsing to a short strip', as
   await expect(page.locator('[data-settings-panel="layout"]')).toBeVisible();
   await page.locator('#settings-close').click();
 });
+
+test('Dachen spacebar enters first tone before candidate commit', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄅ"]'));
+  const space = page.locator('#kbd .key.wide');
+  await expect(space).toBeVisible();
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toContainText('ㄅ');
+  await space.click();
+  await expect(page.locator('#buffer')).toContainText('ˉ');
+  await space.click();
+  await expect(page.locator('#buffer')).toBeEmpty();
+});
+
+test('expanded candidate items receive taps without click-through', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await page.locator('#candidate-expand').click();
+  const panel = page.locator('#candidate-page');
+  await expect(panel).toBeVisible();
+  const first = page.locator('#candidate-all li').first();
+  await expect(first).toBeVisible();
+  const target = await first.boundingBox();
+  const toolbar = await page.locator('#function-row').boundingBox();
+  expect(target.y + target.height).toBeLessThanOrEqual(toolbar.y + toolbar.height + 2);
+  await first.click();
+  await expect(panel).toBeHidden();
+});
