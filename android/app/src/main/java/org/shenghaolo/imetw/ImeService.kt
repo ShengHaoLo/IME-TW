@@ -67,7 +67,7 @@ open class ImeService : InputMethodService() {
         @JavascriptInterface fun getKbdMode(): String = keyboardMode
         @JavascriptInterface fun showInputMethodPicker() {
             val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-            runOnUiThread { imm?.showInputMethodPicker() }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { imm?.showInputMethodPicker() }
         }
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
         @JavascriptInterface fun getHakDialect(): String = SettingsStore.hakDialect(this@ImeService)
