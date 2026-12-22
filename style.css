@@ -174,7 +174,7 @@ body[data-onehand="right"] #composer, body[data-onehand="right"] #hint, body[dat
 #cands li small.glide { color: var(--accent); }
 
 /* Gboard-like expanded candidate page */
-body.ime-mode #buffer { display: none; }
+body.ime-mode #buffer, body.ime-mode #hint { display: none; }
 #composer { position: relative; }
 #candidate-expand { display: block; margin: .15rem 0 0 auto; padding: .15rem .55rem; font-size: .78rem; color: var(--muted); }
 #candidate-page { position: absolute; z-index: 15; left: 0; right: 0; bottom: calc(100% + .35rem); max-height: min(62vh, 28rem); overflow: auto; padding: .5rem; background: var(--bg); border: 1px solid var(--key-border); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.28); }
