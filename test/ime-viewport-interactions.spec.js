@@ -89,11 +89,6 @@ test('symbol slash stays to the right of period after candidate state changes', 
 
 test('menu and settings are distinct; settings tabs switch content', async ({ page }) => {
   await openIme(page, 390, 844);
-  await page.locator('#kbd .key[data-key="t"]').click();
-  await page.locator('#kbd .key[data-key="a"]').click();
-  await page.locator('#kbd .key[data-key="i"]').click();
-  await page.locator('#kbd .key[data-key="5"]').click();
-  await expect(page.locator('#buffer')).toContainText('tai5');
   await page.locator('#function-settings').click();
   await expect(page.locator('#settings-panel')).toBeVisible();
   await expect(page.locator('#menu')).toBeHidden();
@@ -104,20 +99,31 @@ test('menu and settings are distinct; settings tabs switch content', async ({ pa
   await expect(page.locator('#settings-panel')).toBeHidden();
   await page.locator('#function-menu').click();
   await expect(page.locator('#menu')).toBeVisible();
-  await expect(page.locator('#buffer')).toContainText('tai5');
   await expect(page.locator('#settings-panel')).toBeHidden();
+});
+
+test('opening the emoji menu preserves an active composition', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key[data-key="t"]').click();
+  await page.locator('#kbd .key[data-key="a"]').click();
+  await page.locator('#kbd .key[data-key="i"]').click();
+  await page.locator('#kbd .key[data-key="5"]').click();
+  await expect(page.locator('#buffer')).toContainText('tai5');
+  await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#buffer')).toContainText('tai5');
 });
 
 test('language picker and candidate expansion expose state changes', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.locator('#function-language').click();
   await expect(page.locator('#prio-pop')).toBeVisible();
-  await page.locator('body').dispatchEvent('pointerdown');
+  await page.mouse.click(5, 5);
   await page.locator('#kbd .key[data-key="t"]').click();
   await page.locator('#kbd .key[data-key="a"]').click();
   await page.locator('#kbd .key[data-key="i"]').click();
   await page.locator('#kbd .key[data-key="5"]').click();
-  await page.locator('#candidate-expand').click();
+  await page.locator('#candidate-expand').dispatchEvent('pointerdown');
   await expect(page.locator('#candidate-expand')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#candidate-page')).toBeVisible();
 });
