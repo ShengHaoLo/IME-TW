@@ -195,3 +195,18 @@ body.ime-mode #function-row { display:flex; }
 #candidate-strip { display:flex; align-items:center; gap:.2rem; min-width:0; }
 #candidate-strip #cands { flex:1 1 auto; min-width:0; }
 #candidate-strip #candidate-expand { flex:0 0 34px; width:34px; height:40px; margin:0; padding:0; font-size:1rem; }
+
+/* Android IME: reserve the top band for shortcuts while idle, and use it
+   for candidates only during composition. Keep both states the same height. */
+body.ime-mode:not(.is-composing) #candidate-strip { display: none; }
+body.ime-mode.is-composing #function-row { display: none; }
+body.ime-mode:not(.is-composing) #function-row { display: flex; min-height: 40px; }
+body.ime-mode.is-composing #candidate-strip { display: flex; min-height: 40px; }
+body.ime-mode #composer { min-height: 40px; }
+body.ime-mode #function-row { border-bottom: 0; padding-bottom: 0; }
+body.ime-mode #candidate-strip #cands { min-height: 40px; }
+body.ime-mode #candidate-expand { min-height: 36px; }
+
+/* Prevent transient pressed transforms from making the Android WebView
+   keyboard appear to pulse during rapid pointer events. */
+body.ime-mode .key { transition: none; }
