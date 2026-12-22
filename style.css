@@ -571,3 +571,12 @@ body.ime-mode #kbd .key { min-height: 0; height: 100%; }
   body.ime-mode #candidate-strip #cands { height: 30px; min-height: 30px; max-height: 30px; flex-basis: 30px; }
   body.ime-mode #candidate-strip #candidate-expand { height: 28px; min-height: 28px; }
 }
+
+/* The previous compact override capped settings at 150px; this panel must
+   expose its full tab content and scroll internally instead of clipping it. */
+body.ime-mode.settings-open #settings-panel .settings-sheet {
+  max-height: min(82dvh, 680px);
+  min-height: min(42dvh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
