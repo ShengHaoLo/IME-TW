@@ -8,6 +8,7 @@ import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
+import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, topBandMode } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -264,7 +265,7 @@ function suggest() {
 }
 
 function render() {
-  document.body.classList.toggle('is-composing', Boolean(state.buffer));
+  document.body.classList.toggle('is-composing', topBandMode(state.buffer) === 'candidates');
   $('buffer').textContent = state.buffer;
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
@@ -971,10 +972,9 @@ function updateSpaceLanguageLabel() {
   if (!spaceButton) return;
   const list = state.buffer ? state.cands : state.sugg;
   const candidate = list[state.sel] || list[0];
-  const language = candidate?.langs?.[0] || activeOrder()[0];
-  const label = LANG_NAME[language] || '語言';
-  spaceButton.textContent = label;
-  spaceButton.title = candidate?.langs?.map((code) => LANG_NAME[code]).filter(Boolean).join('、') || label;
+  const resolved = candidateLanguage(candidate, activeOrder()[0], LANG_NAME);
+  spaceButton.textContent = resolved.label;
+  spaceButton.title = resolved.title;
 }
 
 // ---- Space bar: tap = space / pick; swipe (or long-press + slide) = move through candidates or the caret, release
@@ -1073,7 +1073,7 @@ function spaceKey() {
     if (!held && !sliding) {
       // Tap = space / pick, with a short duration floor for touch so a
       // graze while reaching for the keyboard does not commit.
-      if (!cancelled && (downMouse || heldMs >= COMMIT_KEY_MIN_DURATION_MS)) {
+      if (shouldCommitSpaceTap({ held, sliding, systemPicker, cancelled, heldMs, minDuration: COMMIT_KEY_MIN_DURATION_MS, mouse: downMouse })) {
         state.cycle = null;
         if (!press(' ')) insert(' ');
       }
@@ -1112,7 +1112,7 @@ function backspace() {
 function buildKeyboard() {
   shiftBtn = actionKey('⇧', 'fn', () => {
     state.cycle = null;
-    if (state.kbd === 'qwerty' && state.layer === 'abc') toggleCaps();
+    if (shiftBehavior(state.kbd, state.layer) === 'caps') toggleCaps();
     else setShift(!state.shift);
   });
   shiftBtn.setAttribute('aria-label', state.kbd === 'qwerty' && state.layer === 'abc' ? '切換大小寫 Shift' : '變體切換 Shift');
