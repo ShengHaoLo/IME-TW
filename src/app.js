@@ -980,8 +980,11 @@ function updateSpaceLanguageLabel() {
   const list = state.buffer ? state.cands : state.sugg;
   const candidate = list[state.sel] || list[0];
   const resolved = candidateLanguage(candidate, activeOrder()[0], LANG_NAME);
-  spaceButton.textContent = resolved.label;
-  spaceButton.title = resolved.title;
+  const active = activeOrder()[0];
+  const label = active ? langLabel(active) : resolved.label;
+  spaceButton.textContent = label;
+  spaceButton.title = resolved.title || label;
+  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}`);
 }
 
 // ---- Space bar: tap = space / confirm highlighted candidate; swipe = move the highlight only.
@@ -1082,7 +1085,13 @@ function spaceKey() {
       // graze while reaching for the keyboard does not commit.
       if (shouldCommitSpaceTap({ held, sliding, systemPicker, cancelled, heldMs, minDuration: COMMIT_KEY_MIN_DURATION_MS, mouse: downMouse })) {
         state.cycle = null;
-        if (!press(' ')) insert(' ');
+        if (state.kbd === 'dachen' && state.buffer) {
+          // In Dachen composition, the first space tap supplies the
+          // high-level tone; only a subsequent tap selects the candidate.
+          const hasTone = /[ˉˊˇˋ˫˪˙]/u.test(state.buffer);
+          if (!hasTone) emit('ˉ');
+          else commit();
+        } else if (!press(' ')) insert(' ');
       }
       return;
     }
