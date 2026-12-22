@@ -1,12 +1,30 @@
 name: Android emulator smoke test
 on:
   push:
-    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**']
+    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'test/**']
     paths: ['android/**', 'src/**', 'test/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android-emulator.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser test runner
+        run: npm install --no-save @playwright/test@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local app
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/ime-http.log 2>&1 &
+          echo $! > /tmp/ime-http.pid
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+      - name: Run real viewport and interaction tests
+        run: npx playwright test
   emulator-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 30
