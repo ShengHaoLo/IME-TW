@@ -131,15 +131,23 @@ export const SYM_ROWS = ['，。、？！：；…～—', '「」『』（）�
 // ㄓ/ㄗ third tap (ㄓㄓ/ㄗㄗ). ㆳㆸ-ㆿ removed from cycles (dictionary
 // never uses them; still in symbol variants).
 // 族語入聲聲母: ㄎ->ㆶ (q), ㄏ->ㆷ ('), ㄍ->ㆣ->ㆻ (^), ㄉ->ㆵ (ṟ), ㄩ->ㆨ (ʉ).
-export const CYCLES = {
-  'ㄅ': ['ㆠ'], 'ㄍ': ['ㆣ', 'ㆻ'], 'ㄗ': ['ㆡ', 'ㄗㄗ'], 'ㄐ': ['ㆢ'], 'ㄓ': ['ㄭ', 'ㄓㄓ'],
-  'ㄎ': ['ㆶ'], 'ㄏ': ['ㆷ'], 'ㄉ': ['ㆵ'], 'ㄩ': ['ㆨ'],
-  'ㄚ': ['ㆩ'], 'ㄛ': ['ㆦ', 'ㆧ'], 'ㄜ': ['ㆥ'], 'ㄧ': ['ㆪ', 'ㆨ'], 'ㄨ': ['ㆫ'],
-  'ㄞ': ['ㆮ'], 'ㄠ': ['ㆯ'], 'ㄝ': ['ㆤ'],
-  // Tone cycles: ˊ陽平 -> ˥高聲調 -> back; ˇ陰上->ˋ陽上->back;
-  // ˋ陰去->˫陽去->back; ˙->˪陰入->˫陽入->back (臺/客; 華語 ˊ 仍陽平第一義).
-  'ˊ': ['˥'], 'ˇ': ['ˋ'], 'ˋ': ['˫'], '˙': ['˪', '˫'],
+// User-approved Dachen phonological access sequences. These are input
+// access groups; language adapters remain responsible for phonological validity.
+export const CONSONANT_SEQUENCES = {
+  'ㄅ': ['ㆠ', 'ㆴ'], 'ㄈ': ['ㄪ'], 'ㄉ': ['ㄉ̥', 'ㆵ'], 'ㄌ': ['ㆹ'],
+  'ㄍ': ['ㆣ', 'ㆻ'], 'ㄎ': ['ㄫ', 'ㆶ'], 'ㄏ': ['ㆸ', 'ㆷ'],
+  'ㄐ': ['ㆢ'], 'ㄑ': ['ㄬ'], 'ㄒ': ['ㆺ'], 'ㄗ': ['ㆡ'],
 };
+export const RIME_SEQUENCES = {
+  'ㄧ': ['ㆪ'], 'ㄨ': ['ㆫ'], 'ㄩ': ['ㆨ'], 'ㄚ': ['ㆩ'],
+  'ㄛ': ['ㆦ'], 'ㄜ': ['ㆧ'], 'ㄝ': ['ㆤ'], 'ㄞ': ['ㆮ'],
+  'ㄟ': ['ㆥ'], 'ㄠ': ['ㆯ'], 'ㄡ': ['ㆱ'], 'ㄢ': ['ㆰ'],
+  'ㄣ': ['ㆬ'], 'ㄤ': ['ㆭ'], 'ㄥ': ['ㆲ'], 'ㄦ': ['ㄭ'],
+};
+export const CYCLES = Object.fromEntries(
+  Object.entries({ ...CONSONANT_SEQUENCES, ...RIME_SEQUENCES })
+    .map(([base, variants]) => [base, variants]),
+);
 export const DOUBLE_TAP = Object.fromEntries(
   Object.entries(CYCLES).map(([k, v]) => [k, v[0]]),
 );
