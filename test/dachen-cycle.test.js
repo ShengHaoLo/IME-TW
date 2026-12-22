@@ -56,3 +56,17 @@ test('output candidates distinguish transliteration from semantic translation', 
   assert.equal(meaning.kind,'semantic-equivalent');
   assert.throws(() => outputCandidate({input:'x',value:'y',script:'han',kind:'made-up',language:'nan'}));
 });
+
+test('every configured variant sequence reaches its final member without wrapping', () => {
+  for (const [base, variants] of Object.entries({ ...CONSONANT_SEQUENCES, ...RIME_SEQUENCES })) {
+    const cycle = createDoubleTap();
+    assert.equal(cycle.press(base, 1).action, 'plain', base);
+    for (let i = 0; i < variants.length; i++) {
+      const result = cycle.press(base, i + 2);
+      assert.equal(result.action, 'convert', base);
+      assert.equal(result.target, variants[i], base);
+    }
+    assert.equal(cycle.pending(), null, base);
+    assert.equal(cycle.press(base, variants.length + 2).action, 'plain', base);
+  }
+});
