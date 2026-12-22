@@ -157,6 +157,10 @@ open class ImeService : InputMethodService() {
         val root = LinearLayout(this).apply {
             setBackgroundColor(bgColor())
             orientation = LinearLayout.VERTICAL
+            // The IME input frame measures this root as wrap-content. A
+            // weighted WebView without a minimum could collapse to the
+            // spacer height, or be remeasured on every composing-row change.
+            minimumHeight = (332 * density).toInt()
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
