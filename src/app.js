@@ -1098,6 +1098,7 @@ function buildKeyboard() {
     const fw = actionKey(state.fullwidth ? '全' : '半', 'fn', () => setFullwidth(!state.fullwidth));
     fw.setAttribute('aria-label', '全形／半形標點');
     $('kbd').replaceChildren(
+      row(...chars('1234567890')),
       row(...chars(SYM_ROWS[0], tapSymbol)),
       row(...chars(SYM_ROWS[1], tapSymbol)),
       row(...chars(SYM_ROWS[2], tapSymbol)),
