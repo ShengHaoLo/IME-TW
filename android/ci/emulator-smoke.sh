@@ -85,9 +85,11 @@ dump ime-ui-keyboard
 
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
-tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
-# Coordinates follow the responsive keyboard rows in the captured emulator
-# viewport: QWERTY row, home row, QWERTY row, then number row.
+tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
+# Coordinates are normalized against the full emulator display. The first
+# key press reveals the candidate strip; the keyboard flex layout keeps the
+# key rows anchored to the same normalized bands in this viewport. Use true
+# tap events (not zero-distance swipes) to avoid gesture recognizer ambiguity.
 tap_frac 0.45 0.700  # t (top alphabet row)
 tap_frac 0.08 0.758  # a (home row)
 tap_frac 0.73 0.700  # i (top alphabet row)
