@@ -1299,7 +1299,7 @@ function renderPriority() {
       return li;
     }));
   }
-  $('prio-strip').textContent = `優先：${activeOrder().map((l) => LANG_BADGE[l]).join(' › ')
+  $('prio-strip').textContent = `優先：${activeOrder().map((l) => LANG_BADGE[l]).join(' › ')}`;
   const languageList = $('language-list');
   if (languageList) {
     languageList.replaceChildren(...state.order.map((l) => {
