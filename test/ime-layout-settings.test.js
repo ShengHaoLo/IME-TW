@@ -26,8 +26,12 @@ test('settings are split into short category panels', () => {
 });
 
 test('candidate expansion and language controls use touch-safe handlers', () => {
-  assert.match(app, /candidate-expand'\)\?\.addEventListener\('pointerdown'/);
-  assert.match(app, /function-language'\)\?\.addEventListener\('pointerdown'/);
+  assert.match(app, /candidate-expand'\)\?\.addEventListener\('click'/);
+  assert.match(app, /function-language'\)\?\.addEventListener\('click'/);
+  assert.match(html, /id="language-panel"/);
+  assert.match(html, /id="emoji-panel"/);
+  assert.match(app, /function openLanguagePanel\(\)/);
+  assert.match(app, /function openEmojiPanel\(\)/);
 });
 
 test('IME keyboard is full width unless one-hand mode is explicitly selected', () => {
