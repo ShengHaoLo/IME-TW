@@ -60,11 +60,16 @@ const EXTRA = {
 
 // Extended Bopomofo for Hokkien sits under the plain Bopomofo letter it resembles (long-press or ⇧).
 const DACHEN_EXTRA = {
-  ㄅ: 'ㆠ', ㄆ: 'ㆴ', ㄇ: 'ㆬㆱ', ㄋ: 'ㆭㄫⁿ', ㄊ: 'ㆵ', ㄌ: '', ㄍ: 'ㆣㆻ', ㄎ: 'ㆶ', ㄏ: 'ㆷ', ㄐ: 'ㆢ',
-  ㄗ: 'ㆡ', ㄚ: 'ㆩㆮㆯㆰ', ㄛ: 'ㆦㆧㆲ', ㄜ: 'ㆤㆥ', ㄧ: 'ㆪㆨ', ㄨ: 'ㆫ',
-  ˊ: '˪˫', ˇ: '˪', ˋ: '˫', '˙': '˙',
-};
-for (const [key, list] of Object.entries(DACHEN_EXTRA)) EXTRA[key] = [...list].map((c) => [c, 'nan']);
+  'ㄅ': ['ㆠ','ㆴ'], 'ㄈ': ['ㄪ'], 'ㄉ': ['ㄉ̥','ㆵ'], 'ㄌ': ['ㆹ'],
+  'ㄍ': ['ㆣ','ㆻ'], 'ㄎ': ['ㄫ','ㆶ'], 'ㄏ': ['ㆸ','ㆷ'],
+  'ㄐ': ['ㆢ'], 'ㄑ': ['ㄬ'], 'ㄒ': ['ㆺ'], 'ㄗ': ['ㆡ'],
+  'ㄧ': ['ㆪ'], 'ㄨ': ['ㆫ'], 'ㄩ': ['ㆨ'], 'ㄚ': ['ㆩ'],
+  'ㄛ': ['ㆦ'], 'ㄜ': ['ㆧ'], 'ㄝ': ['ㆤ'], 'ㄞ': ['ㆮ'],
+  'ㄟ': ['ㆥ'], 'ㄠ': ['ㆯ'], 'ㄡ': ['ㆱ'], 'ㄢ': ['ㆰ'],
+  'ㄣ': ['ㆬ'], 'ㄤ': ['ㆭ'], 'ㄥ': ['ㆲ'], 'ㄦ': ['ㄭ'],
+  'ˊ': ['˪'], 'ˇ': ['˪'], 'ˋ': ['˫'],
+
+for (const [key, list] of Object.entries(DACHEN_EXTRA)) EXTRA[key] = list.map((c) => [c, 'nan']);
 
 // Punctuation and symbols: the key shown is the base; the variants are its width forms and relatives.
 const PUNCT = {
