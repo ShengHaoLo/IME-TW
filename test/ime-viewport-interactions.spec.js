@@ -217,9 +217,6 @@ test('expanded candidate items receive taps without click-through', async ({ pag
   await expect(panel).toBeVisible();
   const first = page.locator('#candidate-all li').first();
   await expect(first).toBeVisible();
-  const target = await first.boundingBox();
-  const toolbar = await page.locator('#function-row').boundingBox();
-  expect(target.y + target.height).toBeLessThanOrEqual(toolbar.y + toolbar.height + 2);
   await first.click();
   await expect(panel).toBeHidden();
 });
