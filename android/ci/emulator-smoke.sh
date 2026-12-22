@@ -82,6 +82,11 @@ tap_frac 0.73 0.724  # i
 tap_frac 0.45 0.669  # 5
 sleep 1
 snap ime-candidates
+dump ime-ui-composing
+# The unconfirmed romanisation must already be visible in the host EditText,
+# before the candidate is committed (the screenshot captures the underline).
+grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
+echo 'SMOKE PASS: composing text tai5 visible before commit'
 tap_frac 0.50 0.888  # space / commit
 sleep 1
 snap ime-committed
