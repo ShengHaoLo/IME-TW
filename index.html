@@ -80,7 +80,36 @@
       <div class="navrow"><label>族語語別 <select id="ind-lang" aria-label="族語語別"></select></label></div>
       <div class="navrow"><label>客語腔調 <select id="hak-dialect" aria-label="客語腔調"></select></label></div>
       <p class="help">客語依所選腔調查詞與判聲調，候選會標示腔調。羅馬字可在音節後加調類數字（1陰平 2陽平 3上聲 4陰去 5陽去 6陰入 7陽入，如四縣 hag6-ga1）；大千聲調符號依腔調解讀，˥ 是 53 高降調值別名（海陸陰平／大埔去聲／饒平上聲／詔安陽平）。</p>
-      <h3>鍵盤與輸出</h3>
+      <h3>Emoji</h3>
+      <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
+      <h3>剪貼簿（本機）</h3>
+      <p class="help">最近輸入的詞句只存在這台裝置，點一下重新插入；可隨時清除，不上傳。</p>
+      <div id="clip-list" class="navrow"></div>
+      <div class="navrow"><button id="clip-clear">清除剪貼簿歷史</button></div>
+      <h3>個人字典（學習資料）</h3>
+      <p class="help">學習到的常用詞只存在這台裝置，不上傳；點詞可刪除。密碼欄不學習、不記錄剪貼簿、不顯示個人建議。</p>
+      <div id="dict-list" class="navrow"></div>
+      <div class="navrow"><button id="dict-export">匯出學習資料（JSON）</button><button id="dict-clear">清除全部學習資料</button></div>
+      <p class="help" id="privacy-status" role="status"></p>
+      <p class="help"><a href="privacy.html" target="_blank" rel="noopener">隱私政策</a>：打字與學習資料只存在本機，唯一的網路功能是可關閉的更新檢查。</p>
+      <p class="help"><a href="licenses.html" target="_blank" rel="noopener">資料來源與授權</a>：教育部辭典（CC BY-ND 3.0 臺灣）、族語詞表（CC BY-NC-SA 4.0，非商業）、英語常用字與詞頻的來源與授權標示。</p>
+      <h3>文字</h3>
+      <div class="navrow"><button id="copy">複製</button><button id="clear">清除</button></div>
+      <p class="help">數字選字（預設關）：開啟後組字中候選前 9 個會顯示編號，按實體鍵盤（或螢幕數字列）1–9 直接選字；沒在組字時數字鍵照常輸入（大千模式輸入該鍵注音，如 1 是 ㄅ）。預設關閉是為了保留羅馬字聲調數字（如 hag6、tai5）與大千數字列注音。</p>
+      <p class="help">空白鍵：點一下輸入空白／選字；長按後左右滑動可切換候選字或移動游標，放開確認；長按時向上滑入面板可拖曳語言排序。</p>
+    </div>
+  </div>
+
+
+  <div id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="設定">
+    <div class="settings-sheet">
+      <div class="sheet-head"><h2>設定</h2><button id="settings-close" type="button">✕ 完成</button></div>
+      <nav class="settings-tabs" aria-label="設定分類">
+        <button type="button" data-settings-tab="keyboard" aria-pressed="true">鍵盤</button>
+        <button type="button" data-settings-tab="input" aria-pressed="false">輸入</button>
+        <button type="button" data-settings-tab="layout" aria-pressed="false">外觀與操作</button>
+      </nav>
+      <div data-settings-panel="keyboard">      <h3>鍵盤與輸出</h3>
       <div class="navrow" id="keyboard-mode-note">Android 系統輸入法清單可分別選擇 QWERTY 或改版大千；網頁版仍可在此切換。</div>
       <div class="navrow seg" role="group" aria-label="輸出文字">
         <button data-out="han" aria-pressed="true">全漢字</button>
@@ -88,20 +117,16 @@
         <button data-out="latin" aria-pressed="false">全拼音</button>
       </div>
       <p class="help">輸出：漢字＋拼音寫成「漢字(拼音)」；拼音依語言為臺羅（臺語）、客語拼音、漢語拼音（華語，不標調），英語與族語照原字。</p>
-      <h3>輸入</h3>
+</div>
+      <div data-settings-panel="input" hidden>      <h3>輸入</h3>
       <div class="navrow">
         <button id="toggle-ime" aria-pressed="true">轉換</button>
         <button id="toggle-fw" aria-pressed="true">全形標點</button>
         <button id="toggle-native" aria-pressed="false">系統鍵盤</button>
         <button id="toggle-numselect" aria-pressed="false">數字選字 1–9</button>
       </div>
-      <h3>Emoji</h3>
-      <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
-      <h3>剪貼簿（本機）</h3>
-      <p class="help">最近輸入的詞句只存在這台裝置，點一下重新插入；可隨時清除，不上傳。</p>
-      <div id="clip-list" class="navrow"></div>
-      <div class="navrow"><button id="clip-clear">清除剪貼簿歷史</button></div>
-      <h3>單手與滑行</h3>
+</div>
+      <div data-settings-panel="layout" hidden>      <h3>單手與滑行</h3>
       <div class="navrow seg" role="group" aria-label="單手模式">
         <button data-onehand="off" aria-pressed="true">單手關閉</button>
         <button data-onehand="left" aria-pressed="false">靠左</button>
@@ -118,17 +143,7 @@
         <button id="toggle-vibrate" aria-pressed="false">震動回饋</button>
         <button id="toggle-autocap" aria-pressed="true">英文自動大寫</button>
       </div>
-      <h3>個人字典（學習資料）</h3>
-      <p class="help">學習到的常用詞只存在這台裝置，不上傳；點詞可刪除。密碼欄不學習、不記錄剪貼簿、不顯示個人建議。</p>
-      <div id="dict-list" class="navrow"></div>
-      <div class="navrow"><button id="dict-export">匯出學習資料（JSON）</button><button id="dict-clear">清除全部學習資料</button></div>
-      <p class="help" id="privacy-status" role="status"></p>
-      <p class="help"><a href="privacy.html" target="_blank" rel="noopener">隱私政策</a>：打字與學習資料只存在本機，唯一的網路功能是可關閉的更新檢查。</p>
-      <p class="help"><a href="licenses.html" target="_blank" rel="noopener">資料來源與授權</a>：教育部辭典（CC BY-ND 3.0 臺灣）、族語詞表（CC BY-NC-SA 4.0，非商業）、英語常用字與詞頻的來源與授權標示。</p>
-      <h3>文字</h3>
-      <div class="navrow"><button id="copy">複製</button><button id="clear">清除</button></div>
-      <p class="help">數字選字（預設關）：開啟後組字中候選前 9 個會顯示編號，按實體鍵盤（或螢幕數字列）1–9 直接選字；沒在組字時數字鍵照常輸入（大千模式輸入該鍵注音，如 1 是 ㄅ）。預設關閉是為了保留羅馬字聲調數字（如 hag6、tai5）與大千數字列注音。</p>
-      <p class="help">空白鍵：點一下輸入空白／選字；長按後左右滑動可切換候選字或移動游標，放開確認；長按時向上滑入面板可拖曳語言排序。</p>
+</div>
     </div>
   </div>
 
