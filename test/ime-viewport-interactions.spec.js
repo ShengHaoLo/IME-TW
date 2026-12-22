@@ -110,23 +110,69 @@ test('opening the emoji menu preserves an active composition', async ({ page }) 
   await page.locator('#kbd .key[data-key="5"]').click();
   await expect(page.locator('#buffer')).toContainText('tai5');
   await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
-  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#emoji-panel')).toBeVisible();
+  await page.locator('#emoji-close').click();
+  await expect(page.locator('#emoji-panel')).toBeHidden();
   await expect(page.locator('#buffer')).toContainText('tai5');
 });
 
 test('language picker and candidate expansion expose state changes', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.locator('#function-language').click();
-  await expect(page.locator('#prio-pop')).toBeVisible();
-  await page.locator('#function-settings').dispatchEvent('pointerdown');
+  await expect(page.locator('#language-panel')).toBeVisible();
+  await page.locator('#language-list li[data-lang="cmn"]').click();
+  await expect(page.locator('#language-list li[data-lang="cmn"]')).toHaveAttribute('aria-checked', 'false');
+  await page.locator('#language-close').click();
+  await expect(page.locator('#language-panel')).toBeHidden();
+  await page.locator('#function-settings').click();
   await expect(page.locator('#settings-panel')).toBeVisible();
-  await page.locator('#settings-close').dispatchEvent('pointerdown');
+  await page.locator('#settings-close').click();
   await expect(page.locator('#settings-panel')).toBeHidden();
   await page.locator('#kbd .key[data-key="t"]').click();
   await page.locator('#kbd .key[data-key="a"]').click();
   await page.locator('#kbd .key[data-key="i"]').click();
   await page.locator('#kbd .key[data-key="5"]').click();
-  await page.locator('#candidate-expand').dispatchEvent('pointerdown');
+  await page.locator('#candidate-expand').click();
   await expect(page.locator('#candidate-expand')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#candidate-page')).toBeVisible();
 });
+
+
+test('candidate band keeps keyboard key geometry stable before and during composition', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const key = page.locator('#kbd .key[data-key="t"]');
+  const before = await key.boundingBox();
+  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await expect(page.locator('#candidate-strip')).toBeVisible();
+  const after = await key.boundingBox();
+  expect(after.x).toBeCloseTo(before.x, 0);
+  expect(after.y).toBeCloseTo(before.y, 0);
+  expect(after.width).toBeCloseTo(before.width, 0);
+  expect(after.height).toBeCloseTo(before.height, 0);
+});
+
+test('language panel closes with Escape and emoji panel is independent from menu', async ({ page }) => {
+  await openIme(page, 320, 740);
+  await page.locator('#function-language').click();
+  await expect(page.locator('#language-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#language-panel')).toBeHidden();
+  await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
+  await expect(page.locator('#emoji-panel')).toBeVisible();
+  await expect(page.locator('#menu')).toBeHidden();
+});
+
+for (const viewport of [{width:320,height:740},{width:360,height:800},{width:390,height:844},{width:411,height:915},{width:844,height:390}]) {
+  test(`language and emoji panels fit ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    for (const [open, close] of [['#function-language','#language-close'],['#kbd .key.fn','#emoji-close']]) {
+      if (open === '#kbd .key.fn') await page.locator(open).filter({hasText:'😊'}).click();
+      else await page.locator(open).click();
+      const sheet = page.locator(open === '#function-language' ? '#language-panel .ime-panel-sheet' : '#emoji-panel .ime-panel-sheet');
+      const box = await sheet.boundingBox();
+      expect(box.height).toBeGreaterThan(100);
+      expect(box.height).toBeLessThanOrEqual(viewport.height + 1);
+      await page.locator(close).click();
+    }
+  });
+}
