@@ -118,7 +118,10 @@ test('language picker and candidate expansion expose state changes', async ({ pa
   await openIme(page, 390, 844);
   await page.locator('#function-language').click();
   await expect(page.locator('#prio-pop')).toBeVisible();
-  await page.mouse.click(5, 5);
+  await page.locator('#function-settings').dispatchEvent('pointerdown');
+  await expect(page.locator('#settings-panel')).toBeVisible();
+  await page.locator('#settings-close').dispatchEvent('pointerdown');
+  await expect(page.locator('#settings-panel')).toBeHidden();
   await page.locator('#kbd .key[data-key="t"]').click();
   await page.locator('#kbd .key[data-key="a"]').click();
   await page.locator('#kbd .key[data-key="i"]').click();
