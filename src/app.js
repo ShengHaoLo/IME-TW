@@ -219,6 +219,12 @@ function personalise(list) {
 }
 
 function refresh() {
+  // Mirror the unconfirmed buffer into the host editor. Android renders
+  // composing text with its native underline; the standalone web pad is unchanged.
+  if (IME) {
+    if (state.buffer) IME.setComposingText?.(state.buffer);
+    else IME.finishComposingText?.();
+  }
   // Glide alternatives stay until the buffer changes (typing, backspace
   // or committing all change it, which drops back to normal candidates).
   if (state.buffer && state.glideCands && state.glideFor === state.buffer) {
@@ -504,7 +510,10 @@ function press(key) {
       state.buffer = graphemes(state.buffer).slice(0, -1).join('');
       refresh();
       return true;
-    case 'Escape': state.buffer = ''; refresh(); return true;
+    case 'Escape':
+      // Escape cancels rather than commits the host editor's composing span.
+      if (IME) IME.setComposingText?.('');
+      state.buffer = ''; refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
     case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; render(); return true;
@@ -1107,12 +1116,20 @@ function setActive(lang, on) {
 // no-personalized-learning fields disable learning, personal ranking,
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
+window.__imeResetComposition = () => {
+  if (IME && state.buffer) IME.setComposingText?.('');
+  state.buffer = '';
+  state.cycle = null;
+  refresh();
+};
+
 window.__imeSetSensitive = (on) => {
   const next = on === true;
   if (next === state.sensitive) return;
   state.sensitive = next;
   lastWord = '';
   prevWord2 = '';
+  if (IME && state.buffer) IME.setComposingText?.('');
   state.buffer = '';
   state.cycle = null;
   document.body.classList.toggle('sensitive-field', next);
