@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+
+test('function menu and settings open separate surfaces', () => {
+  assert.match(html, /id="menu"/);
+  assert.match(html, /id="settings-panel"/);
+  assert.match(app, /function openMenu\(\)/);
+  assert.match(app, /function openSettings\(section = 'keyboard'\)/);
+  assert.match(app, /function-settings'\)\?\.addEventListener\('pointerdown',[\s\S]*?openSettings\(\)/);
+});
+
+test('settings are split into short category panels', () => {
+  for (const tab of ['keyboard', 'input', 'layout']) {
+    assert.match(html, new RegExp('data-settings-tab="' + tab + '"'));
+    assert.match(html, new RegExp('data-settings-panel="' + tab + '"'));
+  }
+  assert.match(app, /data-settings-tab/);
+});
+
+test('candidate expansion and language controls use touch-safe handlers', () => {
+  assert.match(app, /candidate-expand'\)\?\.addEventListener\('pointerdown'/);
+  assert.match(app, /function-language'\)\?\.addEventListener\('pointerdown'/);
+});
+
+test('IME keyboard is full width unless one-hand mode is explicitly selected', () => {
+  assert.match(css, /body\.ime-mode\[data-onehand="off"\][\s\S]*?#kbd \{ width:100%/);
+  assert.match(css, /body\.ime-mode #kbd \.row \{ width:100%/);
+  assert.match(css, /@media \(max-width:360px\)/);
+  assert.match(css, /@media \(orientation:landscape\)/);
+});
+
+test('settings sheet wraps long labels and respects safe areas', () => {
+  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+  assert.match(css, /max-height:min\(68dvh,520px\)/);
+});
