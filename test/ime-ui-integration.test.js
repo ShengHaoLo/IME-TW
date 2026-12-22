@@ -17,7 +17,7 @@ test('Android IME editor bridge serializes InputConnection operations on main lo
   const service = await read('../android/app/src/main/java/org/shenghaolo/imetw/ImeService.kt');
   assert.match(service, /private val mainHandler = Handler\(Looper\.getMainLooper\(\)\)/);
   assert.match(service, /mainHandler\.post \{ currentInputConnection\?\.setComposingText\(text, 1\) \}/);
-  assert.match(service, /minimumHeight = \(\(if \(landscape\) 156 else 332\) \* density\)\.toInt\(\)/);
+  assert.match(service, /minimumHeight = \(\(if \(landscape\) 156 else 344\) \* density\)\.toInt\(\)/);
   assert.match(service, /onEvaluateFullscreenMode\(\): Boolean = false/);
 });
 
