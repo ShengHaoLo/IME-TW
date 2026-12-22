@@ -316,7 +316,7 @@ function render() {
       clone.dataset.index = String(i);
       return clone;
     }));
-    all.querySelectorAll('li').forEach((node, i) => node.classList.toggle('sel', i === state.sel));
+    all.querySelectorAll('li').forEach((node) => node.classList.toggle('sel', Number(node.dataset.index) === state.sel));
   }
   const page = $('candidate-page');
   if (page) page.hidden = !state.candidatePage;
