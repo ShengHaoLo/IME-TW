@@ -431,10 +431,16 @@ $('function-clipboard')?.addEventListener('click', () => {
   openMenu();
   $('clip-list')?.scrollIntoView({block:'center'});
 });
-$('function-language')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); closePops(); openPop(prioPop, e.currentTarget); });
+$('function-language')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closePops();
+  openLanguagePanel();
+});
 
-$('candidate-expand')?.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); e.stopPropagation();
+$('candidate-expand')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
   state.candidatePage = !state.candidatePage;
   render();
 });
@@ -1155,7 +1161,7 @@ function buildKeyboard() {
       row(...chars(DACHEN_ROWS[2], tapSymbol)),
       row(shiftBtn, ...chars(DACHEN_ROWS[3], tapSymbol), back),
       row(
-        actionKey('😊', 'fn', () => { openMenu(); $('emoji-grid')?.scrollIntoView({block:'center'}); }),
+        actionKey('😊', 'fn', openEmojiPanel),
         actionKey('?123', 'fn', layer('sym')),
         characterKey(',', typePunct),
         space,
@@ -1172,7 +1178,7 @@ function buildKeyboard() {
     row(...chars(ROWS[2])),
     row(shiftBtn, ...chars(ROWS[3]), back),
     row(
-      actionKey('😊', 'fn', () => { openMenu(); $('emoji-grid')?.scrollIntoView({block:'center'}); }),
+      actionKey('😊', 'fn', openEmojiPanel),
       actionKey('?123', 'fn', layer('sym')),
       characterKey(',', typePunct),
       space,
@@ -1293,7 +1299,26 @@ function renderPriority() {
       return li;
     }));
   }
-  $('prio-strip').textContent = `優先：${activeOrder().map((l) => LANG_BADGE[l]).join(' › ')}`;
+  $('prio-strip').textContent = `優先：${activeOrder().map((l) => LANG_BADGE[l]).join(' › ')
+  const languageList = $('language-list');
+  if (languageList) {
+    languageList.replaceChildren(...state.order.map((l) => {
+      const li = document.createElement('li');
+      const on = !state.off.includes(l);
+      li.dataset.lang = l;
+      li.setAttribute('role', 'checkbox');
+      li.setAttribute('aria-checked', String(on));
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = langLabel(l);
+      const status = document.createElement('span');
+      status.className = 'st';
+      status.textContent = on ? '已啟用' : '已停用';
+      li.append(name, status);
+      return li;
+    }));
+  }
+}`;
 }
 
 function dragStart(ol, li) {
@@ -1392,6 +1417,33 @@ const menu = $('menu');
 const settingsPanel = $('settings-panel');
 let grabbed = null;
 
+const languagePanel = $('language-panel');
+const emojiPanel = $('emoji-panel');
+function openLanguagePanel() {
+  closeSettings();
+  closeMenu();
+  renderPriority();
+  languagePanel.hidden = false;
+}
+function closeLanguagePanel() { languagePanel.hidden = true; }
+function openEmojiPanel() {
+  closeSettings();
+  closeMenu();
+  emojiPanel.hidden = false;
+}
+function closeEmojiPanel() { emojiPanel.hidden = true; }
+$('language-close')?.addEventListener('click', closeLanguagePanel);
+$('emoji-close')?.addEventListener('click', closeEmojiPanel);
+languagePanel?.addEventListener('click', (e) => { if (e.target === languagePanel) closeLanguagePanel(); });
+emojiPanel?.addEventListener('click', (e) => { if (e.target === emojiPanel) closeEmojiPanel(); });
+$('language-list')?.addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-lang]');
+  if (!li) return;
+  const lang = li.dataset.lang;
+  setActive(lang, state.off.includes(lang));
+  renderPriority();
+});
+
 function openSettings(section = 'keyboard') {
   closePops();
   menu.hidden = true;
@@ -1468,6 +1520,10 @@ function grabbedMove(d) {
 const NAV_KEYS = { KeyW: [-1, 0], KeyS: [1, 0], KeyA: [0, -1], KeyD: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (emojiPanel && !emojiPanel.hidden) { e.preventDefault(); closeEmojiPanel(); return; }
+    if (languagePanel && !languagePanel.hidden) { e.preventDefault(); closeLanguagePanel(); return; }
+  }
   if (!settingsPanel.hidden) {
     if (e.key === 'Escape') { e.preventDefault(); closeSettings(); }
     return;
@@ -1688,7 +1744,7 @@ const EMOJI = '😀😁😂🤣😊😍😘😎🤔😴😷🥳😭😡👍👎�
 $('emoji-grid').replaceChildren(...EMOJI.map((e) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', `插入 ${e}`);
-  b.addEventListener('click', () => { insert(e); closeMenu(); });
+  b.addEventListener('click', () => { insert(e); closeEmojiPanel(); });
   return b;
 }));
 function renderClip() {
