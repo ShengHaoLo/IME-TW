@@ -416,6 +416,14 @@ function setupCandidateStrip() {
   list.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 setupCandidateStrip();
+$('function-menu')?.addEventListener('click', openMenu);
+$('function-settings')?.addEventListener('click', openMenu);
+$('function-clipboard')?.addEventListener('click', () => {
+  openMenu();
+  $('clip-list')?.scrollIntoView({block:'center'});
+});
+$('function-language')?.addEventListener('click', (e) => openPop(prioPop, e.currentTarget));
+
 $('candidate-expand')?.addEventListener('click', () => {
   state.candidatePage = !state.candidatePage;
   render();
