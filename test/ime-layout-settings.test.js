@@ -40,7 +40,7 @@ test('IME keyboard is full width unless one-hand mode is explicitly selected', (
 test('settings sheet wraps long labels and respects safe areas', () => {
   assert.match(css, /overflow-wrap:anywhere/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
-  assert.match(css, /max-height:min\(68dvh,520px\)/);
+  assert.match(css, /max-height:min\(68dvh,520px\)/);\n  assert.match(css, /settings-open #function-row \{ display:none; \}/);\n  assert.match(app, /classList\.add\('settings-open'\)/);
 });
 
 // CI trigger: keep this regression suite attached to the complete UI-fix snapshot.
