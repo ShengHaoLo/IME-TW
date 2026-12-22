@@ -40,6 +40,52 @@
         <button id="function-language" type="button">語言</button>
         <button id="function-settings" type="button">設定</button>
       </div>
+  <div id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="設定">
+    <div class="settings-sheet">
+      <div class="sheet-head"><h2>設定</h2><button id="settings-close" type="button">✕ 完成</button></div>
+      <nav class="settings-tabs" aria-label="設定分類">
+        <button type="button" data-settings-tab="keyboard" aria-pressed="true">鍵盤</button>
+        <button type="button" data-settings-tab="input" aria-pressed="false">輸入</button>
+        <button type="button" data-settings-tab="layout" aria-pressed="false">外觀與操作</button>
+      </nav>
+      <div data-settings-panel="keyboard">      <h3>鍵盤與輸出</h3>
+      <div class="navrow" id="keyboard-mode-note">Android 系統輸入法清單可分別選擇 QWERTY 或改版大千；網頁版仍可在此切換。</div>
+      <div class="navrow seg" role="group" aria-label="輸出文字">
+        <button data-out="han" aria-pressed="true">全漢字</button>
+        <button data-out="both" aria-pressed="false">漢字＋拼音</button>
+        <button data-out="latin" aria-pressed="false">全拼音</button>
+      </div>
+      <p class="help">輸出：漢字＋拼音寫成「漢字(拼音)」；拼音依語言為臺羅（臺語）、客語拼音、漢語拼音（華語，不標調），英語與族語照原字。</p>
+</div>
+      <div data-settings-panel="input" hidden>      <h3>輸入</h3>
+      <div class="navrow">
+        <button id="toggle-ime" aria-pressed="true">轉換</button>
+        <button id="toggle-fw" aria-pressed="true">全形標點</button>
+        <button id="toggle-native" aria-pressed="false">系統鍵盤</button>
+        <button id="toggle-numselect" aria-pressed="false">數字選字 1–9</button>
+      </div>
+</div>
+      <div data-settings-panel="layout" hidden>      <h3>單手與滑行</h3>
+      <div class="navrow seg" role="group" aria-label="單手模式">
+        <button data-onehand="off" aria-pressed="true">單手關閉</button>
+        <button data-onehand="left" aria-pressed="false">靠左</button>
+        <button data-onehand="right" aria-pressed="false">靠右</button>
+      </div>
+      <div class="navrow"><label>單手寬度 <input id="onehand-width" type="range" min="60" max="95" step="1" aria-label="單手寬度"> <span id="onehand-width-val">80%</span></label></div>
+      <div class="navrow">
+        <button id="toggle-glide" aria-pressed="true">滑行輸入</button>
+      </div>
+      <p class="help">單手模式把鍵盤縮到左邊或右邊，寬度與靠邊會記住（Android App 設定也能改，兩邊同步）。滑行輸入：在 QWERTY 字母鍵上不放開滑過英文或羅馬字（如 hello、taiwan、hakga），放開後顯示辨識結果與候選，點候選或按空白確認；長按選變體、候選列滑動、空白鍵滑動選字都不受影響，⇧ 變體循環與大千／符號層不滑行。</p>
+      <h3>鍵盤外觀與回饋</h3>
+      <div class="navrow"><label>鍵盤高度 <input id="kbd-height" type="range" min="40" max="58" step="2" aria-label="鍵盤高度"></label></div>
+      <div class="navrow">
+        <button id="toggle-vibrate" aria-pressed="false">震動回饋</button>
+        <button id="toggle-autocap" aria-pressed="true">英文自動大寫</button>
+      </div>
+</div>
+    </div>
+  </div>
+
       <div id="buffer"></div>
       <div id="candidate-strip">
         <ol id="cands"></ol>
@@ -100,52 +146,6 @@
     </div>
   </div>
 
-
-  <div id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="設定">
-    <div class="settings-sheet">
-      <div class="sheet-head"><h2>設定</h2><button id="settings-close" type="button">✕ 完成</button></div>
-      <nav class="settings-tabs" aria-label="設定分類">
-        <button type="button" data-settings-tab="keyboard" aria-pressed="true">鍵盤</button>
-        <button type="button" data-settings-tab="input" aria-pressed="false">輸入</button>
-        <button type="button" data-settings-tab="layout" aria-pressed="false">外觀與操作</button>
-      </nav>
-      <div data-settings-panel="keyboard">      <h3>鍵盤與輸出</h3>
-      <div class="navrow" id="keyboard-mode-note">Android 系統輸入法清單可分別選擇 QWERTY 或改版大千；網頁版仍可在此切換。</div>
-      <div class="navrow seg" role="group" aria-label="輸出文字">
-        <button data-out="han" aria-pressed="true">全漢字</button>
-        <button data-out="both" aria-pressed="false">漢字＋拼音</button>
-        <button data-out="latin" aria-pressed="false">全拼音</button>
-      </div>
-      <p class="help">輸出：漢字＋拼音寫成「漢字(拼音)」；拼音依語言為臺羅（臺語）、客語拼音、漢語拼音（華語，不標調），英語與族語照原字。</p>
-</div>
-      <div data-settings-panel="input" hidden>      <h3>輸入</h3>
-      <div class="navrow">
-        <button id="toggle-ime" aria-pressed="true">轉換</button>
-        <button id="toggle-fw" aria-pressed="true">全形標點</button>
-        <button id="toggle-native" aria-pressed="false">系統鍵盤</button>
-        <button id="toggle-numselect" aria-pressed="false">數字選字 1–9</button>
-      </div>
-</div>
-      <div data-settings-panel="layout" hidden>      <h3>單手與滑行</h3>
-      <div class="navrow seg" role="group" aria-label="單手模式">
-        <button data-onehand="off" aria-pressed="true">單手關閉</button>
-        <button data-onehand="left" aria-pressed="false">靠左</button>
-        <button data-onehand="right" aria-pressed="false">靠右</button>
-      </div>
-      <div class="navrow"><label>單手寬度 <input id="onehand-width" type="range" min="60" max="95" step="1" aria-label="單手寬度"> <span id="onehand-width-val">80%</span></label></div>
-      <div class="navrow">
-        <button id="toggle-glide" aria-pressed="true">滑行輸入</button>
-      </div>
-      <p class="help">單手模式把鍵盤縮到左邊或右邊，寬度與靠邊會記住（Android App 設定也能改，兩邊同步）。滑行輸入：在 QWERTY 字母鍵上不放開滑過英文或羅馬字（如 hello、taiwan、hakga），放開後顯示辨識結果與候選，點候選或按空白確認；長按選變體、候選列滑動、空白鍵滑動選字都不受影響，⇧ 變體循環與大千／符號層不滑行。</p>
-      <h3>鍵盤外觀與回饋</h3>
-      <div class="navrow"><label>鍵盤高度 <input id="kbd-height" type="range" min="40" max="58" step="2" aria-label="鍵盤高度"></label></div>
-      <div class="navrow">
-        <button id="toggle-vibrate" aria-pressed="false">震動回饋</button>
-        <button id="toggle-autocap" aria-pressed="true">英文自動大寫</button>
-      </div>
-</div>
-    </div>
-  </div>
 
   <div id="popup" hidden role="listbox" aria-label="變體"></div>
 
