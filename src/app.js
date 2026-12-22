@@ -1393,7 +1393,6 @@ let grabbed = null;
 function openSettings(section = 'keyboard') {
   closePops();
   menu.hidden = true;
-  menu.hidden = true;
   settingsPanel.hidden = false;
   settingsPanel.querySelectorAll('[data-settings-tab]').forEach((b) =>
     b.setAttribute('aria-pressed', String(b.dataset.settingsTab === section)));
@@ -1465,8 +1464,12 @@ function grabbedMove(d) {
 const NAV_KEYS = { KeyW: [-1, 0], KeyS: [1, 0], KeyA: [0, -1], KeyD: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 document.addEventListener('keydown', (e) => {
+  if (!settingsPanel.hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeSettings(); }
+    return;
+  }
   if (menu.hidden) return;
-  if (e.key === 'Escape') { e.preventDefault(); if (!settingsPanel.hidden) closeSettings(); else closeMenu(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
   if (e.key === 'Shift') {
     const li = document.activeElement.closest?.('#prio-list li');
     if (li && !e.repeat) { grabbed = li; li.classList.add('grab'); drag.ol = prioList; drag.li = li; }
