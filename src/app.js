@@ -966,7 +966,16 @@ const STEP_PX = 22; // horizontal slide per step
 const SLIDE_START_PX = 12; // a swipe this wide on the space bar starts moving through candidates
 
 function moveSelection(d) {
-  if (state.on && state.buffer && state.cands.length > 1) {
+  if (state.candidatePage && state.candidateWordOnly) {
+    const source = state.buffer ? state.cands : state.sugg;
+    const visible = source.map((c, i) => ({ c, i })).filter(({ c }) => graphemes(c.text || '').length > 1).map(({ i }) => i);
+    if (visible.length > 1) {
+      const current = visible.indexOf(state.sel);
+      const position = Math.max(0, Math.min(visible.length - 1, (current < 0 ? 0 : current) + d));
+      state.sel = visible[position];
+      render();
+    }
+  } else if (state.on && state.buffer && state.cands.length > 1) {
     state.sel = Math.max(0, Math.min(state.cands.length - 1, state.sel + d));
     render();
   } else if (!state.buffer && state.candidatePage && state.sugg.length > 1) {
