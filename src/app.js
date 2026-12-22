@@ -52,6 +52,7 @@ const state = {
   glide: true,      // glide (swipe) typing on letter keys (#40)
   glideFor: '',     // buffer the glide candidates below belong to
   glideCands: null, // candidates from glide alternatives, while buffer === glideFor
+  candidatePage: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -99,7 +100,7 @@ if (IME?.setOff && !bridgeGet('off') && state.off.length) store.set('off', state
 if (IND_LANGS.some(([c]) => c === store.get('ind'))) state.ind = store.get('ind');
 state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
-if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
+if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = ['qwerty', 'dachen'].includes(IME?.getKbdMode?.()) ? IME.getKbdMode() : (store.get('kbd') || 'qwerty');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
@@ -303,6 +304,20 @@ function render() {
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const all = $('candidate-all');
+  if (all) {
+    all.replaceChildren(...[...list.children].map((node, i) => {
+      const clone = node.cloneNode(true);
+      clone.dataset.index = String(i);
+      return clone;
+    }));
+    all.querySelectorAll('li').forEach((node, i) => node.classList.toggle('sel', i === state.sel));
+  }
+  const page = $('candidate-page');
+  if (page) page.hidden = !state.candidatePage;
+  $('candidate-expand')?.setAttribute('aria-expanded', String(state.candidatePage));
+  const expand = $('candidate-expand');
+  if (expand) expand.textContent = state.candidatePage ? '收合候選 ▴' : '更多候選 ▾';
 }
 
 // Candidate strip gestures, handled once on the list (items are rebuilt
