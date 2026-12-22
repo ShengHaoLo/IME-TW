@@ -10,6 +10,8 @@ test('function menu and settings open separate surfaces', () => {
   assert.match(html, /id="menu"/);
   assert.match(html, /id="settings-panel"/);\n  assert.ok(html.indexOf('id="settings-panel"') < html.indexOf('id="buffer"'), 'settings tools stay inline in the composer before the key rows');
   assert.match(app, /function openMenu\(\)/);
+  const menuOpen = app.slice(app.indexOf('function openMenu()'), app.indexOf('function closeMenu()'));
+  assert.doesNotMatch(menuOpen, /commitRaw\(\)/, 'opening tools must preserve composing text');
   assert.match(app, /function openSettings\(section = 'keyboard'\)/);
   assert.match(app, /function-settings'\)\?\.addEventListener\('pointerdown',[\s\S]*?openSettings\(\)/);
 });
