@@ -186,3 +186,8 @@ body.ime-mode #buffer, body.ime-mode #hint { display: none; }
 #candidate-all li { min-height:44px; display:flex; align-items:center; justify-content:center; padding:.35rem; border-radius:8px; background:var(--key); border:1px solid var(--key-border); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #candidate-all li.sel { background:var(--accent-container); outline:1px solid var(--accent); }
 body.ime-mode #candidate-expand { min-height:30px; }
+
+#function-row { display:flex; align-items:center; gap:.3rem; min-height:36px; padding:0 .1rem .25rem; border-bottom:1px solid var(--key-border); }
+#function-row button { min-height:34px; padding:.15rem .55rem; font-size:.82rem; border:0; background:transparent; color:var(--muted); }
+#function-row button:first-child { font-size:1.05rem; }
+body.ime-mode #function-row { display:flex; }
