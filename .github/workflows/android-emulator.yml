@@ -1,7 +1,7 @@
 name: Android emulator smoke test
 on:
   push:
-    branches: [vigilant-adventure, 'feat/**', 'feature/**']
+    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**']
     paths: ['android/**', 'src/**', 'test/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android-emulator.yml']
   workflow_dispatch:
 permissions:
