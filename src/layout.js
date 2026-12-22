@@ -166,6 +166,8 @@ const CODA = {
 // { from, to, preview } — conversion replaces buffer suffix `from`
 // with `to`; `preview` is what the key face shows after the first tap.
 export function doubleTapPlan(key, prev = '') {
+  const sequence = CYCLES[key] || [];
+  if (sequence.length) return { from: key, to: sequence[0], preview: sequence[0] };
   const coda = CODA[key];
   if (coda) {
     if (!prev || !VOWELS.includes(prev)) return null;
