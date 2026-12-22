@@ -225,3 +225,43 @@ body.ime-mode .key { transition: none; }
   body.ime-mode #candidate-strip #cands { min-height: 24px; }
   body.ime-mode #candidate-expand { min-height: 24px; height: 24px; }
 }
+
+/* IME-TW follow-up: full-width keyboard by default, with deliberate one-hand narrowing only. */
+body.ime-mode main { width:100%; max-width:none; min-width:0; margin:0; padding-left: max(4px, env(safe-area-inset-left)); padding-right:max(4px, env(safe-area-inset-right)); }
+body.ime-mode #kbd { width:100%; max-width:none; min-width:0; align-self:stretch; }
+body.ime-mode[data-onehand="off"] #composer,
+body.ime-mode[data-onehand="off"] #hint,
+body.ime-mode[data-onehand="off"] #kbd { width:100%; max-width:none; margin-left:0; margin-right:0; }
+body.ime-mode #kbd .row { width:100%; min-width:0; gap:clamp(2px, 1vw, 5px); }
+body.ime-mode .key { max-width:none; min-width:0; flex:1 1 0; }
+body.ime-mode .key.wide { flex:4 1 0; max-width:none; }
+body.ime-mode .key.fn { flex:1.35 1 0; max-width:none; }
+body.ime-mode #function-row { position:relative; z-index:3; pointer-events:auto; }
+body.ime-mode #function-row button,
+body.ime-mode #candidate-expand { pointer-events:auto; touch-action:manipulation; position:relative; z-index:4; }
+body.ime-mode #composer { overflow:visible; }
+body.ime-mode #candidate-page { z-index:12; max-height:min(48vh, 20rem); }
+#settings-panel { position:fixed; inset:0; z-index:30; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.35); }
+#settings-panel[hidden] { display:none; }
+#settings-panel .settings-sheet { width:min(100%,560px); max-height:min(68dvh,520px); overflow:auto; overscroll-behavior:contain; background:var(--bg); color:var(--fg); border-radius:16px 16px 0 0; padding:.65rem max(.75rem, env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); box-shadow:0 -5px 24px rgba(0,0,0,.24); }
+#settings-panel .sheet-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; position:sticky; top:0; z-index:2; background:var(--bg); padding-bottom:.4rem; }
+#settings-panel h2 { font-size:1.05rem; margin:0; }
+.settings-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; padding:.3rem 0 .65rem; position:sticky; top:2.4rem; z-index:2; background:var(--bg); }
+.settings-tabs button { min-width:0; padding:.45rem .25rem; font-size:.85rem; white-space:normal; overflow-wrap:anywhere; }
+.settings-tabs button[aria-pressed="true"] { background:var(--accent); color:var(--accent-fg); }
+#settings-panel [data-settings-panel] { min-width:0; }
+#settings-panel [data-settings-panel] h3 { margin:.45rem 0 .3rem; font-size:.9rem; }
+#settings-panel .navrow { align-items:center; flex-wrap:wrap; min-width:0; }
+#settings-panel label { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; max-width:100%; }
+#settings-panel select,#settings-panel input { max-width:100%; min-width:0; }
+#settings-panel .help { overflow-wrap:anywhere; }
+@media (max-width:360px) {
+ body.ime-mode main { padding-left:2px; padding-right:2px; }
+ body.ime-mode .key { font-size:.9rem; }
+ body.ime-mode .key.fn { font-size:.78rem; }
+ #settings-panel .settings-sheet { max-height:72dvh; }
+ #settings-panel .navrow { gap:.25rem; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+ #settings-panel .settings-sheet { max-height:82dvh; }
+}
