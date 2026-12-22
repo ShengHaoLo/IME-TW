@@ -207,41 +207,38 @@ function checkedNext(key, stage) {
 // Checked codas: first tap after a vowel emits the coda directly
 // (action 'emit'), further taps walk the cycle above.
 export function createDoubleTap() {
-  let pending = null; // { key, plan, at, checkedStage? }
+  let pending = null; // { key, from, nextIndex }
   return {
     press(key, now, prev = '') {
-      if (pending && pending.key === key) {
-        const { plan } = pending;
-        if (pending.checkedStage) {
-          const next = checkedNext(key, plan.stage);
-          pending = { key, plan: next, at: now, checkedStage: plan.stage };
-          return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
-        }
-        // Closed cycle: next state, or back to plain symbol.
-        const states = CYCLES[key] || (pending.generic ? [...(DACHEN_EXTRA[key] || '')] : []);
-        const idx = states.indexOf(plan.to);
-        const nextTo = idx < 0 && states.length ? states[0] : idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
-        const next = { from: plan.to, to: nextTo, preview: nextTo };
-        pending = { key, plan: next, at: now, generic: pending.generic === true };
-        return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
+      const sequence = CYCLES[key] || [];
+      if (pending?.key === key && sequence.length) {
+        const from = pending.from;
+        const target = sequence[pending.nextIndex];
+        const nextIndex = pending.nextIndex + 1;
+        // The last configured variant is terminal. The next activation of
+        // this key starts a fresh base symbol instead of wrapping around.
+        pending = nextIndex < sequence.length
+          ? { key, from: target, nextIndex }
+          : null;
+        return {
+          action: 'convert', key, from, target,
+          previewTarget: pending ? sequence[pending.nextIndex] : null,
+        };
       }
-      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
+
+      // Legacy checked-coda behavior is retained only for keys that are not
+      // explicitly assigned a user-defined consonant/rime sequence.
+      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev) && !sequence.length) {
         const plan = checkedNext(key, 1);
-        pending = { key, plan, at: now, checkedStage: 1 };
+        pending = { key, from: key, nextIndex: 0, legacyPlan: plan };
         return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
-      const plan = doubleTapPlan(key, prev);
-      if (plan) {
-        pending = { key, plan, at: now };
-        return { action: 'plain', key, target: plan.preview || null };
-      }
-      // Extended Dachen variants without a special coda rule still cycle on the same key.
-      const firstVariant = [...(DACHEN_EXTRA[key] || '')][0] || null;
-      const fallback = firstVariant ? { from: key, to: firstVariant, preview: firstVariant } : null;
-      pending = fallback ? { key, plan: fallback, at: now, generic: true } : null;
-      return { action: 'plain', key, target: fallback?.preview || null };
+
+      const first = sequence[0] || null;
+      pending = first ? { key, from: key, nextIndex: 0 } : null;
+      return { action: 'plain', key, target: first };
     },
-    expire() { return pending; }, // no timeout: kept for API compatibility
+    expire() { return pending; },
     pending: () => pending,
     reset() { pending = null; },
   };
