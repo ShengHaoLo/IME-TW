@@ -41,8 +41,10 @@
         <button id="function-settings" type="button">設定</button>
       </div>
       <div id="buffer"></div>
-      <ol id="cands"></ol>
-      <button id="candidate-expand" class="candidate-expand" type="button" aria-expanded="false">更多候選 ▾</button>
+      <div id="candidate-strip">
+        <ol id="cands"></ol>
+        <button id="candidate-expand" class="candidate-expand" type="button" aria-expanded="false" aria-label="展開完整候選">▾</button>
+      </div>
       <section id="candidate-page" hidden aria-label="完整候選頁">
         <div class="candidate-page-toolbar">
           <div class="candidate-page-left">
