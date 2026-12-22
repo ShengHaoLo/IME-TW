@@ -126,6 +126,7 @@ class ImeService : InputMethodService() {
                 // is the reliable moment to apply dynamic colors.
                 applyDynamicColors()
                 applySensitive()
+                webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
             }
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
