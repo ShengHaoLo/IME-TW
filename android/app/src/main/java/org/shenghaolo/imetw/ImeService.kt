@@ -21,7 +21,8 @@ import androidx.webkit.WebViewAssetLoader
  *  text goes to the host app through this bridge. Fully offline: the
  *  WebView is sealed to bundled assets (see network isolation below);
  *  only the app's update checker may use the network, github.com only. */
-class ImeService : InputMethodService() {
+open class ImeService : InputMethodService() {
+    protected open val keyboardMode: String = "qwerty"
     private var webView: WebView? = null
 
     // True while the current field is a password field or the host app
@@ -63,7 +64,11 @@ class ImeService : InputMethodService() {
         // Synchronous theme answer read by index.html before first paint,
         // so the keyboard never flashes light in dark mode.
         @JavascriptInterface fun getTheme(): String = if (isDark()) "dark" else "light"
-        @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
+        @JavascriptInterface fun getKbdMode(): String = keyboardMode
+        @JavascriptInterface fun showInputMethodPicker() {
+            val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            imm?.showInputMethodPicker()
+        }
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
         @JavascriptInterface fun getHakDialect(): String = SettingsStore.hakDialect(this@ImeService)
         @JavascriptInterface fun setHakDialect(id: String) = SettingsStore.saveHakDialect(this@ImeService, id)
@@ -276,3 +281,7 @@ class ImeService : InputMethodService() {
 
     override fun onDestroy() { webView?.destroy(); super.onDestroy() }
 }
+
+
+class QwertyImeService : ImeService() { override val keyboardMode: String = "qwerty" }
+class DachenImeService : ImeService() { override val keyboardMode: String = "dachen" }
