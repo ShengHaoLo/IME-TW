@@ -51,24 +51,12 @@ class MainActivity : Activity() {
         })
 
         layout.addView(TextView(this).apply {
-            text = "\n鍵盤模式"
+            text = "\n鍵盤選擇"
             textSize = 18f
         })
-        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("qwerty" to "羅馬字", "dachen" to "大千注音（改版）").forEach { (mode, label) ->
-            modeRow.addView(Button(this).apply {
-                text = label
-                isEnabled = SettingsStore.kbdMode(this@MainActivity) != mode
-                setOnClickListener {
-                    SettingsStore.saveKbdMode(this@MainActivity, mode)
-                    recreate()
-                }
-            })
-        }
-        layout.addView(modeRow)
         layout.addView(TextView(this).apply {
-            text = "大千模式含擴充注音/方音符號（長按鍵位），候選與羅馬字共用同一引擎。"
-            textSize = 12f
+            text = "請在 Android「切換輸入法」清單中，分別選擇「IME-TW QWERTY」或「IME-TW 改版大千」。兩種鍵盤共用語言順序、客語腔調與隱私設定。"
+            textSize = 14f
         })
         layout.addView(Switch(this).apply {
             text = "數字選字 1–9（組字中按數字選編號候選；關閉可打聲調數字／大千數字列注音）"
