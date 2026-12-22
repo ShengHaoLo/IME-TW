@@ -210,7 +210,7 @@ export function createDoubleTap() {
           return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
         }
         // Closed cycle: next state, or back to plain symbol.
-        const states = CYCLES[key] || [];
+        const states = CYCLES[key] || (plan.from === key ? [...(DACHEN_EXTRA[key] || '')] : []);
         const idx = states.indexOf(plan.to);
         const nextTo = idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
         const next = { from: plan.to, to: nextTo, preview: nextTo };
@@ -223,8 +223,15 @@ export function createDoubleTap() {
         return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
       const plan = doubleTapPlan(key, prev);
-      pending = plan ? { key, plan, at: now } : null;
-      return { action: 'plain', key, target: plan?.preview || null };
+      if (plan) {
+        pending = { key, plan, at: now };
+        return { action: 'plain', key, target: plan.preview || null };
+      }
+      // Extended Dachen variants without a special coda rule still cycle on the same key.
+      const firstVariant = [...(DACHEN_EXTRA[key] || '')][0] || null;
+      const fallback = firstVariant ? { from: key, to: firstVariant, preview: firstVariant } : null;
+      pending = fallback ? { key, plan: fallback, at: now } : null;
+      return { action: 'plain', key, target: fallback?.preview || null };
     },
     expire() { return pending; }, // no timeout: kept for API compatibility
     pending: () => pending,
