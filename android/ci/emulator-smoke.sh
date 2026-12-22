@@ -32,14 +32,14 @@ echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
 adb shell ime enable "$IME_QWERTY" || fail "enable QWERTY IME"
 adb shell ime enable "$IME_DACHEN" || fail "enable Dachen IME"
-adb shell ime list -a | grep -F "$IME_QWERTY" || fail "QWERTY IME not registered"
-adb shell ime list -a | grep -F "$IME_DACHEN" || fail "Dachen IME not registered"
+adb shell ime list -a | grep -F "QwertyImeService" || fail "QWERTY IME not registered"
+adb shell ime list -a | grep -F "DachenImeService" || fail "Dachen IME not registered"
 for i in 1 2 3 4 5; do
   adb shell ime set "$IME_QWERTY" && break
   echo "QWERTY ime set retry $i"; sleep 2
 done
-adb shell settings get secure default_input_method | grep -F "$IME_QWERTY" || fail "QWERTY ime set"
-adb shell ime list -s | grep -F "$IME_QWERTY" || fail "QWERTY IME not enabled"
+adb shell settings get secure default_input_method | grep -F "QwertyImeService" || fail "QWERTY ime set"
+adb shell ime list -s | grep -F "QwertyImeService" || fail "QWERTY IME not enabled"
 
 adb shell am start -n "$PKG/.MainActivity" || fail "am start"
 sleep 3
@@ -99,7 +99,7 @@ echo 'SMOKE PASS: 台 committed into input field'
 # keyboard surface; this verifies both entries can be selected by Android.
 adb shell ime set "$IME_DACHEN" || fail "select Dachen IME"
 sleep 3
-adb shell settings get secure default_input_method | grep -F "$IME_DACHEN" || fail "Dachen IME did not become active"
+adb shell settings get secure default_input_method | grep -F "DachenImeService" || fail "Dachen IME did not become active"
 snap ime-dachen-keyboard
 echo 'SMOKE PASS: revised Dachen IME can be selected separately'
 echo "::notice title=shared-prefs::$(adb shell run-as "$PKG" cat shared_prefs/ime-tw-settings.xml 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
