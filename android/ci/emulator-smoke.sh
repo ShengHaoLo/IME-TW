@@ -86,10 +86,10 @@ dump ime-ui-keyboard
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
-tap_frac 0.45 0.724  # t
-tap_frac 0.08 0.779  # a
-tap_frac 0.73 0.724  # i
-tap_frac 0.45 0.669  # 5
+tap_frac 0.45 0.668  # t (top alphabet row)
+tap_frac 0.08 0.696  # a (home row)
+tap_frac 0.73 0.668  # i (top alphabet row)
+tap_frac 0.45 0.643  # 5 (number row)
 sleep 1
 snap ime-candidates
 dump ime-ui-composing
@@ -97,7 +97,7 @@ dump ime-ui-composing
 # before the candidate is committed (the screenshot captures the underline).
 grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
 echo 'SMOKE PASS: composing text tai5 visible before commit'
-tap_frac 0.50 0.888  # space / commit
+tap_frac 0.50 0.751  # space / commit (bottom row)
 sleep 1
 snap ime-committed
 dump ime-ui-after
