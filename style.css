@@ -287,3 +287,14 @@ body.ime-mode #settings-panel .help { font-size:.68rem; line-height:1.35; }
 @media (orientation:landscape) and (max-height:500px) {
   body.ime-mode #settings-panel .settings-sheet { max-height:30dvh; }
 }
+
+body.ime-mode.settings-open #function-row { display:none; }
+body.ime-mode.settings-open #settings-panel { margin:.1rem 0 .2rem; }
+body.ime-mode.settings-open #settings-panel .settings-sheet { max-height:min(22dvh,132px); }
+body.ime-mode.settings-open #settings-panel .help { display:none; }
+body.ime-mode.settings-open #settings-panel .sheet-head { padding-bottom:0; }
+body.ime-mode.settings-open #settings-panel .sheet-head h2 { display:none; }
+body.ime-mode.settings-open #settings-panel .settings-tabs { padding:.1rem 0 .2rem; }
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode.settings-open #settings-panel .settings-sheet { max-height:28dvh; }
+}
