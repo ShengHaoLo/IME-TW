@@ -7,7 +7,9 @@
 set -uxo pipefail
 APK="${1:?usage: emulator-smoke.sh <apk>}"
 PKG=org.shenghaolo.imetw
-IME="$PKG/.ImeService"
+IME_QWERTY="$PKG/.QwertyImeService"
+IME_DACHEN="$PKG/.DachenImeService"
+IME="$IME_QWERTY"
 OUT=/tmp
 mkdir -p "$OUT"
 exec > >(tee "$OUT/ime-smoke.log") 2>&1
@@ -28,16 +30,16 @@ echo "::notice title=launcher-icon::$(adb shell cmd package resolve-activity --b
 echo "== ime list before =="; adb shell ime list -s || true
 echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '\n' ' ')"
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
-REAL_ID=$(adb shell ime list -a | sed -n 's/.*mId=\([^ ]*imetw[^ ]*\).*/\1/p' | head -1 | tr -d '\r')
-echo "real ime id: $REAL_ID"
-[ -n "$REAL_ID" ] && IME="$REAL_ID"
+adb shell ime enable "$IME_QWERTY" || fail "enable QWERTY IME"
+adb shell ime enable "$IME_DACHEN" || fail "enable Dachen IME"
+adb shell ime list -a | grep -F "$IME_QWERTY" || fail "QWERTY IME not registered"
+adb shell ime list -a | grep -F "$IME_DACHEN" || fail "Dachen IME not registered"
 for i in 1 2 3 4 5; do
-  adb shell ime enable "$IME" || true
-  adb shell ime set "$IME" && break
-  echo "ime set retry $i"; sleep 2
+  adb shell ime set "$IME_QWERTY" && break
+  echo "QWERTY ime set retry $i"; sleep 2
 done
-adb shell settings get secure default_input_method | grep -F "$IME" || fail "ime set $IME"
-adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
+adb shell settings get secure default_input_method | grep -F "$IME_QWERTY" || fail "QWERTY ime set"
+adb shell ime list -s | grep -F "$IME_QWERTY" || fail "QWERTY IME not enabled"
 
 adb shell am start -n "$PKG/.MainActivity" || fail "am start"
 sleep 3
@@ -93,4 +95,11 @@ snap ime-committed
 dump ime-ui-after
 grep -q '台' "$OUT/ime-ui-after.xml" || fail "committed text not found"
 echo 'SMOKE PASS: 台 committed into input field'
+# Switch to the separately registered revised Dachen IME and capture its
+# keyboard surface; this verifies both entries can be selected by Android.
+adb shell ime set "$IME_DACHEN" || fail "select Dachen IME"
+sleep 3
+adb shell settings get secure default_input_method | grep -F "$IME_DACHEN" || fail "Dachen IME did not become active"
+snap ime-dachen-keyboard
+echo 'SMOKE PASS: revised Dachen IME can be selected separately'
 echo "::notice title=shared-prefs::$(adb shell run-as "$PKG" cat shared_prefs/ime-tw-settings.xml 2>/dev/null | tr '\n' ' ' | cut -c1-500)"
