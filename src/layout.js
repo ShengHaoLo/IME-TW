@@ -210,11 +210,11 @@ export function createDoubleTap() {
           return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
         }
         // Closed cycle: next state, or back to plain symbol.
-        const states = CYCLES[key] || (plan.from === key || plan.to === key ? [...(DACHEN_EXTRA[key] || '')] : []);
+        const states = CYCLES[key] || (pending.generic ? [...(DACHEN_EXTRA[key] || '')] : []);
         const idx = states.indexOf(plan.to);
         const nextTo = idx < 0 && states.length ? states[0] : idx >= 0 && idx + 1 < states.length ? states[idx + 1] : key;
         const next = { from: plan.to, to: nextTo, preview: nextTo };
-        pending = { key, plan: next, at: now };
+        pending = { key, plan: next, at: now, generic: pending.generic === true };
         return { action: 'convert', key, target: plan.to, from: plan.from, previewTarget: next.preview };
       }
       if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
@@ -230,7 +230,7 @@ export function createDoubleTap() {
       // Extended Dachen variants without a special coda rule still cycle on the same key.
       const firstVariant = [...(DACHEN_EXTRA[key] || '')][0] || null;
       const fallback = firstVariant ? { from: key, to: firstVariant, preview: firstVariant } : null;
-      pending = fallback ? { key, plan: fallback, at: now } : null;
+      pending = fallback ? { key, plan: fallback, at: now, generic: true } : null;
       return { action: 'plain', key, target: fallback?.preview || null };
     },
     expire() { return pending; }, // no timeout: kept for API compatibility
