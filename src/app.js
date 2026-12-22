@@ -1393,6 +1393,7 @@ let grabbed = null;
 function openSettings(section = 'keyboard') {
   closePops();
   menu.hidden = true;
+  menu.hidden = true;
   settingsPanel.hidden = false;
   settingsPanel.querySelectorAll('[data-settings-tab]').forEach((b) =>
     b.setAttribute('aria-pressed', String(b.dataset.settingsTab === section)));
@@ -1416,7 +1417,7 @@ settingsPanel?.addEventListener('pointerdown', (e) => {
 });
 
 function openMenu() {
-  commitRaw();
+  closeSettings();
   renderPriority();
   menu.hidden = false;
   prioList.firstElementChild?.focus();
