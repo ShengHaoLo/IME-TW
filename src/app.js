@@ -969,6 +969,7 @@ function spaceKey() {
   let activeId = null; // owning pointer; one press fires exactly once
   let downAt = 0;
   let downMouse = false;
+  let systemPicker = false;
 
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -980,10 +981,12 @@ function spaceKey() {
     b.classList.add('down');
     held = false;
     sliding = false;
+    systemPicker = false;
     anchor = e.clientX;
     steps = 0;
     timer = setTimeout(() => {
       held = true;
+      if (IME?.showInputMethodPicker) { systemPicker = true; IME.showInputMethodPicker(); return; }
       pop = state.on && state.buffer && state.cands.length > 1 ? candPop : prioPop;
       openPop(pop, b);
     }, LONG_PRESS_MS);
@@ -1031,6 +1034,7 @@ function spaceKey() {
     const wasHeld = held;
     held = false;
     sliding = false;
+    if (systemPicker) { closePops(); return; }
     if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
     // Release confirms the selection. A system pointercancel during a
     // long press / slide (Android long-press callout, gesture takeover)
