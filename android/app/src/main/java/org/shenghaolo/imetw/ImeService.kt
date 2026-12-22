@@ -103,6 +103,10 @@ open class ImeService : InputMethodService() {
 
     private fun bgColor(): Int = Color.parseColor(if (isDark()) "#191c1a" else "#eef2ee")
 
+    // Never replace the host editor with Android's fullscreen extract editor
+    // in landscape; the keyboard must remain a docked, touchable IME surface.
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onCreateInputView(): View {
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -148,10 +152,12 @@ open class ImeService : InputMethodService() {
         // the space row: navigation-bar inset + breathing room, with a floor
         // for gesture-nav devices that report a tiny inset.
         val density = resources.displayMetrics.density
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val spacerBaseDp = if (landscape) 8 else 32
         val spacer = View(this).apply {
             setBackgroundColor(bgColor())
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (32 * density).toInt(),
+                LinearLayout.LayoutParams.MATCH_PARENT, (spacerBaseDp * density).toInt(),
             )
         }
         val root = LinearLayout(this).apply {
@@ -160,7 +166,7 @@ open class ImeService : InputMethodService() {
             // The IME input frame measures this root as wrap-content. A
             // weighted WebView without a minimum could collapse to the
             // spacer height, or be remeasured on every composing-row change.
-            minimumHeight = (332 * density).toInt()
+            minimumHeight = ((if (landscape) 156 else 332) * density).toInt()
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -174,8 +180,8 @@ open class ImeService : InputMethodService() {
             } else {
                 @Suppress("DEPRECATION") insets.systemWindowInsetBottom
             }
-            val minSpacer = (32 * density).toInt()
-            val extra = (12 * density).toInt()
+            val minSpacer = ((if (landscape) 8 else 32) * density).toInt()
+            val extra = ((if (landscape) 4 else 12) * density).toInt()
             spacer.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 maxOf(minSpacer, navBottom + extra),
