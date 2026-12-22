@@ -117,6 +117,20 @@
   <ol id="prio-pop" class="prio" hidden aria-label="語言優先順序"></ol>
   <ol id="cand-pop" class="prio" hidden aria-label="候選字排序"></ol>
 
+  <div id="language-panel" class="ime-panel" hidden role="dialog" aria-modal="true" aria-label="輸入語言">
+    <section class="ime-panel-sheet">
+      <div class="sheet-head"><h2>輸入語言</h2><button id="language-close" type="button">✕ 完成</button></div>
+      <p class="panel-help">點選語言可啟用或停用；至少保留一種語言。實際輸入優先順序可在功能選單中調整。</p>
+      <ol id="language-list" class="prio" aria-label="語言啟用狀態"></ol>
+    </section>
+  </div>
+  <div id="emoji-panel" class="ime-panel" hidden role="dialog" aria-modal="true" aria-label="Emoji">
+    <section class="ime-panel-sheet emoji-sheet">
+      <div class="sheet-head"><h2>Emoji</h2><button id="emoji-close" type="button">✕ 關閉</button></div>
+      <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
+    </section>
+  </div>
+
   <div id="menu" hidden role="dialog" aria-modal="true" aria-label="選單">
     <div class="sheet">
       <div class="sheet-head"><h2>選單</h2><span class="navrow"><button id="menu-close" aria-label="關閉">✕ 完成</button></span></div>
@@ -126,8 +140,6 @@
       <div class="navrow"><label>族語語別 <select id="ind-lang" aria-label="族語語別"></select></label></div>
       <div class="navrow"><label>客語腔調 <select id="hak-dialect" aria-label="客語腔調"></select></label></div>
       <p class="help">客語依所選腔調查詞與判聲調，候選會標示腔調。羅馬字可在音節後加調類數字（1陰平 2陽平 3上聲 4陰去 5陽去 6陰入 7陽入，如四縣 hag6-ga1）；大千聲調符號依腔調解讀，˥ 是 53 高降調值別名（海陸陰平／大埔去聲／饒平上聲／詔安陽平）。</p>
-      <h3>Emoji</h3>
-      <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
       <h3>剪貼簿（本機）</h3>
       <p class="help">最近輸入的詞句只存在這台裝置，點一下重新插入；可隨時清除，不上傳。</p>
       <div id="clip-list" class="navrow"></div>
