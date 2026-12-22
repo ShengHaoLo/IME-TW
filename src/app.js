@@ -1160,6 +1160,7 @@ function buildKeyboard() {
         characterKey(',', typePunct),
         space,
         characterKey('.', typePunct),
+        characterKey('/', tapSymbol),
         enter,
       ),
     );
@@ -1176,6 +1177,7 @@ function buildKeyboard() {
       characterKey(',', typePunct),
       space,
       characterKey('.', typePunct),
+      characterKey('/', tapSymbol),
       enter,
     ),
   );
