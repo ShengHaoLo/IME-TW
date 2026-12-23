@@ -166,7 +166,7 @@ open class ImeService : InputMethodService() {
                 applyDynamicColors()
                 applySensitive()
                 webView?.evaluateJavascript(
-                    "console.info('IME-TW ready', {imeMode: document.body.classList.contains('ime-mode'), keyCount: document.querySelectorAll('#kbd .key').length, kbdChildren: document.getElementById('kbd')?.children.length, bridge: Boolean(window.AndroidIME)});",
+                    "console.info('IME-TW ready ' + JSON.stringify({imeMode: document.body.classList.contains('ime-mode'), keyCount: document.querySelectorAll('#kbd .key').length, kbdChildren: document.getElementById('kbd')?.children.length, bridge: Boolean(window.AndroidIME)}));",
                     null
                 )
                 webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
