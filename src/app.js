@@ -767,6 +767,7 @@ function showPopup(btn, base, extraItems = []) {
     const s = document.createElement('span');
     s.textContent = entry.text;
     s.title = entry.title || '';
+    s.dataset.direct = String(entry.direct === true);
     s.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       entry.select ? entry.select() : pickVariant(entry.text);
@@ -934,7 +935,7 @@ function characterKey(base, tap = typePlain, longPressText = '') {
       timer = setTimeout(() => {
         opened = true;
         showPopup(b, base, longPressText ? [{
-          text: longPressText, title: '數字', select: () => insert(longPressText),
+          text: longPressText, title: '數字', direct: true, select: () => insert(longPressText),
         }] : []);
       }, LONG_PRESS_MS);
     }
@@ -983,7 +984,11 @@ function characterKey(base, tap = typePlain, longPressText = '') {
     }
     const hit = cancelled ? null : itemAt(e.clientX, e.clientY);
     // Released elsewhere: leave the popup open so a variant can still be tapped.
-    if (hit) { pickVariant(hit.textContent); hidePopup(); }
+    if (hit) {
+      if (hit.dataset.direct === 'true') insert(hit.textContent);
+      else pickVariant(hit.textContent);
+      hidePopup();
+    }
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
   b.addEventListener('pointercancel', (e) => finish(e, true));
