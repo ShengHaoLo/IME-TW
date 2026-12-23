@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDoubleTap, doubleTapTarget } from '../src/layout.js';
+import { createDoubleTap, doubleTapTarget, doubleTapPlan } from '../src/layout.js';
 
 test('doubleTapTarget exposes the first user-defined consonant and rime variant', () => {
   assert.equal(doubleTapTarget('ㄅ'), 'ㆠ');
@@ -52,4 +52,33 @@ test('tone marks are no longer silently repurposed as same-key variant cycles', 
   assert.equal(doubleTapTarget('ˋ'), null);
   assert.equal(doubleTapTarget('˫'), null);
   assert.equal(doubleTapTarget('˪'), null);
+});
+
+
+test('nasal coda fusion remains contextual after vowels', () => {
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄚ'), { from: 'ㄚㄇ', to: 'ㆰ', preview: 'ㆰ' });
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㆦ'), { from: 'ㆦㄇ', to: 'ㆱ', preview: 'ㆱ' });
+  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄧ'), { from: 'ㄧㄇ', to: 'ㄧㆬ', preview: 'ㆬ' });
+  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄚ'), { from: 'ㄚㄋ', to: 'ㄢ', preview: 'ㄢ' });
+  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄛ'), { from: 'ㄛㄋ', to: 'ㆲ', preview: 'ㆲ' });
+  assert.deepEqual(doubleTapPlan('ㄦ', 'ㄧ'), { from: 'ㄧㄦ', to: 'ㄧㆭ', preview: 'ㆭ' });
+});
+
+test('checked-coda sequence remains available after a vowel', () => {
+  const dt = createDoubleTap();
+  const first = dt.press('ㄅ', 0, 'ㄚ');
+  assert.deepEqual([first.action, first.target, first.previewTarget], ['emit', 'ㆴ', 'ㆴㄅ']);
+  const second = dt.press('ㄅ', 1, 'ㆴ');
+  assert.deepEqual([second.from, second.target, second.previewTarget], ['ㆴ', 'ㆴㄅ', 'ㆴㆠ']);
+  const third = dt.press('ㄅ', 2, 'ㄅ');
+  assert.deepEqual([third.from, third.target, third.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㄅ']);
+  const fourth = dt.press('ㄅ', 3, 'ㆠ');
+  assert.deepEqual([fourth.from, fourth.target, fourth.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㆴ']);
+});
+
+test('checked-coda keys use the new consonant sequence when not after a vowel', () => {
+  const dt = createDoubleTap();
+  assert.equal(dt.press('ㄅ', 0, '').action, 'plain');
+  assert.equal(dt.press('ㄅ', 1, '').target, 'ㆠ');
+  assert.equal(dt.press('ㄅ', 2, '').target, 'ㆴ');
 });
