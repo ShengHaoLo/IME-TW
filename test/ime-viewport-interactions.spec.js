@@ -276,3 +276,54 @@ test('a deliberate horizontal spacebar swipe commits the highlighted candidate',
   await page.mouse.up();
   await expect(page.locator('#buffer')).toBeEmpty();
 });
+
+
+test('Hakka spacebar shows dialect as a stable secondary label', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ime-tw-order', JSON.stringify(['hak', 'cmn', 'nan', 'ind', 'eng']));
+    localStorage.setItem('ime-tw-hakDialect', JSON.stringify('sixian'));
+  });
+  await page.addInitScript(bridge);
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key.wide .space-language'));
+  await expect(page.locator('#kbd .key.wide .space-language')).toHaveText('客語');
+  await expect(page.locator('#kbd .key.wide .space-detail')).toHaveText('四縣腔');
+  await expect(page.locator('#kbd .key.wide')).toHaveAttribute('aria-label', /客語（四縣腔）/);
+});
+
+test('Indigenous spacebar shows selected language name without changing key geometry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ime-tw-order', JSON.stringify(['ind', 'cmn', 'nan', 'hak', 'eng']));
+    localStorage.setItem('ime-tw-ind', JSON.stringify('ami'));
+  });
+  await page.addInitScript(bridge);
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key.wide .space-language'));
+  const space = page.locator('#kbd .key.wide');
+  const before = await space.boundingBox();
+  await expect(space.locator('.space-language')).toHaveText('族語');
+  await expect(space.locator('.space-detail')).toHaveText('阿美語');
+  const after = await space.boundingBox();
+  expect(after.width).toBeCloseTo(before.width, 0);
+  expect(after.height).toBeCloseTo(before.height, 0);
+});
+
+test('expanded candidate overlay remains above keys and accepts independent scrolling', async ({ page }) => {
+  await openIme(page, 320, 740);
+  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await page.locator('#candidate-expand').click();
+  const panel = page.locator('#candidate-page');
+  await expect(panel).toBeVisible();
+  const panelBox = await panel.boundingBox();
+  const keyBox = await page.locator('#kbd .key').first().boundingBox();
+  expect(panelBox.y).toBeLessThan(keyBox.y);
+  expect(panelBox.y + panelBox.height).toBeGreaterThan(keyBox.y);
+  await expect(page.locator('#candidate-page .candidate-page-toolbar')).toBeVisible();
+  await expect(page.locator('#candidate-all li').first()).toBeVisible();
+  await page.locator('#candidate-page').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(panel).toBeVisible();
+});
