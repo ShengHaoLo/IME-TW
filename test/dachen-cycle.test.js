@@ -10,6 +10,18 @@ test('all user-specified consonant sequences preserve their exact order', () => 
     'ㄐ':['ㆢ'], 'ㄑ':['ㄬ'], 'ㄒ':['ㆺ'], 'ㄗ':['ㆡ'],
   });
 });
+test('every consonant sequence preserves its order after a vowel', () => {
+  for (const [base, variants] of Object.entries(CONSONANT_SEQUENCES)) {
+    const cycle = createDoubleTap();
+    assert.equal(cycle.press(base, 1, 'ㄚ').action, 'plain', base);
+    for (let i = 0; i < variants.length; i++) {
+      const result = cycle.press(base, i + 2, 'ㄚ');
+      assert.equal(result.action, 'convert', base);
+      assert.equal(result.target, variants[i], base);
+    }
+    assert.equal(cycle.pending(), null, base);
+  }
+});
 test('all user-specified rime sequences preserve their exact order', () => {
   assert.deepEqual(RIME_SEQUENCES, {
     'ㄧ':['ㆪ'], 'ㄨ':['ㆫ'], 'ㄩ':['ㆨ'], 'ㄚ':['ㆩ'], 'ㄛ':['ㆦ'],
