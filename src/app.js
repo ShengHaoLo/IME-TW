@@ -1218,8 +1218,8 @@ function buildKeyboard() {
   const bottomRow = (toggleLabel, toggleAction) => row(
     actionKey(toggleLabel, 'fn', toggleAction),
     characterKey(',', typePunct),
-    space,
     emoji,
+    space,
     characterKey('.', typePunct),
     characterKey('/', typePunct),
     enter,
