@@ -70,3 +70,12 @@ test('expanded candidate panel is an opaque, independently scrollable grid', asy
   assert.match(css, /#candidate-all \{[\s\S]*?display:grid/);
   assert.match(css, /#candidate-all li \{[\s\S]*?min-height:44px/);
 });
+
+
+test('optional key haptics are declared for Android and remain user-controlled', async () => {
+  const manifest = await read('../android/app/src/main/AndroidManifest.xml');
+  const app = await read('../src/app.js');
+  assert.match(manifest, /android\.permission\.VIBRATE/);
+  assert.match(app, /store\.get\('vibrate'\) === true/);
+  assert.match(app, /navigator\.vibrate\?\.\(10\)/);
+});
