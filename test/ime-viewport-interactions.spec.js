@@ -358,6 +358,29 @@ test('QWERTY and symbols keep Backspace, toggle, Emoji and Enter in matching slo
   }
 });
 
+test('symbol punctuation honors Traditional Chinese full-width output', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.evaluate(() => {
+    window.__commits = [];
+    window.AndroidIME.commit = (text) => window.__commits.push(text);
+  });
+  await page.locator('#kbd .key').filter({ hasText: '?123' }).click();
+  await page.locator('#kbd .key[data-key="?"]').click();
+  await expect.poll(() => page.evaluate(() => window.__commits)).toContain('？');
+});
+
+test('Android emoji picker replaces the keyboard without a dimmed modal backdrop', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
+  const panel = page.locator('#emoji-panel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box.y).toBeLessThanOrEqual(1);
+  expect(box.height).toBeGreaterThanOrEqual(840);
+  await expect(page.locator('#emoji-search')).toBeVisible();
+  await expect(page.locator('#emoji-categories')).toBeVisible();
+});
+
 test('emoji picker has useful categories, searchable terms and local recent items', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
