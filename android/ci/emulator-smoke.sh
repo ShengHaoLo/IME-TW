@@ -100,10 +100,10 @@ long_press_frac() {
 # Coordinates are normalized against the full emulator display. QWERTY follows
 # Gboard's three-letter-row layout: digits are secondary legends and are
 # entered by long-pressing the corresponding letter key.
-tap_frac 0.45 0.700  # t (top alphabet row)
-tap_frac 0.08 0.758  # a (home row)
-tap_frac 0.73 0.700  # i (top alphabet row)
-long_press_frac 0.45 0.700  # long-press t to enter tone digit 5
+tap_frac 0.45 0.642  # t (top alphabet row; number row is now a hint row)
+tap_frac 0.08 0.700  # a (home row)
+tap_frac 0.73 0.642  # i (top alphabet row)
+long_press_frac 0.45 0.642  # long-press t to enter tone digit 5
 sleep 1
 snap ime-candidates
 dump ime-ui-composing
