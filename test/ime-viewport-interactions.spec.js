@@ -71,6 +71,19 @@ for (const viewport of viewports) {
   });
 }
 
+test('QWERTY matches Gboard three-letter-row geometry with number hints and compact toolbar', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await expect(page.locator('#kbd .row')).toHaveCount(4);
+  await expect(page.locator('#kbd .row').first().locator('.key')).toHaveCount(10);
+  await expect(page.locator('#kbd .row').first().locator('.number-hint')).toHaveCount(10);
+  await expect(page.locator('#function-row button')).toHaveCount(4);
+  for (const button of await page.locator('#function-row button').all()) {
+    const box = await button.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(38);
+  }
+});
+
 test('symbol slash stays to the right of period after candidate state changes', async ({ page }) => {
   await openIme(page, 390, 844);
   const slash = page.locator('#kbd .key[data-key="/"]');
@@ -137,6 +150,15 @@ test('language picker and candidate expansion expose state changes', async ({ pa
   await expect(page.locator('#candidate-page')).toBeVisible();
 });
 
+
+test('candidate suggestions keep readable minimum touch widths', async ({ page }) => {
+  await openIme(page, 320, 740);
+  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  const first = await page.locator('#cands li').first().boundingBox();
+  expect(first.width).toBeGreaterThanOrEqual(64);
+  expect(first.height).toBeGreaterThanOrEqual(38);
+});
 
 test('candidate band keeps keyboard key geometry stable before and during composition', async ({ page }) => {
   await openIme(page, 390, 844);
