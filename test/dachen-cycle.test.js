@@ -23,8 +23,8 @@ test('every consonant sequence preserves its order after a vowel', () => {
   }
 });
 test('symbol full-width mapping emits one glyph per punctuation key', () => {
-  for (const [key, expected] of Object.entries({
-    '@':'＠', '#':'＃', '
+  const pairs = [
+    ['@','＠'], ['#','＃'], ['
   assert.deepEqual(RIME_SEQUENCES, {
     'ㄧ':['ㆪ'], 'ㄨ':['ㆫ'], 'ㄩ':['ㆨ'], 'ㄚ':['ㆩ'], 'ㄛ':['ㆦ'],
     'ㄜ':['ㆧ'], 'ㄝ':['ㆤ'], 'ㄞ':['ㆮ'], 'ㄟ':['ㆥ'], 'ㄠ':['ㆯ'],
@@ -84,9 +84,10 @@ test('every configured variant sequence reaches its final member without wrappin
     assert.equal(cycle.press(base, variants.length + 2).action, 'plain', base);
   }
 });
-:'＄', '%':'％', '&':'＆', '*':'＊',
-    '+':'＋', '=':'＝', '/':'／', '\\':'＼', '^':'＾', '_':'＿',
-  })) {
+,'＄'], ['%','％'], ['&','＆'], ['*','＊'],
+    ['+','＋'], ['=','＝'], ['/','／'], [String.fromCharCode(92),'＼'], ['^','＾'], ['_','＿'],
+  ];
+  for (const [key, expected] of pairs) {
     assert.equal(FULLWIDTH[key], expected, key);
     assert.equal([...FULLWIDTH[key]].length, 1, key);
   }
