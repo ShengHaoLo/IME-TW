@@ -1135,14 +1135,9 @@ function spaceKey() {
     sliding = false;
     if (systemPicker) { closePops(); return; }
     if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
-    // A deliberate horizontal swipe is an explicit candidate-selection
-    // gesture. A normal short tap remains governed by the tap state machine;
-    // a long press remains reserved for the picker/reorder panel.
-    if (wasSliding && steps !== 0 && !cancelled && state.buffer && state.cands.length) {
-      commit(state.sel);
-    }
-    // Long-press selection is confirmed by tapping the popup item; swipe
-    // selection commits only after a deliberate horizontal movement.
+    // A horizontal swipe only moves the highlight. Releasing never commits:
+    // the user can inspect later candidates, then tap the spacebar to confirm.
+    // Long-press selection remains a separate popup interaction.
     closePops();
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
