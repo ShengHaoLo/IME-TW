@@ -15,6 +15,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebChromeClient
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import androidx.webkit.WebViewAssetLoader
@@ -127,7 +128,29 @@ open class ImeService : InputMethodService() {
         wv.settings.allowContentAccess = false
         wv.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         wv.addJavascriptInterface(Bridge(), "AndroidIME")
+        // Surface JavaScript failures from the bundled keyboard in CI logcat.
+        // The keyboard is intentionally offline, so console diagnostics are
+        // the primary way to distinguish a blank UI from a bridge/load failure.
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                android.util.Log.e(
+                    "IME-TW-WebView",
+                    "${message.message()} (${message.sourceId()}:${message.lineNumber()})"
+                )
+                return true
+            }
+        }
         wv.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                android.util.Log.e(
+                    "IME-TW-WebView",
+                    "resource error ${request.url}: ${error.errorCode} ${error.description}"
+                )
+            }
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
                 if (req.url.host == "appassets.androidplatform.net") {
                     return loader.shouldInterceptRequest(req.url)
@@ -142,6 +165,10 @@ open class ImeService : InputMethodService() {
                 // is the reliable moment to apply dynamic colors.
                 applyDynamicColors()
                 applySensitive()
+                webView?.evaluateJavascript(
+                    "console.info('IME-TW ready', {imeMode: document.body.classList.contains('ime-mode'), keyCount: document.querySelectorAll('#kbd .key').length, kbdChildren: document.getElementById('kbd')?.children.length, bridge: Boolean(window.AndroidIME)});",
+                    null
+                )
                 webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
             }
         }
