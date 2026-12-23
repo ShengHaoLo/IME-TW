@@ -1349,7 +1349,6 @@ function renderPriority() {
       return li;
     }));
   }
-}`;
 }
 
 function dragStart(ol, li) {
