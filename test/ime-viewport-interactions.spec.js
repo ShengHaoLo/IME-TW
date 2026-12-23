@@ -224,15 +224,41 @@ test('expanded candidate items receive taps without click-through', async ({ pag
 });
 
 
-test('Dachen spacebar enters first tone, then selects on the next tap', async ({ page }) => {
-  await openIme(page, 390, 844, 'dachen');
+test('Dachen spacebar enters implicit first tone, then selects on the next tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.AndroidIME = {
+      getTheme: () => 'light', getKbdMode: () => 'dachen',
+      getOrder: () => null, getOff: () => null, getHakDialect: () => null,
+      getNumSelect: () => false, getOneHand: () => 'off', getOneHandWidth: () => 80,
+      getGlide: () => true, isSensitive: () => false,
+      commit: () => {}, deleteBefore: () => {}, moveCaret: () => {},
+      showInputMethodPicker: () => {}, setOrder: () => {}, setOff: () => {},
+      setHakDialect: () => {}, setNumSelect: () => {}, setOneHand: () => {},
+      setOneHandWidth: () => {}, setGlide: () => {},
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄅ"]'));
   await page.locator('#kbd .key[data-key="ㄅ"]').click();
   await expect(page.locator('#buffer')).toContainText('ㄅ');
   const space = page.locator('#kbd button.key.wide');
   await expect(space).toBeVisible();
-  await space.click();
-  await expect(page.locator('#buffer')).toContainText('ˉ');
-  await space.click();
+  const tapSpace = async () => {
+    const box = await space.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForTimeout(70);
+    await page.mouse.up();
+  };
+  await tapSpace();
+  await expect(page.locator('#buffer')).toHaveAttribute('data-dachen-tone-entered', 'true');
+  await expect(page.locator('#buffer')).toHaveText('ㄅ');
+  await expect(page.locator('#buffer')).not.toContainText('ˉ');
+  await tapSpace();
   await expect(page.locator('#buffer')).toBeEmpty();
 });
 
