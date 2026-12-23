@@ -48,3 +48,24 @@ test('expanded candidate sheet owns its hit area and vertical scrolling', async 
   assert.match(css, /#candidate-page \{[^}]*overscroll-behavior: contain/);
   assert.match(css, /#candidate-page \{[^}]*touch-action: pan-y/);
 });
+
+
+test('spacebar keeps Hakka dialect and Indigenous language labels in fixed child slots', async () => {
+  const app = await read('../src/app.js');
+  const css = await read('../style.css');
+  assert.match(app, /spaceButton\.querySelector\('\.space-language'\)/);
+  assert.match(app, /spaceButton\.querySelector\('\.space-detail'\)/);
+  assert.match(app, /active === 'hak' \? hakDialect\(state\.hakDialect\)\.name/);
+  assert.match(app, /active === 'ind' \? \(IND_LANGS\.find/);
+  assert.match(css, /\.key\.wide \.space-language/);
+  assert.match(css, /\.key\.wide \.space-detail/);
+  assert.match(css, /\.space-detail\[hidden\] \{ display:none; \}/);
+});
+
+test('expanded candidate panel is an opaque, independently scrollable grid', async () => {
+  const css = await read('../style.css');
+  assert.match(css, /#candidate-page:not\(\[hidden\]\)[\s\S]*?pointer-events:auto/);
+  assert.match(css, /#candidate-page:not\(\[hidden\]\)[\s\S]*?z-index:35/);
+  assert.match(css, /#candidate-all \{[\s\S]*?display:grid/);
+  assert.match(css, /#candidate-all li \{[\s\S]*?min-height:44px/);
+});
