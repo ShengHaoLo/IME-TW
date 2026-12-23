@@ -418,6 +418,22 @@ test('emoji picker has useful categories, searchable terms and local recent item
   await expect(page.locator('#emoji-grid button').first()).toContainText('☕');
 });
 
+test('Dachen ㄅ sequence remains ㄅ → ㆠ → ㆴ after a vowel in the actual keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄅ"]'));
+  await page.locator('#kbd .key[data-key="ㄚ"]').click();
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㄚㄅ');
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㄚㆠ');
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㄚㆴ');
+});
+
 test('Dachen ㄈ double-tap exposes Hakka ㄪ dictionary candidates', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem('ime-tw-order', JSON.stringify(['hak','nan','cmn','ind','eng'])));
