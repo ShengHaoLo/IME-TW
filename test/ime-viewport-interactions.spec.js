@@ -320,8 +320,12 @@ test('expanded candidate overlay remains above keys and accepts independent scro
   await expect(panel).toBeVisible();
   const panelBox = await panel.boundingBox();
   const keyBox = await page.locator('#kbd .key').first().boundingBox();
-  expect(panelBox.y).toBeLessThan(keyBox.y);
+  expect(panelBox.y).toBeLessThanOrEqual(keyBox.y);
   expect(panelBox.y + panelBox.height).toBeGreaterThan(keyBox.y);
+  const keyCenter = { x: keyBox.x + keyBox.width / 2, y: keyBox.y + keyBox.height / 2 };
+  const hitIsInsidePanel = await page.evaluate(({ x, y }) =>
+    Boolean(document.elementFromPoint(x, y)?.closest('#candidate-page')), keyCenter);
+  expect(hitIsInsidePanel).toBe(true);
   await expect(page.locator('#candidate-page .candidate-page-toolbar')).toBeVisible();
   await expect(page.locator('#candidate-all li').first()).toBeVisible();
   await page.locator('#candidate-page').evaluate(el => { el.scrollTop = el.scrollHeight; });
