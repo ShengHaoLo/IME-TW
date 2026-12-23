@@ -356,8 +356,13 @@ test('spacebar swipe browses candidates and a separate tap confirms the selectio
   await page.mouse.move(x + 66, y, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator('#buffer')).toContainText('tai5');
-  const selected = await page.locator('#cands li.sel').getAttribute('data-index');
+  const selectedNode = page.locator('#cands li.sel');
+  const selected = await selectedNode.getAttribute('data-index');
   expect(Number(selected)).toBeGreaterThan(Number(initial));
+  const selectedBox = await selectedNode.boundingBox();
+  const stripBox = await page.locator('#cands').boundingBox();
+  expect(selectedBox.x).toBeGreaterThanOrEqual(stripBox.x - 1);
+  expect(selectedBox.x + selectedBox.width).toBeLessThanOrEqual(stripBox.x + stripBox.width + 1);
   const tap = await page.locator('#kbd button.key.wide').boundingBox();
   await page.mouse.move(tap.x + tap.width / 2, tap.y + tap.height / 2);
   await page.mouse.down();
