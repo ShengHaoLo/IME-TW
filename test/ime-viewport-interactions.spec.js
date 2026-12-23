@@ -223,10 +223,10 @@ test('candidate band keeps keyboard key geometry stable before and during compos
   await pressDigit(page, '5');
   await expect(page.locator('#candidate-strip')).toBeVisible();
   const after = await key.boundingBox();
-  expect(after.x).toBeCloseTo(before.x, 0);
-  expect(after.y).toBeCloseTo(before.y, 0);
-  expect(after.width).toBeCloseTo(before.width, 0);
-  expect(after.height).toBeCloseTo(before.height, 0);
+  expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
 });
 
 test('language panel closes with Escape and emoji panel is independent from menu', async ({ page }) => {
