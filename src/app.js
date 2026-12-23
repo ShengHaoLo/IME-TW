@@ -1212,9 +1212,12 @@ function buildKeyboard() {
       ? [
           row(...chars(SYM_ROWS[0], tapSymbol)),
           row(...chars(SYM_ROWS[1], tapSymbol)),
-          row(...chars(SYM_ROWS[2], tapSymbol), back),
+          row(shiftBtn, ...chars(SYM_ROWS[2], tapSymbol), back),
         ]
-      : [row(...chars(SYM_ROWS[0], tapSymbol)), row(...chars(SYM_ROWS[1], tapSymbol), back)];
+      : [
+          row(...chars(SYM_ROWS[0], tapSymbol)),
+          row(shiftBtn, ...chars(SYM_ROWS[1], tapSymbol), back),
+        ];
     $('kbd').replaceChildren(
       row(...chars('1234567890')),
       ...symbolRows,
