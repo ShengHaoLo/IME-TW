@@ -33,7 +33,7 @@ test('Android keyboard top band switches between options and candidates', async 
 test('Dachen spacebar supplies first tone before committing candidates and labels active dialect', async () => {
   const app = await read('../src/app.js');
   assert.match(app, /state\.kbd === 'dachen' && state\.buffer/);
-  assert.match(app, /const hasTone = \/[ˊˇˋ˫˪˙]\//);
+  assert.ok(app.includes('const hasTone = /[ˊˇˋ˫˪˙]/u.test(state.buffer);'));
   assert.match(app, /if \(!hasTone && !state\.dachenToneEntered\)/);
   assert.match(app, /state\.dachenToneEntered = true/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
