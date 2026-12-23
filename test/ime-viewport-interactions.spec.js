@@ -75,7 +75,9 @@ test('QWERTY matches Gboard three-letter-row geometry with number hints and comp
   await openIme(page, 390, 844);
   await expect(page.locator('#kbd .row')).toHaveCount(4);
   await expect(page.locator('#kbd .row').first().locator('.key')).toHaveCount(10);
-  await expect(page.locator('#kbd .row').first().locator('.number-hint')).toHaveCount(10);
+  await expect(page.locator('#kbd .row').first().locator('.secondary-hint')).toHaveCount(10);
+  await expect(page.locator('#kbd .row').nth(1).locator('.secondary-hint')).toHaveCount(9);
+  await expect(page.locator('#kbd .row').nth(2).locator('.secondary-hint')).toHaveCount(7);
   await expect(page.locator('#function-row button')).toHaveCount(4);
   for (const button of await page.locator('#function-row button').all()) {
     const box = await button.boundingBox();
