@@ -910,3 +910,25 @@ body.ime-mode #kbd .key.fn { flex:1.25 1 0; }
   .emoji-sheet { min-height:min(62dvh,420px); }
   #emoji-categories button { flex-basis:34px; min-width:34px; }
 }
+
+
+/* On Android the emoji picker replaces the key rows like Gboard; it is not
+   a modal dialog floating over a dimmed application screen. */
+body.ime-mode #emoji-panel {
+  position:fixed;
+  inset:0;
+  z-index:45;
+  align-items:stretch;
+  justify-content:stretch;
+  padding:0;
+  background:var(--bg);
+}
+body.ime-mode #emoji-panel .emoji-sheet {
+  width:100%;
+  max-width:none;
+  min-height:100dvh;
+  max-height:100dvh;
+  border-radius:0;
+  box-shadow:none;
+  padding:6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+}
