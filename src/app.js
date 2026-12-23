@@ -31,6 +31,7 @@ const state = {
   order: [...LANGS],
   on: true,       // conversion on/off
   buffer: '',     // composing text
+  dachenToneEntered: false, // implicit first tone: never inject a non-standard ˉ marker
   cands: [],
   sel: 0,
   shift: false,   // on-screen Shift latch (variant cycling)
@@ -165,7 +166,15 @@ const BUFFERABLE = /^[\p{L}\p{M}\p{Sk}0-9'-]/u;
 
 // Returns true when the text went straight into the text area (needed to undo it when cycling).
 function emit(text) {
-  if (state.on && BUFFERABLE.test(text)) { state.buffer += text; refresh(); return false; }
+  if (state.on && BUFFERABLE.test(text)) {
+    // First tone is implicit in the TPS/romanisation adapters. If the user
+    // continues typing after marking it with space, the next syllable starts
+    // a fresh tone state; do not serialize a made-up ˉ character.
+    if (state.dachenToneEntered) state.dachenToneEntered = false;
+    state.buffer += text;
+    refresh();
+    return false;
+  }
   if (state.on && state.buffer) commit();
   insert(text);
   return true;
@@ -267,6 +276,7 @@ function suggest() {
 function render() {
   document.body.classList.toggle('is-composing', topBandMode(state.buffer) === 'candidates');
   $('buffer').textContent = state.buffer;
+  $('buffer').dataset.dachenToneEntered = String(state.dachenToneEntered);
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
   const shown = state.buffer ? state.cands : state.sugg;
@@ -498,6 +508,7 @@ function learnWord(text) {
 }
 
 function commit(i = state.sel) {
+  state.dachenToneEntered = false;
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   const c = state.cands[i];
@@ -530,6 +541,7 @@ function reorderCandidates(texts, picked) {
 }
 
 function commitRaw() {
+  state.dachenToneEntered = false;
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   if (state.buffer) insert(state.buffer);
@@ -1088,9 +1100,13 @@ function spaceKey() {
         if (state.kbd === 'dachen' && state.buffer) {
           // In Dachen composition, the first space tap supplies the
           // high-level tone; only a subsequent tap selects the candidate.
-          const hasTone = /[ˉˊˇˋ˫˪˙]/u.test(state.buffer);
-          if (!hasTone) emit('ˉ');
-          else commit();
+          const hasTone = /[ˊˇˋ˫˪˙]/u.test(state.buffer);
+          if (!hasTone && !state.dachenToneEntered) {
+            // First tone is represented by absence of a mark in the language
+            // adapters. Record the state without corrupting the TPS buffer.
+            state.dachenToneEntered = true;
+            render();
+          } else commit();
         } else if (!press(' ')) insert(' ');
       }
       return;
@@ -1124,6 +1140,7 @@ function row(...keys) {
 }
 
 function backspace() {
+  state.dachenToneEntered = false;
   doubleTap.reset(); clearPreview();
   if (!press('Backspace')) deleteBeforeCaret();
 }
@@ -1239,6 +1256,7 @@ function setActive(lang, on) {
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
+  state.dachenToneEntered = false;
   state.buffer = '';
   state.cycle = null;
   refresh();
@@ -1248,6 +1266,7 @@ window.__imeSetSensitive = (on) => {
   const next = on === true;
   if (next === state.sensitive) return;
   state.sensitive = next;
+  state.dachenToneEntered = false;
   lastWord = '';
   prevWord2 = '';
   state.buffer = '';
@@ -1703,7 +1722,7 @@ document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListe
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
-$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.cycle = null; refresh(); pad.focus(); });
+$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.dachenToneEntered = false; state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
 $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
