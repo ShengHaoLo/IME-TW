@@ -204,7 +204,9 @@ test('Dachen spacebar enters first tone before candidate commit', async ({ page 
   await page.locator('#kbd .key[data-key="ㄅ"]').click();
   await expect(page.locator('#buffer')).toContainText('ㄅ');
   await space.click();
-  await expect(page.locator('#buffer')).toContainText('ˉ');
+  await expect(page.locator('#buffer')).toHaveAttribute('data-dachen-tone-entered', 'true');
+  await expect(page.locator('#buffer')).toHaveText('ㄅ');
+  await expect(page.locator('#buffer')).not.toContainText('ˉ');
   await space.click();
   await expect(page.locator('#buffer')).toBeEmpty();
 });
