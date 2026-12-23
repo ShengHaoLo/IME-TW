@@ -932,3 +932,17 @@ body.ime-mode #emoji-panel .emoji-sheet {
   box-shadow:none;
   padding:6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
+
+
+body.ime-mode #composer {
+  height:48px;
+  min-height:48px;
+}
+body.ime-mode #cands li {
+  min-height:44px;
+  font-size:1rem;
+  line-height:1.2;
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode #composer { height:40px; min-height:40px; }
+}
