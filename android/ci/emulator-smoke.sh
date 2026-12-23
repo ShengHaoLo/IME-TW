@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # IME-TW Android emulator smoke test. (scrolls to update section before asserting)
 # Installs debug APK, enables+selects IME-TW, opens the app's test
-# input field, taps t-a-i-5 on the on-screen keyboard, screenshots,
+# input field, taps t-a-i then long-presses t to enter tone digit 5, screenshots,
 # taps space to commit, and asserts the committed text (台) is in
 # the input field via uiautomator dump.
 set -uxo pipefail
@@ -86,14 +86,24 @@ dump ime-ui-keyboard
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
-# Coordinates are normalized against the full emulator display. The first
-# key press reveals the candidate strip; the keyboard flex layout keeps the
-# key rows anchored to the same normalized bands in this viewport. Use true
-# tap events (not zero-distance swipes) to avoid gesture recognizer ambiguity.
+long_press_frac() {
+  local x y popup_y
+  x=$(python3 -c "print(int($W*$1))")
+  y=$(python3 -c "print(int($H*$2))")
+  popup_y=$(python3 -c "print(int($y - $H*0.055))")
+  echo "long press $1,$2 then choose number popup at $x,$popup_y"
+  adb shell input swipe "$x" "$y" "$x" "$y" 450
+  sleep 0.4
+  adb shell input tap "$x" "$popup_y"
+  sleep 0.8
+}
+# Coordinates are normalized against the full emulator display. QWERTY follows
+# Gboard's three-letter-row layout: digits are secondary legends and are
+# entered by long-pressing the corresponding letter key.
 tap_frac 0.45 0.700  # t (top alphabet row)
 tap_frac 0.08 0.758  # a (home row)
 tap_frac 0.73 0.700  # i (top alphabet row)
-tap_frac 0.45 0.642  # 5 (number row)
+long_press_frac 0.45 0.700  # long-press t to enter tone digit 5
 sleep 1
 snap ime-candidates
 dump ime-ui-composing
