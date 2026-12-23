@@ -262,21 +262,109 @@ test('Dachen spacebar enters implicit first tone, then selects on the next tap',
   await expect(page.locator('#buffer')).toBeEmpty();
 });
 
-test('a deliberate horizontal spacebar swipe commits the highlighted candidate', async ({ page }) => {
+test('spacebar swipe browses candidates and a separate tap confirms the selection', async ({ page }) => {
   await openIme(page, 390, 844);
   for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
   await expect(page.locator('#buffer')).toContainText('tai5');
-  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(2);
+  const initial = await page.locator('#cands li.sel').getAttribute('data-index');
   const box = await page.locator('#kbd button.key.wide').boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 45, y, { steps: 4 });
+  await page.mouse.move(x + 66, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toContainText('tai5');
+  const selected = await page.locator('#cands li.sel').getAttribute('data-index');
+  expect(Number(selected)).toBeGreaterThan(Number(initial));
+  const tap = await page.locator('#kbd button.key.wide').boundingBox();
+  await page.mouse.move(tap.x + tap.width / 2, tap.y + tap.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(70);
   await page.mouse.up();
   await expect(page.locator('#buffer')).toBeEmpty();
 });
 
+
+test('QWERTY and symbols keep Backspace, toggle, Emoji and Enter in matching slots', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await expect(page.locator('#kbd .row')).toHaveCount(4);
+  const backspace = page.locator('#kbd .key.fn').filter({ hasText: '⌫' });
+  const beforeBack = await backspace.boundingBox();
+  const bottom = page.locator('#kbd .row').last();
+  const beforeEmoji = await bottom.locator('.key').filter({ hasText: '😊' }).boundingBox();
+  const beforeEnter = await bottom.locator('.key').filter({ hasText: '↵' }).boundingBox();
+  const toggle = bottom.locator('.key').filter({ hasText: '?123' });
+  const beforeToggle = await toggle.boundingBox();
+  await toggle.click();
+  await expect(page.locator('#kbd .row')).toHaveCount(4);
+  const afterBack = await page.locator('#kbd .key.fn').filter({ hasText: '⌫' }).boundingBox();
+  const afterBottom = page.locator('#kbd .row').last();
+  const afterEmoji = await afterBottom.locator('.key').filter({ hasText: '😊' }).boundingBox();
+  const afterEnter = await afterBottom.locator('.key').filter({ hasText: '↵' }).boundingBox();
+  const afterToggle = await afterBottom.locator('.key').filter({ hasText: 'ABC' }).boundingBox();
+  for (const [before, after] of [[beforeBack,afterBack],[beforeEmoji,afterEmoji],[beforeEnter,afterEnter],[beforeToggle,afterToggle]]) {
+    expect(after.x).toBeCloseTo(before.x, 0);
+    expect(after.y).toBeCloseTo(before.y, 0);
+  }
+});
+
+test('emoji picker has useful categories, searchable terms and local recent items', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
+  await expect(page.locator('#emoji-panel')).toBeVisible();
+  await expect(page.locator('#emoji-categories button')).toHaveCount(9);
+  await page.locator('#emoji-search').fill('咖啡');
+  await expect(page.locator('#emoji-grid button')).toHaveCount(1);
+  await expect(page.locator('#emoji-grid button').first()).toContainText('☕');
+  await page.locator('#emoji-grid button').first().click();
+  const recent = await page.evaluate(() => JSON.parse(localStorage.getItem('ime-tw-emojiRecent') || '[]'));
+  expect(recent[0]).toBe('☕');
+  await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
+  await page.locator('#emoji-categories button').first().click();
+  await expect(page.locator('#emoji-grid button').first()).toContainText('☕');
+});
+
+test('Dachen ㄈ double-tap exposes Hakka ㄪ dictionary candidates', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('ime-tw-order', JSON.stringify(['hak','nan','cmn','ind','eng'])));
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄈ"]'));
+  await page.locator('#kbd .key[data-key="ㄈ"]').click();
+  await page.locator('#kbd .key[data-key="ㄈ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㄪ');
+  await page.locator('#kbd .key[data-key="ㄚ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㄪㄚ');
+  await expect.poll(() => page.locator('#cands').innerText()).toMatch(/挖|蛙|哇/);
+});
+
+test('Dachen and symbol layers preserve the Backspace row and bottom control positions', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄅ"]'));
+  await expect(page.locator('#kbd .row')).toHaveCount(5);
+  const backBefore = await page.locator('#kbd .key.fn').filter({hasText:'⌫'}).boundingBox();
+  const bottom = page.locator('#kbd .row').last();
+  const emojiBefore = await bottom.locator('.key').filter({hasText:'😊'}).boundingBox();
+  const enterBefore = await bottom.locator('.key').filter({hasText:'↵'}).boundingBox();
+  await bottom.locator('.key').filter({hasText:'?123'}).click();
+  await expect(page.locator('#kbd .row')).toHaveCount(5);
+  const backAfter = await page.locator('#kbd .key.fn').filter({hasText:'⌫'}).boundingBox();
+  const afterBottom = page.locator('#kbd .row').last();
+  const emojiAfter = await afterBottom.locator('.key').filter({hasText:'😊'}).boundingBox();
+  const enterAfter = await afterBottom.locator('.key').filter({hasText:'↵'}).boundingBox();
+  for (const [before,after] of [[backBefore,backAfter],[emojiBefore,emojiAfter],[enterBefore,enterAfter]]) {
+    expect(after.x).toBeCloseTo(before.x,0);
+    expect(after.y).toBeCloseTo(before.y,0);
+  }
+});
 
 test('Hakka spacebar shows dialect as a stable secondary label', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
