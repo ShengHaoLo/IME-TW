@@ -1198,6 +1198,8 @@ function buildKeyboard() {
   capsBtn.setAttribute('aria-label', '大寫（連點兩下鎖定）');
 
   const chars = (s, tap, hints = {}) => [...s].map((c) => characterKey(c, tap, hints[c] || ''));
+  const symbolPunctuation = new Set([',', '.', '?', '!', ':', ';', '"', "'", '(', ')', '[', ']', '{', '}']);
+  const symbolTap = (c) => symbolPunctuation.has(c) ? typePunct(c) : tapSymbol(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
   const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
   const emoji = actionKey('😊', 'fn', openEmojiPanel);
@@ -1209,16 +1211,16 @@ function buildKeyboard() {
     space,
     emoji,
     characterKey('.', typePunct),
-    characterKey('/', tapSymbol),
+    characterKey('/', typePunct),
     enter,
   );
 
   if (state.layer === 'sym') {
     const symbolRows = state.kbd === 'dachen'
       ? [
-          row(...chars(SYM_ROWS[0], tapSymbol)),
-          row(...chars(SYM_ROWS[1], tapSymbol)),
-          row(shiftBtn, ...chars(SYM_ROWS[2], tapSymbol), back),
+          row(...chars(SYM_ROWS[0], symbolTap)),
+          row(...chars(SYM_ROWS[1], symbolTap)),
+          row(shiftBtn, ...chars(SYM_ROWS[2], symbolTap), back),
         ]
       : [
           row(...chars(SYM_ROWS[0], tapSymbol)),
