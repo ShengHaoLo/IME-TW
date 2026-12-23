@@ -54,9 +54,9 @@ test('spacebar policy: idle space, pre-tone first tone, post-tone candidate', ()
   assert.equal(resolveSpacebarAction({ composing:true }), 'enter-high-level-tone');
   assert.equal(resolveSpacebarAction({ composing:true, toneEntered:true }), 'select-candidate');
 });
-test('spacebar repeat and swipe explicitly select candidates while composing', () => {
+test('spacebar repeat selects while swipe only browses candidates', () => {
   assert.equal(resolveSpacebarAction({ composing:true, gesture:'repeat' }), 'select-candidate');
-  assert.equal(resolveSpacebarAction({ composing:true, gesture:'swipe' }), 'select-candidate');
+  assert.equal(resolveSpacebarAction({ composing:true, gesture:'swipe' }), 'browse-candidates');
 });
 test('spacebar label combines language and dialect without affecting layout', () => {
   assert.equal(languageSpacebarLabel({languageName:'客語',dialectName:'四縣腔'}), '客語・四縣腔');
