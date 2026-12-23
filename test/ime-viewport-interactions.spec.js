@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const bridge = () => {
+const bridgeScript = `
   window.AndroidIME = {
     getTheme: () => 'light',
     getKbdMode: () => 'qwerty',
@@ -24,14 +24,25 @@ const bridge = () => {
     setOneHandWidth: () => {},
     setGlide: () => {},
   };
-};
+`;
 
 async function openIme(page, width, height) {
   await page.setViewportSize({ width, height });
-  await page.addInitScript(bridge);
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.addInitScript(bridgeScript);
   await page.goto('/');
+  await expect.poll(() => page.evaluate(() => Boolean(window.AndroidIME))).toBe(true);
   await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
-    document.querySelectorAll('#kbd .key').length >= 30);
+    document.querySelectorAll('#kbd .key').length >= 30, { timeout: 10000 }).catch(async (error) => {
+      const state = await page.evaluate(() => ({
+        imeBridge: Boolean(window.AndroidIME),
+        imeMode: document.body.classList.contains('ime-mode'),
+        keys: document.querySelectorAll('#kbd .key').length,
+        appScript: [...document.scripts].map((script) => script.src).filter(Boolean),
+      }));
+      throw new Error(`IME boot failed: ${JSON.stringify(state)}; page errors: ${pageErrors.join(' | ')}; ${error.message}`);
+    });
 }
 
 const viewports = [
