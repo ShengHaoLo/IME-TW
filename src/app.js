@@ -938,7 +938,11 @@ function characterKey(base, tap = typePlain, longPressText = '') {
           text: longPressText,
           title: /^\d$/.test(longPressText) ? '數字' : '符號',
           direct: /^\d$/.test(longPressText) ? 'digit' : 'punctuation',
-          select: () => (/^\d$/.test(longPressText) ? insert(longPressText) : typePunct(longPressText)),
+          select: () => {
+            if (/^\d$/.test(longPressText) && state.on && state.buffer) emit(longPressText);
+            else if (/^\d$/.test(longPressText)) insert(longPressText);
+            else typePunct(longPressText);
+          },
         }] : []);
       }, LONG_PRESS_MS);
     }
@@ -988,7 +992,8 @@ function characterKey(base, tap = typePlain, longPressText = '') {
     const hit = cancelled ? null : itemAt(e.clientX, e.clientY);
     // Released elsewhere: leave the popup open so a variant can still be tapped.
     if (hit) {
-      if (hit.dataset.direct === 'digit') insert(hit.textContent);
+      if (hit.dataset.direct === 'digit' && state.on && state.buffer) emit(hit.textContent);
+      else if (hit.dataset.direct === 'digit') insert(hit.textContent);
       else if (hit.dataset.direct === 'punctuation') typePunct(hit.textContent);
       else pickVariant(hit.textContent);
       hidePopup();
