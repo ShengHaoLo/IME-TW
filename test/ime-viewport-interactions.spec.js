@@ -26,7 +26,7 @@ const bridge = () => {
   };
 };
 
-async function openIme(page, width, height) {
+async function openIme(page, width, height, keyboardMode = 'qwerty') {
   await page.setViewportSize({ width, height });
   await page.addInitScript(bridge);
   await page.goto('/');
@@ -219,4 +219,32 @@ test('expanded candidate items receive taps without click-through', async ({ pag
   await expect(first).toBeVisible();
   await first.click();
   await expect(panel).toBeHidden();
+});
+
+
+test('Dachen spacebar enters first tone, then selects on the next tap', async ({ page }) => {
+  await openIme(page, 390, 844, 'dachen');
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toContainText('ㄅ');
+  const space = page.locator('#kbd button.key.wide');
+  await expect(space).toBeVisible();
+  await space.click();
+  await expect(page.locator('#buffer')).toContainText('ˉ');
+  await space.click();
+  await expect(page.locator('#buffer')).toBeEmpty();
+});
+
+test('a deliberate horizontal spacebar swipe commits the highlighted candidate', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await expect(page.locator('#buffer')).toContainText('tai5');
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  const box = await page.locator('#kbd button.key.wide').boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 45, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toBeEmpty();
 });
