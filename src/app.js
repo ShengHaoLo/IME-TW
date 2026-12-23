@@ -1096,16 +1096,19 @@ function spaceKey() {
       return;
     }
     const wasHeld = held;
+    const wasSliding = sliding;
     held = false;
     sliding = false;
     if (systemPicker) { closePops(); return; }
     if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
-    // Release confirms the selection. A system pointercancel during a
-    // long press / slide (Android long-press callout, gesture takeover)
-    // must not lose the commit the user was holding: if the press was
-    // clearly deliberate (>=300ms), commit once anyway. Short cancels
-    // (system took a fresh touch) do not commit.
-    // Sliding only changes the highlighted candidate. A later space tap commits it.
+    // A deliberate horizontal swipe is an explicit candidate-selection
+    // gesture. A normal short tap remains governed by the tap state machine;
+    // a long press remains reserved for the picker/reorder panel.
+    if (wasSliding && steps !== 0 && !cancelled && state.buffer && state.cands.length) {
+      commit(state.sel);
+    }
+    // Long-press selection is confirmed by tapping the popup item; swipe
+    // selection commits only after a deliberate horizontal movement.
     closePops();
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
