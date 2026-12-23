@@ -1204,6 +1204,7 @@ function buildKeyboard() {
     space,
     emoji,
     characterKey('.', typePunct),
+    characterKey('/', tapSymbol),
     enter,
   );
 
