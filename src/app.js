@@ -993,8 +993,21 @@ function updateSpaceLanguageLabel() {
   const candidate = list[state.sel] || list[0];
   const resolved = candidateLanguage(candidate, activeOrder()[0], LANG_NAME);
   const active = activeOrder()[0];
-  const label = active ? langLabel(active) : resolved.label;
-  spaceButton.textContent = label;
+  // Keep language and dialect/Indigenous language visible in a fixed two-line
+  // spacebar label; never let a long language name resize the candidate band.
+  const main = active === 'hak' ? '客語' : active === 'ind' ? '族語'
+    : active ? langLabel(active) : resolved.label;
+  const detail = active === 'hak' ? hakDialect(state.hakDialect).name
+    : active === 'ind' ? (IND_LANGS.find(([code]) => code === state.ind)?.[1] || '')
+      : '';
+  const mainNode = spaceButton.querySelector('.space-language');
+  const detailNode = spaceButton.querySelector('.space-detail');
+  if (mainNode) mainNode.textContent = main;
+  if (detailNode) {
+    detailNode.textContent = detail;
+    detailNode.hidden = !detail;
+  }
+  const label = detail ? `${main}（${detail}）` : main;
   spaceButton.title = resolved.title || label;
   spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}`);
 }
@@ -1028,7 +1041,12 @@ function spaceKey() {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key wide';
-  b.textContent = activeOrder().length ? LANG_NAME[activeOrder()[0]] : '語言';
+  const mainLabel = document.createElement('span');
+  mainLabel.className = 'space-language';
+  const detailLabel = document.createElement('small');
+  detailLabel.className = 'space-detail';
+  detailLabel.hidden = true;
+  b.replaceChildren(mainLabel, detailLabel);
   spaceButton = b;
   let timer = null;
   let held = false;
