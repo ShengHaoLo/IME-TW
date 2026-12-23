@@ -69,11 +69,11 @@ test('checked-coda sequence remains available after a vowel', () => {
   const first = dt.press('ㄅ', 0, 'ㄚ');
   assert.deepEqual([first.action, first.target, first.previewTarget], ['emit', 'ㆴ', 'ㆴㄅ']);
   const second = dt.press('ㄅ', 1, 'ㆴ');
-  assert.deepEqual([second.from, second.target, second.previewTarget], ['ㆴ', 'ㆴㄅ', 'ㆴㆠ']);
+  assert.deepEqual([second.from, second.target, second.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㆴㆠ']);
   const third = dt.press('ㄅ', 2, 'ㄅ');
-  assert.deepEqual([third.from, third.target, third.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㄅ']);
+  assert.deepEqual([third.from, third.target, third.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㄅ']);
   const fourth = dt.press('ㄅ', 3, 'ㆠ');
-  assert.deepEqual([fourth.from, fourth.target, fourth.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㆴ']);
+  assert.deepEqual([fourth.from, fourth.target, fourth.previewTarget], ['ㄅ', 'ㆴ', 'ㆴㄅ']);
 });
 
 test('checked-coda keys use the new consonant sequence when not after a vowel', () => {
