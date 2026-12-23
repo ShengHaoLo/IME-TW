@@ -95,6 +95,7 @@ long_press_frac() {
   echo "long press $1,$2 then choose rightmost number popup item at $popup_x,$popup_y"
   adb shell input swipe "$x" "$y" "$x" "$y" 450
   sleep 0.4
+  snap ime-number-popup
   adb shell input tap "$popup_x" "$popup_y"
   sleep 0.8
 }
