@@ -64,16 +64,22 @@ test('nasal coda fusion remains contextual after vowels', () => {
   assert.deepEqual(doubleTapPlan('ㄦ', 'ㄧ'), { from: 'ㄧㄦ', to: 'ㄧㆭ', preview: 'ㆭ' });
 });
 
-test('checked-coda sequence remains available after a vowel', () => {
-  const dt = createDoubleTap();
-  const first = dt.press('ㄅ', 0, 'ㄚ');
-  assert.deepEqual([first.action, first.target, first.previewTarget], ['emit', 'ㆴ', 'ㆴㄅ']);
-  const second = dt.press('ㄅ', 1, 'ㆴ');
-  assert.deepEqual([second.from, second.target, second.previewTarget], ['ㆴ', 'ㆴㄅ', 'ㆴㄅ']);
-  const third = dt.press('ㄅ', 2, 'ㄅ');
-  assert.deepEqual([third.from, third.target, third.previewTarget], ['ㆴㄅ', 'ㆴㆠ', 'ㆴㆠ']);
-  const fourth = dt.press('ㄅ', 3, 'ㆠ');
-  assert.deepEqual([fourth.from, fourth.target, fourth.previewTarget], ['ㆴㆠ', 'ㄅ', 'ㄅ']);
+test('configured consonant order is invariant after vowels', () => {
+  const sequences = {
+    'ㄅ': ['ㆠ', 'ㆴ'], 'ㄉ': ['ㄉ̥', 'ㆵ'],
+    'ㄍ': ['ㆣ', 'ㆻ'], 'ㄏ': ['ㆸ', 'ㆷ'],
+  };
+  for (const [base, variants] of Object.entries(sequences)) {
+    const dt = createDoubleTap();
+    assert.equal(dt.press(base, 0, 'ㄚ').action, 'plain', base);
+    for (let i = 0; i < variants.length; i++) {
+      const result = dt.press(base, i + 1, 'ㄚ');
+      assert.equal(result.action, 'convert', base);
+      assert.equal(result.target, variants[i], base);
+    }
+    assert.equal(dt.pending(), null, base);
+    assert.equal(dt.press(base, variants.length + 1, 'ㄚ').action, 'plain', base);
+  }
 });
 
 test('checked-coda keys use the new consonant sequence when not after a vowel', () => {
