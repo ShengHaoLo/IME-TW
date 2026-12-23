@@ -37,7 +37,7 @@ test('Dachen spacebar supplies first tone before committing candidates and label
   assert.match(app, /if \(!hasTone && !state\.dachenToneEntered\)/);
   assert.match(app, /state\.dachenToneEntered = true/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
-  assert.match(app, /const label = active \? langLabel\(active\) : resolved\.label/);
+  assert.match(app, /const main = active === 'hak' \? '客語' : active === 'ind' \? '族語'/);\n  assert.match(app, /const label = detail \? `\$\{main\}（\$\{detail\}）` : main/);
   assert.match(app, /spaceButton\.setAttribute\('aria-label'/);
 });
 
