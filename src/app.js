@@ -753,13 +753,25 @@ function hidePopup() {
   popupItems = [];
 }
 
-function showPopup(btn, base) {
+function showPopup(btn, base, extraItems = []) {
   const upper = state.caps;
-  popup.replaceChildren(...variantsFor(base, state.order).map((v) => {
+  const entries = [
+    ...variantsFor(base, state.order).map((v) => ({
+      text: upper ? v.text.toUpperCase() : v.text,
+      title: v.langs.map((l) => LANG_NAME[l]).join('、'),
+      select: () => pickVariant(upper ? v.text.toUpperCase() : v.text),
+    })),
+    ...extraItems,
+  ];
+  popup.replaceChildren(...entries.map((entry) => {
     const s = document.createElement('span');
-    s.textContent = upper ? v.text.toUpperCase() : v.text;
-    s.title = v.langs.map((l) => LANG_NAME[l]).join('、');
-    s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pickVariant(s.textContent); hidePopup(); });
+    s.textContent = entry.text;
+    s.title = entry.title || '';
+    s.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      entry.select ? entry.select() : pickVariant(entry.text);
+      hidePopup();
+    });
     return s;
   }));
   popupItems = [...popup.children];
@@ -874,7 +886,7 @@ function finishGlide(path, centers, keyWidth, base, tap) {
 }
 
 // A character key: tap types it; long-press opens the variant popup (release over one to choose it).
-function characterKey(base, tap = typePlain) {
+function characterKey(base, tap = typePlain, longPressText = '') {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key';
@@ -889,6 +901,12 @@ function characterKey(base, tap = typePlain) {
     h.className = 'hint';
     h.textContent = top.text;
     b.append(h);
+  }
+  if (longPressText) {
+    const number = document.createElement('span');
+    number.className = 'number-hint';
+    number.textContent = longPressText;
+    b.append(number);
   }
 
   let timer = null;
@@ -912,8 +930,13 @@ function characterKey(base, tap = typePlain) {
     path = [pressStart];
     geometry = glideable() ? letterGeometry() : null;
     b.classList.add('down');
-    if (hasVariants(base)) {
-      timer = setTimeout(() => { opened = true; showPopup(b, base); }, LONG_PRESS_MS);
+    if (hasVariants(base) || longPressText) {
+      timer = setTimeout(() => {
+        opened = true;
+        showPopup(b, base, longPressText ? [{
+          text: longPressText, title: '數字', select: () => insert(longPressText),
+        }] : []);
+      }, LONG_PRESS_MS);
     }
   });
   b.addEventListener('pointermove', (e) => {
@@ -1130,7 +1153,6 @@ function spaceKey() {
       return;
     }
     const wasHeld = held;
-    const wasSliding = sliding;
     held = false;
     sliding = false;
     if (systemPicker) { closePops(); return; }
@@ -1170,29 +1192,33 @@ function buildKeyboard() {
   capsBtn.setAttribute('aria-pressed', String(state.caps));
   capsBtn.setAttribute('aria-label', '大寫（連點兩下鎖定）');
 
-  const chars = (s, tap) => [...s].map((c) => characterKey(c, tap));
+  const chars = (s, tap, hints = {}) => [...s].map((c) => characterKey(c, tap, hints[c] || ''));
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
-  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
+  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\\n'); });
+  const emoji = actionKey('😊', 'fn', openEmojiPanel);
   const space = spaceKey();
   const back = actionKey('⌫', 'fn', backspace, { repeat: true });
+  const bottomRow = (toggleLabel, toggleAction) => row(
+    actionKey(toggleLabel, 'fn', toggleAction),
+    characterKey(',', typePunct),
+    space,
+    emoji,
+    characterKey('.', typePunct),
+    enter,
+  );
 
   if (state.layer === 'sym') {
-    const fw = actionKey(state.fullwidth ? '全' : '半', 'fn', () => setFullwidth(!state.fullwidth));
-    fw.setAttribute('aria-label', '全形／半形標點');
+    const symbolRows = state.kbd === 'dachen'
+      ? [
+          row(...chars(SYM_ROWS[0], tapSymbol)),
+          row(...chars(SYM_ROWS[1], tapSymbol)),
+          row(...chars(SYM_ROWS[2], tapSymbol), back),
+        ]
+      : [row(...chars(SYM_ROWS[0], tapSymbol)), row(...chars(SYM_ROWS[1], tapSymbol), back)];
     $('kbd').replaceChildren(
       row(...chars('1234567890')),
-      row(...chars(SYM_ROWS[0], tapSymbol)),
-      row(...chars(SYM_ROWS[1], tapSymbol)),
-      row(...chars(SYM_ROWS[2], tapSymbol)),
-      row(shiftBtn, ...chars(SYM_ROWS[3], tapSymbol), back),
-      row(
-        actionKey('ABC', 'fn', layer('abc')),
-        fw,
-        actionKey('←', 'fn', () => moveCaret(-1), { repeat: true }),
-        space,
-        actionKey('→', 'fn', () => moveCaret(1), { repeat: true }),
-        enter,
-      ),
+      ...symbolRows,
+      bottomRow('ABC', layer('abc')),
     );
     return;
   }
@@ -1202,32 +1228,16 @@ function buildKeyboard() {
       row(...chars(DACHEN_ROWS[1], tapSymbol)),
       row(...chars(DACHEN_ROWS[2], tapSymbol)),
       row(shiftBtn, ...chars(DACHEN_ROWS[3], tapSymbol), back),
-      row(
-        actionKey('😊', 'fn', openEmojiPanel),
-        actionKey('?123', 'fn', layer('sym')),
-        characterKey(',', typePunct),
-        space,
-        characterKey('.', typePunct),
-        characterKey('/', tapSymbol),
-        enter,
-      ),
+      bottomRow('?123', layer('sym')),
     );
     return;
   }
+  const numberHints = Object.fromEntries([...ROWS[1]].map((key, index) => [key, String((index + 1) % 10)]));
   $('kbd').replaceChildren(
-    row(...chars(ROWS[0])),
-    row(...chars(ROWS[1])),
+    row(...chars(ROWS[1], typePlain, numberHints)),
     row(...chars(ROWS[2])),
     row(shiftBtn, ...chars(ROWS[3]), back),
-    row(
-      actionKey('😊', 'fn', openEmojiPanel),
-      actionKey('?123', 'fn', layer('sym')),
-      characterKey(',', typePunct),
-      space,
-      characterKey('.', typePunct),
-      characterKey('/', tapSymbol),
-      enter,
-    ),
+    bottomRow('?123', layer('sym')),
   );
 }
 
