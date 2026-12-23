@@ -165,8 +165,8 @@ const CODA = {
 // { from, to, preview } — conversion replaces buffer suffix `from`
 // with `to`; `preview` is what the key face shows after the first tap.
 export function doubleTapPlan(key, prev = '') {
-  const sequence = CYCLES[key] || [];
-  if (sequence.length) return { from: key, to: sequence[0], preview: sequence[0] };
+  // Context-sensitive codas take precedence over the initial/rime access
+  // sequence when the same key follows a vowel.
   const coda = CODA[key];
   if (coda) {
     if (!prev || !VOWELS.includes(prev)) return null;
@@ -175,6 +175,15 @@ export function doubleTapPlan(key, prev = '') {
       ? { from: prev + key, to: fused, preview: fused }
       : { from: prev + key, to: prev + coda.suffix, preview: coda.suffix };
   }
+  if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
+    return {
+      from: prev + key,
+      to: prev + CHECKED_CODA[key],
+      preview: CHECKED_CODA[key],
+    };
+  }
+  const sequence = CYCLES[key] || [];
+  if (sequence.length) return { from: key, to: sequence[0], preview: sequence[0] };
   const target = DOUBLE_TAP[key];
   return target ? { from: key, to: target, preview: target } : null;
 }
@@ -217,6 +226,14 @@ export function createDoubleTap() {
   return {
     press(key, now, prev = '') {
       const sequence = CYCLES[key] || [];
+      if (pending?.key === key && pending.legacyPlan) {
+        const plan = checkedNext(key, pending.legacyPlan.stage);
+        pending = { key, legacyPlan: plan };
+        return {
+          action: 'convert', key, from: plan.from, target: plan.to,
+          previewTarget: plan.preview,
+        };
+      }
       if (pending?.key === key && sequence.length) {
         const from = pending.from;
         const target = sequence[pending.nextIndex];
@@ -232,11 +249,11 @@ export function createDoubleTap() {
         };
       }
 
-      // Legacy checked-coda behavior is retained only for keys that are not
-      // explicitly assigned a user-defined consonant/rime sequence.
-      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev) && !sequence.length) {
+      // After a vowel, checked-stop consonants retain their contextual coda
+      // state machine; elsewhere they use the user-defined initial sequence.
+      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
         const plan = checkedNext(key, 1);
-        pending = { key, from: key, nextIndex: 0, legacyPlan: plan };
+        pending = { key, legacyPlan: plan };
         return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
 
