@@ -87,14 +87,15 @@ read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
 long_press_frac() {
-  local x y popup_y
+  local x y popup_x popup_y
   x=$(python3 -c "print(int($W*$1))")
   y=$(python3 -c "print(int($H*$2))")
+  popup_x=$(python3 -c "print(int($x + $W*0.06))")
   popup_y=$(python3 -c "print(int($y - $H*0.055))")
-  echo "long press $1,$2 then choose number popup at $x,$popup_y"
+  echo "long press $1,$2 then choose rightmost number popup item at $popup_x,$popup_y"
   adb shell input swipe "$x" "$y" "$x" "$y" 450
   sleep 0.4
-  adb shell input tap "$x" "$popup_y"
+  adb shell input tap "$popup_x" "$popup_y"
   sleep 0.8
 }
 # Coordinates are normalized against the full emulator display. QWERTY follows
