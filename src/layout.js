@@ -84,7 +84,7 @@ for (const [key, list] of Object.entries(PUNCT)) EXTRA[key] = [...list].map((c) 
 // Full-width forms typed in Chinese mode. Quotes alternate open/close and are handled by the app.
 export const FULLWIDTH = {
   ',': '，', '.': '。', '?': '？', '!': '！', ':': '：', ';': '；', '(': '（', ')': '）', '[': '【', ']': '】',
-  '{': '｛', '}': '｝', '<': '《', '>': '》', '\\': '、', '~': '～', '^': '……', _: '——', '`': '‧',
+  '{': '｛', '}': '｝', '<': '《', '>': '》', '/': '／', '\\': '、', '~': '～', '^': '……', _: '——', '`': '‧',
 };
 export const QUOTES = { '"': ['“', '”'], "'": ['‘', '’'] };
 
