@@ -35,10 +35,10 @@
 
     <div id="composer" aria-live="polite">
       <div id="function-row" aria-label="輸入法功能列">
-        <button id="function-menu" type="button" aria-label="功能選單">☰</button>
-        <button id="function-clipboard" type="button">剪貼簿</button>
-        <button id="function-language" type="button">語言</button>
-        <button id="function-settings" type="button">設定</button>
+        <button id="function-menu" type="button" aria-label="功能選單" title="功能選單">☰</button>
+        <button id="function-clipboard" type="button" aria-label="剪貼簿" title="剪貼簿">▤</button>
+        <button id="function-language" type="button" aria-label="輸入語言" title="輸入語言">🌐</button>
+        <button id="function-settings" type="button" aria-label="設定" title="設定">⚙</button>
       </div>
   <div id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="設定">
     <div class="settings-sheet">
@@ -127,7 +127,9 @@
   <div id="emoji-panel" class="ime-panel" hidden role="dialog" aria-modal="true" aria-label="Emoji">
     <section class="ime-panel-sheet emoji-sheet">
       <div class="sheet-head"><h2>Emoji</h2><button id="emoji-close" type="button">✕ 關閉</button></div>
+      <label class="emoji-search"><span aria-hidden="true">⌕</span><input id="emoji-search" type="search" placeholder="搜尋 Emoji" aria-label="搜尋 Emoji"></label>
       <div id="emoji-grid" class="emoji-grid" aria-label="Emoji 面板"></div>
+      <nav id="emoji-categories" class="emoji-categories" aria-label="Emoji 分類"></nav>
     </section>
   </div>
 
