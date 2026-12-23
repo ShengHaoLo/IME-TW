@@ -168,8 +168,7 @@ export function doubleTapPlan(key, prev = '') {
   // Context-sensitive codas take precedence over the initial/rime access
   // sequence when the same key follows a vowel.
   const coda = CODA[key];
-  if (coda) {
-    if (!prev || !VOWELS.includes(prev)) return null;
+  if (coda && prev && VOWELS.includes(prev)) {
     const fused = coda[prev];
     return fused
       ? { from: prev + key, to: fused, preview: fused }
@@ -226,9 +225,9 @@ export function createDoubleTap() {
   return {
     press(key, now, prev = '') {
       const sequence = CYCLES[key] || [];
-      if (pending?.key === key && pending.legacyPlan) {
-        const plan = checkedNext(key, pending.legacyPlan.stage);
-        pending = { key, legacyPlan: plan };
+      if (pending?.key === key && pending.legacyStage) {
+        const plan = checkedNext(key, pending.legacyStage);
+        pending = { key, legacyStage: plan.stage };
         return {
           action: 'convert', key, from: plan.from, target: plan.to,
           previewTarget: plan.preview,
@@ -253,7 +252,7 @@ export function createDoubleTap() {
       // state machine; elsewhere they use the user-defined initial sequence.
       if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
         const plan = checkedNext(key, 1);
-        pending = { key, legacyPlan: plan };
+        pending = { key, legacyStage: 1 };
         return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
 
