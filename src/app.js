@@ -767,7 +767,7 @@ function showPopup(btn, base, extraItems = []) {
     const s = document.createElement('span');
     s.textContent = entry.text;
     s.title = entry.title || '';
-    s.dataset.direct = String(entry.direct === true);
+    s.dataset.direct = entry.direct || '';
     s.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       entry.select ? entry.select() : pickVariant(entry.text);
@@ -905,7 +905,7 @@ function characterKey(base, tap = typePlain, longPressText = '') {
   }
   if (longPressText) {
     const number = document.createElement('span');
-    number.className = 'number-hint';
+    number.className = 'secondary-hint';
     number.textContent = longPressText;
     b.append(number);
   }
@@ -935,7 +935,10 @@ function characterKey(base, tap = typePlain, longPressText = '') {
       timer = setTimeout(() => {
         opened = true;
         showPopup(b, base, longPressText ? [{
-          text: longPressText, title: '數字', direct: true, select: () => insert(longPressText),
+          text: longPressText,
+          title: /^\\d$/.test(longPressText) ? '數字' : '符號',
+          direct: /^\\d$/.test(longPressText) ? 'digit' : 'punctuation',
+          select: () => (/^\\d$/.test(longPressText) ? insert(longPressText) : typePunct(longPressText)),
         }] : []);
       }, LONG_PRESS_MS);
     }
@@ -985,7 +988,8 @@ function characterKey(base, tap = typePlain, longPressText = '') {
     const hit = cancelled ? null : itemAt(e.clientX, e.clientY);
     // Released elsewhere: leave the popup open so a variant can still be tapped.
     if (hit) {
-      if (hit.dataset.direct === 'true') insert(hit.textContent);
+      if (hit.dataset.direct === 'digit') insert(hit.textContent);
+      else if (hit.dataset.direct === 'punctuation') typePunct(hit.textContent);
       else pickVariant(hit.textContent);
       hidePopup();
     }
@@ -1244,10 +1248,12 @@ function buildKeyboard() {
     return;
   }
   const numberHints = Object.fromEntries([...ROWS[1]].map((key, index) => [key, String((index + 1) % 10)]));
+  const homeHints = Object.fromEntries([...ROWS[2]].map((key, index) => [key, '@#$_&-+()'[index]]));
+  const bottomHints = Object.fromEntries([...ROWS[3]].map((key, index) => [key, `*\"':;!?`[index]]));
   $('kbd').replaceChildren(
     row(...chars(ROWS[1], typePlain, numberHints)),
-    row(...chars(ROWS[2])),
-    row(shiftBtn, ...chars(ROWS[3]), back),
+    row(...chars(ROWS[2], typePlain, homeHints)),
+    row(shiftBtn, ...chars(ROWS[3], typePlain, bottomHints), back),
     bottomRow('?123', layer('sym')),
   );
 }
