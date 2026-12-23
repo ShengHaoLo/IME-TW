@@ -126,9 +126,9 @@ export const SYM_ROWS = ['@#$%&-+()', "*\"':;!?", '[]{}<>/\\:;'];
 //   ㄇ: ㄚ->ㆰ, ㆦ->ㆱ, other vowels +ㆬ (labial nasal coda -m)
 //   ㄋ: ㄚ->ㄢ, ㄛ->ㆲ (back-vowel nasal rhyme ong), other vowels +ㄣ
 //   ㄦ: ㄚ->ㄤ, ㆦ->ㆲ, other vowels +ㆭ (velar nasal coda -ng)
-// After a vowel, ㄅ/ㄉ/ㄍ/ㄏ cycle through checked-coda states
-// (see CHECKED_CODA in createDoubleTap). Without a preceding vowel
-// they keep their plain initial meaning (ㄅ/ㄍ double-tap = ㆠ/ㆣ).
+// ㄅ/ㄉ/ㄍ/ㄏ retain their coda spellings in the language adapters, but
+// their on-key access sequence is invariant: the same ordered variants are
+// available whether or not a vowel precedes them.
 // Closed double-tap cycles (confirmed prototype): press walks the
 // states at the same key position (key face previews the next symbol),
 // then returns to the plain symbol. No double-write stage except
