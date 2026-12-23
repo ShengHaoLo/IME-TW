@@ -1194,7 +1194,7 @@ function buildKeyboard() {
 
   const chars = (s, tap, hints = {}) => [...s].map((c) => characterKey(c, tap, hints[c] || ''));
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
-  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\\n'); });
+  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
   const emoji = actionKey('😊', 'fn', openEmojiPanel);
   const space = spaceKey();
   const back = actionKey('⌫', 'fn', backspace, { repeat: true });
