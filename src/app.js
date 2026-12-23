@@ -936,9 +936,9 @@ function characterKey(base, tap = typePlain, longPressText = '') {
         opened = true;
         showPopup(b, base, longPressText ? [{
           text: longPressText,
-          title: /^\\d$/.test(longPressText) ? '數字' : '符號',
-          direct: /^\\d$/.test(longPressText) ? 'digit' : 'punctuation',
-          select: () => (/^\\d$/.test(longPressText) ? insert(longPressText) : typePunct(longPressText)),
+          title: /^\d$/.test(longPressText) ? '數字' : '符號',
+          direct: /^\d$/.test(longPressText) ? 'digit' : 'punctuation',
+          select: () => (/^\d$/.test(longPressText) ? insert(longPressText) : typePunct(longPressText)),
         }] : []);
       }, LONG_PRESS_MS);
     }
