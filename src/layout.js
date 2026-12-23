@@ -115,7 +115,7 @@ export const DACHEN_MAP = Object.fromEntries(
 );
 
 export const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
-export const SYM_ROWS = ['@#$%&-+()', "*\"':;!?", '[]{}<>/\\'];
+export const SYM_ROWS = ['@#$%&-+()', "*\"':;!?", '[]{}<>/\\:;'];
 
 // Double-tap conversion in 大千 mode.
 // Voiced: ㄅ->ㆠ, ㄍ->ㆣ, ㄗ->ㆡ, ㄐ->ㆢ. ㄓ is NOT voiced:
