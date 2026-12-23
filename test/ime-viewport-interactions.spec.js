@@ -26,6 +26,48 @@ const bridge = () => {
   };
 };
 
+async function pressDigit(page, digit) {
+  const keyForDigit = { '1':'q', '2':'w', '3':'e', '4':'r', '5':'t', '6':'y', '7':'u', '8':'i', '9':'o', '0':'p' };
+  const key = page.locator(`#kbd .key[data-key="${keyForDigit[digit]}"]`);
+  const box = await key.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  const item = page.locator('#popup span').filter({ hasText: new RegExp(`^${digit}import { test, expect } from '@playwright/test';
+
+const bridge = () => {
+  window.AndroidIME = {
+    getTheme: () => 'light',
+    getKbdMode: () => 'qwerty',
+    getOrder: () => null,
+    getOff: () => null,
+    getHakDialect: () => null,
+    getNumSelect: () => false,
+    getOneHand: () => 'off',
+    getOneHandWidth: () => 80,
+    getGlide: () => true,
+    isSensitive: () => false,
+    commit: () => {},
+    deleteBefore: () => {},
+    moveCaret: () => {},
+    showInputMethodPicker: () => {},
+    setOrder: () => {},
+    setOff: () => {},
+    setHakDialect: () => {},
+    setNumSelect: () => {},
+    setOneHand: () => {},
+    setOneHandWidth: () => {},
+    setGlide: () => {},
+  };
+};
+
+) });
+  await expect(item).toBeVisible();
+  const itemBox = await item.boundingBox();
+  await page.mouse.move(itemBox.x + itemBox.width / 2, itemBox.y + itemBox.height / 2);
+  await page.mouse.up();
+}
+
 async function openIme(page, width, height, keyboardMode = 'qwerty') {
   await page.setViewportSize({ width, height });
   await page.addInitScript(bridge);
@@ -161,7 +203,7 @@ test('opening the emoji menu preserves an active composition', async ({ page }) 
   await page.locator('#kbd .key[data-key="t"]').click();
   await page.locator('#kbd .key[data-key="a"]').click();
   await page.locator('#kbd .key[data-key="i"]').click();
-  await page.locator('#kbd .key[data-key="5"]').click();
+  await pressDigit(page, '5');
   await expect(page.locator('#buffer')).toContainText('tai5');
   await page.locator('#kbd .key.fn').filter({ hasText: '😊' }).click();
   await expect(page.locator('#emoji-panel')).toBeVisible();
@@ -194,7 +236,8 @@ test('language picker and candidate expansion expose state changes', async ({ pa
 
 test('candidate suggestions keep readable minimum touch widths', async ({ page }) => {
   await openIme(page, 320, 740);
-  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  for (const ch of ['t', 'a', 'i']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await pressDigit(page, '5');
   await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
   const first = await page.locator('#cands li').first().boundingBox();
   expect(first.width).toBeGreaterThanOrEqual(64);
