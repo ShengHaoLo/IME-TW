@@ -1482,6 +1482,9 @@ function closeLanguagePanel() { languagePanel.hidden = true; }
 function openEmojiPanel() {
   closeSettings();
   closeMenu();
+  emojiCategory = 'smileys';
+  $('emoji-search').value = '';
+  renderEmojiPicker();
   emojiPanel.hidden = false;
 }
 function closeEmojiPanel() { emojiPanel.hidden = true; }
@@ -1792,14 +1795,118 @@ if (!IME && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   $('update-banner')?.addEventListener('click', () => location.reload());
 }
 
-// ---- Gboard-style basics: emoji, local clipboard, height, haptics, dict ----
-const EMOJI = '😀😁😂🤣😊😍😘😎🤔😴😷🥳😭😡👍👎👏🙏💪🔥✨🎉❤️💔⭐🌙☀️🌧️🍚🍜🍺☕🐶🐱🌸🌿🚗✈️🏠📱💻📚✏️✅❌⚠️💡🎵⚽'.match(/\p{Extended_Pictographic}(?:\uFE0F)?/gu) || [];
-$('emoji-grid').replaceChildren(...EMOJI.map((e) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', `插入 ${e}`);
-  b.addEventListener('click', () => { insert(e); closeEmojiPanel(); });
-  return b;
-}));
+// ---- Gboard-style basics: local emoji picker, clipboard, height, haptics, dict ----
+const EMOJI_GROUPS = [
+  { id:'smileys', label:'表情', icon:'😀', items:[
+    ['😀','笑臉 微笑'],['😃','開心 大笑'],['😄','開心'],['😁','露齒笑'],['😆','笑到瞇眼'],['😅','尷尬笑 冷汗'],
+    ['😂','笑哭'],['🤣','笑翻'],['🥹','感動 流淚'],['😊','微笑 害羞'],['😇','天使'],['🙂','微笑'],
+    ['🙃','顛倒'],['😉','眨眼'],['😍','愛心眼 喜歡'],['🥰','愛心 療癒'],['😘','親吻'],['😋','好吃'],
+    ['😎','墨鏡 酷'],['🤓','眼鏡'],['🧐','思考'],['🤔','思考 想想'],['🫡','敬禮'],['🤗','擁抱'],
+    ['🤭','偷笑'],['🫢','驚訝'],['🤫','噓'],['🤥','說謊'],['😐','無表情'],['😑','無言'],
+    ['😶','沉默'],['🙄','白眼'],['😏','得意'],['😴','睡覺'],['🥱','打哈欠'],['😮','驚訝'],
+    ['😱','尖叫'],['🥺','拜託 可憐'],['😭','大哭'],['😢','哭泣'],['😡','生氣'],['🤬','罵人'],
+    ['😤','不滿'],['😷','口罩 生病'],['🤒','發燒'],['🤧','打噴嚏'],['🥳','派對'],['🤩','星星眼'],
+  ]},
+  { id:'people', label:'人物', icon:'👋', items:[
+    ['👋','揮手'],['🤚','手掌'],['🖐️','張手'],['✋','停止'],['🖖','瓦肯手勢'],['👌','OK'],
+    ['🤌','手勢'],['🤏','一點點'],['✌️','勝利 YA'],['🤞','幸運'],['🫰','愛心手勢'],['🤟','我愛你'],
+    ['🤘','搖滾'],['🤙','打電話'],['👈','向左'],['👉','向右'],['👆','向上'],['👇','向下'],
+    ['☝️','指上'],['👍','讚'],['👎','倒讚'],['✊','拳頭'],['👊','碰拳'],['👏','鼓掌'],
+    ['🙌','歡呼'],['👐','雙手張開'],['🤲','捧手'],['🙏','感謝 拜託'],['💪','肌肉 力量'],['🫶','手比愛心'],
+    ['💅','美甲'],['🧑‍💻','工程師'],['👨‍👩‍👧‍👦','家庭'],['🧑‍🎓','學生'],['🧑‍🏫','老師'],
+  ]},
+  { id:'animals', label:'動物', icon:'🐱', items:[
+    ['🐶','狗'],['🐱','貓'],['🐭','老鼠'],['🐹','倉鼠'],['🐰','兔子'],['🦊','狐狸'],
+    ['🐻','熊'],['🐼','貓熊'],['🐨','無尾熊'],['🐯','老虎'],['🦁','獅子'],['🐮','牛'],
+    ['🐷','豬'],['🐸','青蛙'],['🐵','猴子'],['🙈','猴子'],['🐔','雞'],['🐧','企鵝'],
+    ['🐦','鳥'],['🦆','鴨'],['🦉','貓頭鷹'],['🦇','蝙蝠'],['🐺','狼'],['🐗','野豬'],
+    ['🐴','馬'],['🦄','獨角獸'],['🐝','蜜蜂'],['🦋','蝴蝶'],['🐢','烏龜'],['🐍','蛇'],
+    ['🐙','章魚'],['🦀','螃蟹'],['🐠','熱帶魚'],['🐬','海豚'],['🐳','鯨魚'],['🦖','恐龍'],
+  ]},
+  { id:'food', label:'食物', icon:'🍜', items:[
+    ['🍎','蘋果'],['🍊','橘子'],['🍋','檸檬'],['🍌','香蕉'],['🍉','西瓜'],['🍇','葡萄'],
+    ['🍓','草莓'],['🫐','藍莓'],['🍒','櫻桃'],['🍑','水蜜桃'],['🥭','芒果'],['🍍','鳳梨'],
+    ['🥑','酪梨'],['🍅','番茄'],['🥕','紅蘿蔔'],['🌽','玉米'],['🥐','可頌'],['🍞','麵包'],
+    ['🧀','起司'],['🥚','雞蛋'],['🍳','煎蛋'],['🥞','鬆餅'],['🧇','格子鬆餅'],['🍔','漢堡'],
+    ['🍟','薯條'],['🍕','披薩'],['🌭','熱狗'],['🥪','三明治'],['🌮','塔可'],['🍜','拉麵'],
+    ['🍝','義大利麵'],['🍣','壽司'],['🍱','便當'],['🥟','餃子'],['🍚','白飯'],['🍙','飯糰'],
+    ['🍰','蛋糕'],['🎂','生日蛋糕'],['🍩','甜甜圈'],['🍪','餅乾'],['☕','咖啡'],['🧋','珍珠奶茶'],
+    ['🍵','茶'],['🥤','飲料'],['🍺','啤酒'],['🍷','紅酒'],
+  ]},
+  { id:'travel', label:'旅行', icon:'🚗', items:[
+    ['🚗','汽車'],['🚕','計程車'],['🚌','公車'],['🚎','無軌電車'],['🏎️','賽車'],['🚓','警車'],
+    ['🚑','救護車'],['🚲','腳踏車'],['🛵','機車'],['🏍️','重機'],['🚂','火車'],['🚆','電車'],
+    ['🚄','高鐵'],['✈️','飛機'],['🛫','起飛'],['🛬','降落'],['🚀','火箭'],['⛵','帆船'],
+    ['🚢','船'],['🗺️','地圖'],['🧭','指南針'],['🏖️','海灘'],['🏝️','島嶼'],['⛰️','山'],
+    ['🏕️','露營'],['🏠','房子'],['🏙️','城市'],['🌉','橋'],['🌃','夜景'],['🗼','塔'],
+  ]},
+  { id:'activities', label:'活動', icon:'⚽', items:[
+    ['⚽','足球'],['🏀','籃球'],['🏈','美式足球'],['⚾','棒球'],['🎾','網球'],['🏐','排球'],
+    ['🏉','橄欖球'],['🥏','飛盤'],['🎱','撞球'],['🏓','桌球'],['🏸','羽球'],['🥊','拳擊'],
+    ['🥋','武術'],['⛳','高爾夫'],['🎯','射箭'],['🎮','電玩'],['🎲','骰子'],['🎸','吉他'],
+    ['🎹','鋼琴'],['🎷','薩克斯風'],['🎺','小號'],['🥁','鼓'],['🎤','麥克風'],['🎧','耳機'],
+    ['🎬','電影'],['🎨','藝術'],['🎉','慶祝'],['🎊','彩帶'],['🎁','禮物'],['🏆','獎盃'],
+  ]},
+  { id:'objects', label:'物品', icon:'💡', items:[
+    ['⌚','手錶'],['📱','手機'],['💻','筆電'],['⌨️','鍵盤'],['🖥️','桌機'],['🖨️','印表機'],
+    ['📷','相機'],['📹','攝影機'],['💡','燈泡'],['🔦','手電筒'],['📚','書'],['📖','閱讀'],
+    ['✏️','鉛筆'],['🖊️','筆'],['📝','筆記'],['📌','圖釘'],['📎','迴紋針'],['🔑','鑰匙'],
+    ['🔒','鎖'],['🔋','電池'],['🔌','插頭'],['🧰','工具箱'],['🛠️','工具'],['🧹','掃把'],
+    ['🧺','洗衣籃'],['🛏️','床'],['🛁','浴缸'],['🚿','淋浴'],['🧴','乳液'],['🎒','背包'],
+  ]},
+  { id:'symbols', label:'符號', icon:'❤️', items:[
+    ['❤️','紅心 愛'],['🧡','橘心'],['💛','黃心'],['💚','綠心'],['💙','藍心'],['💜','紫心'],
+    ['🖤','黑心'],['🤍','白心'],['💔','心碎'],['💕','愛心'],['💞','旋轉愛心'],['💖','閃亮愛心'],
+    ['💯','一百分'],['💢','怒氣'],['💥','爆炸'],['💫','暈眩'],['💦','水滴'],['💤','睡覺'],
+    ['🔥','火焰'],['✨','閃亮'],['⭐','星星'],['🌟','閃耀'],['🌈','彩虹'],['☀️','太陽'],
+    ['🌙','月亮'],['☁️','雲'],['🌧️','下雨'],['❄️','雪'],['⚡','閃電'],['✅','正確'],
+    ['❌','錯誤'],['⚠️','警告'],['❓','問號'],['❗','驚嘆號'],['💬','對話'],['♻️','回收'],
+  ]},
+];
+let emojiCategory = 'smileys';
+function renderEmojiPicker() {
+  const recent = state.sensitive ? [] : (store.get('emojiRecent') || []);
+  const groups = [{ id:'recent', label:'最近', icon:'🕘', items:recent.map((emoji) => [emoji, '最近使用']) }, ...EMOJI_GROUPS];
+  const query = ($('emoji-search')?.value || '').trim().toLocaleLowerCase();
+  const nav = $('emoji-categories');
+  nav.replaceChildren(...groups.map((group) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = group.icon;
+    button.title = group.label;
+    button.setAttribute('aria-label', group.label);
+    button.setAttribute('aria-pressed', String(emojiCategory === group.id && !query));
+    button.addEventListener('click', () => { emojiCategory = group.id; $('emoji-search').value = ''; renderEmojiPicker(); });
+    return button;
+  }));
+  let items;
+  if (query) {
+    const seen = new Set();
+    items = groups.flatMap((group) => group.items).filter(([emoji, keywords]) => {
+      const match = `${emoji} ${keywords}`.toLocaleLowerCase().includes(query);
+      if (!match || seen.has(emoji)) return false;
+      seen.add(emoji); return true;
+    });
+  } else {
+    items = (groups.find((group) => group.id === emojiCategory) || groups[1]).items;
+  }
+  $('emoji-grid').replaceChildren(...items.map(([emoji, keywords]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = emoji;
+    button.title = keywords;
+    button.setAttribute('aria-label', `${keywords} ${emoji}`);
+    button.addEventListener('click', () => {
+      if (!state.sensitive) store.set('emojiRecent', [emoji, ...recent.filter((item) => item !== emoji)].slice(0, 32));
+      if (state.buffer) commit();
+      insert(emoji);
+      closeEmojiPanel();
+    });
+    return button;
+  }));
+}
+$('emoji-search')?.addEventListener('input', renderEmojiPicker);
+
 function renderClip() {
   if (state.sensitive) {
     $('clip-list').replaceChildren(Object.assign(document.createElement('span'), { textContent: '（密碼欄已停用剪貼簿）' }));
