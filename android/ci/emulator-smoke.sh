@@ -91,7 +91,7 @@ long_press_frac() {
   x=$(python3 -c "print(int($W*$1))")
   y=$(python3 -c "print(int($H*$2))")
   popup_x=$(python3 -c "print(int($x + $W*0.06))")
-  popup_y=$(python3 -c "print(int($y - $H*0.055))")
+  popup_y=$(python3 -c "print(int($y + $H*0.055))")
   echo "long press $1,$2 then choose rightmost number popup item at $popup_x,$popup_y"
   adb shell input swipe "$x" "$y" "$x" "$y" 450
   sleep 0.4
