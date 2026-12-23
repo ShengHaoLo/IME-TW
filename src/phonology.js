@@ -13,7 +13,8 @@ export const TONE_CLASSES = {
 // always means a literal space.
 export function resolveSpacebarAction({ composing = false, toneEntered = false, gesture = 'tap' } = {}) {
   if (!composing) return 'insert-space';
-  if (gesture === 'swipe' || gesture === 'repeat') return 'select-candidate';
+  if (gesture === 'swipe') return 'browse-candidates';
+  if (gesture === 'repeat') return 'select-candidate';
   if (!toneEntered) return 'enter-high-level-tone';
   return 'select-candidate';
 }
