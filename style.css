@@ -771,3 +771,142 @@ body.ime-mode #candidate-strip #candidate-expand {
   body.ime-mode #kbd .key.down,
   body.ime-mode #kbd .key:active { transform:none; }
 }
+
+
+/* Gboard-aligned interaction geometry: stable toolbar, familiar bottom row,
+   and candidates wide enough to read without changing key positions. */
+body.ime-mode #function-row {
+  justify-content:flex-start;
+  align-items:center;
+  gap:6px;
+  padding:0 6px;
+  border:0;
+}
+body.ime-mode #function-row button {
+  flex:0 0 42px;
+  width:42px;
+  min-width:42px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:var(--key-fn, var(--key));
+  color:var(--fg);
+  font-size:1.12rem;
+  line-height:1;
+  text-align:center;
+  overflow:visible;
+}
+body.ime-mode #function-row button:active {
+  background:var(--accent-container);
+}
+body.ime-mode .key .number-hint {
+  position:absolute;
+  top:3px;
+  right:4px;
+  max-width:calc(100% - 8px);
+  font-size:clamp(.5rem, 1.8vw, .62rem);
+  line-height:1;
+  opacity:.78;
+  pointer-events:none;
+}
+body.ime-mode #cands li {
+  flex:0 0 auto;
+  min-width:clamp(68px, 18vw, 88px);
+  max-width:clamp(104px, 28vw, 132px);
+  min-height:42px;
+  padding:4px 8px;
+  align-items:center;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+body.ime-mode #cands li .badge { display:none; }
+body.ime-mode #candidate-strip #cands {
+  justify-content:flex-start;
+  scroll-padding-inline:8px;
+}
+body.ime-mode #kbd .key.wide { flex:4 1 0; }
+body.ime-mode #kbd .key.fn { flex:1.25 1 0; }
+
+/* Searchable, category-based emoji picker with a local-only recent section. */
+.emoji-sheet {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-height:min(82dvh,680px);
+  min-height:min(58dvh,440px);
+  overflow:hidden;
+}
+.emoji-search {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:42px;
+  padding:0 12px;
+  border:1px solid var(--key-border);
+  border-radius:12px;
+  background:var(--key);
+  color:var(--muted);
+}
+.emoji-search input {
+  flex:1;
+  min-width:0;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--fg);
+  font:inherit;
+}
+#emoji-grid {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(40px,1fr));
+  gap:4px;
+  padding:2px 0 8px;
+}
+#emoji-grid button {
+  min-width:0;
+  min-height:44px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  font-size:1.55rem;
+  padding:2px;
+}
+#emoji-grid button:active { background:var(--accent-container); }
+#emoji-categories {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  overflow-x:auto;
+  padding:6px 0 calc(4px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--key-border);
+  background:var(--bg);
+}
+#emoji-categories button {
+  flex:0 0 36px;
+  min-width:36px;
+  min-height:38px;
+  padding:2px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  font-size:1.15rem;
+}
+#emoji-categories button[aria-pressed="true"] {
+  background:var(--accent-container);
+  outline:1px solid var(--accent);
+}
+@media (max-width:360px) {
+  body.ime-mode #function-row { gap:4px; padding-inline:4px; }
+  body.ime-mode #function-row button { flex-basis:40px; width:40px; min-width:40px; }
+  body.ime-mode #cands li { min-width:64px; }
+  .emoji-sheet { min-height:min(62dvh,420px); }
+  #emoji-categories button { flex-basis:34px; min-width:34px; }
+}
