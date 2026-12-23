@@ -218,21 +218,13 @@ function checkedNext(key, stage) {
 // after ㄭ instead of replacing it with ㄓㄓ; checked-coda cycle
 // similarly derailed into ㄚㆴㄅㆠ).
 // ㄓ/ㄗ arm a third tap after converting: ㄭ->ㄓㄓ, ㆡ->ㄗㄗ.
-// Checked codas: first tap after a vowel emits the coda directly
-// (action 'emit'), further taps walk the cycle above.
+// The user-approved sequence is invariant even after a vowel: no contextual
+// coda shortcut may reorder or bypass a configured member.
 export function createDoubleTap() {
-  let pending = null; // { key, from, nextIndex }
+  let pending = null; // { key, from, nextIndex }; identical regardless of preceding vowel
   return {
     press(key, now, prev = '') {
       const sequence = CYCLES[key] || [];
-      if (pending?.key === key && pending.legacyStage) {
-        const plan = checkedNext(key, pending.legacyStage);
-        pending = { key, legacyStage: plan.stage };
-        return {
-          action: 'convert', key, from: plan.from, target: plan.to,
-          previewTarget: plan.preview,
-        };
-      }
       if (pending?.key === key && sequence.length) {
         const from = pending.from;
         const target = sequence[pending.nextIndex];
@@ -246,14 +238,6 @@ export function createDoubleTap() {
           action: 'convert', key, from, target,
           previewTarget: pending ? sequence[pending.nextIndex] : null,
         };
-      }
-
-      // After a vowel, checked-stop consonants retain their contextual coda
-      // state machine; elsewhere they use the user-defined initial sequence.
-      if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
-        const plan = checkedNext(key, 1);
-        pending = { key, legacyStage: 1 };
-        return { action: 'emit', key, target: CHECKED_CODA[key], previewTarget: plan.preview };
       }
 
       const first = sequence[0] || null;
