@@ -227,7 +227,7 @@ test('language picker and candidate expansion expose state changes', async ({ pa
   await page.locator('#kbd .key[data-key="t"]').click();
   await page.locator('#kbd .key[data-key="a"]').click();
   await page.locator('#kbd .key[data-key="i"]').click();
-  await page.locator('#kbd .key[data-key="5"]').click();
+  await pressDigit(page, '5');
   await page.locator('#candidate-expand').click();
   await expect(page.locator('#candidate-expand')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#candidate-page')).toBeVisible();
@@ -248,7 +248,8 @@ test('candidate band keeps keyboard key geometry stable before and during compos
   await openIme(page, 390, 844);
   const key = page.locator('#kbd .key[data-key="t"]');
   const before = await key.boundingBox();
-  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  for (const ch of ['t', 'a', 'i']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await pressDigit(page, '5');
   await expect(page.locator('#candidate-strip')).toBeVisible();
   const after = await key.boundingBox();
   expect(after.x).toBeCloseTo(before.x, 0);
@@ -319,7 +320,8 @@ test('Dachen spacebar enters first tone before candidate commit', async ({ page 
 
 test('expanded candidate items receive taps without click-through', async ({ page }) => {
   await openIme(page, 390, 844);
-  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  for (const ch of ['t', 'a', 'i']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await pressDigit(page, '5');
   await page.locator('#candidate-expand').click();
   const panel = page.locator('#candidate-page');
   await expect(panel).toBeVisible();
@@ -370,7 +372,8 @@ test('Dachen spacebar enters implicit first tone, then selects on the next tap',
 
 test('spacebar swipe browses candidates and a separate tap confirms the selection', async ({ page }) => {
   await openIme(page, 390, 844);
-  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  for (const ch of ['t', 'a', 'i']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await pressDigit(page, '5');
   await expect(page.locator('#buffer')).toContainText('tai5');
   await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(2);
   const initial = await page.locator('#cands li.sel').getAttribute('data-index');
@@ -553,7 +556,8 @@ test('Indigenous spacebar shows selected language name without changing key geom
 
 test('expanded candidate overlay remains above keys and accepts independent scrolling', async ({ page }) => {
   await openIme(page, 320, 740);
-  for (const ch of ['t', 'a', 'i', '5']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  for (const ch of ['t', 'a', 'i']) await page.locator(`#kbd .key[data-key="${ch}"]`).click();
+  await pressDigit(page, '5');
   await page.locator('#candidate-expand').click();
   const panel = page.locator('#candidate-page');
   await expect(panel).toBeVisible();
