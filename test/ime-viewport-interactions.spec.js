@@ -403,7 +403,9 @@ test('QWERTY and symbols keep Backspace, toggle, Emoji and Enter in matching slo
   const beforeBack = await backspace.boundingBox();
   const bottom = page.locator('#kbd .row').last();
   const beforeEmoji = await bottom.locator('.key').filter({ hasText: '😊' }).boundingBox();
+  const beforeSpace = await bottom.locator('.key.wide').boundingBox();
   const beforeEnter = await bottom.locator('.key').filter({ hasText: '↵' }).boundingBox();
+  expect(beforeEmoji.x).toBeLessThan(beforeSpace.x);
   const beforeComma = await bottom.locator('.key[data-key=","]').boundingBox();
   const beforePeriod = await bottom.locator('.key[data-key="."]').boundingBox();
   const beforeSlash = await bottom.locator('.key[data-key="/"]').boundingBox();
@@ -414,7 +416,9 @@ test('QWERTY and symbols keep Backspace, toggle, Emoji and Enter in matching slo
   const afterBack = await page.locator('#kbd .key.fn').filter({ hasText: '⌫' }).boundingBox();
   const afterBottom = page.locator('#kbd .row').last();
   const afterEmoji = await afterBottom.locator('.key').filter({ hasText: '😊' }).boundingBox();
+  const afterSpace = await afterBottom.locator('.key.wide').boundingBox();
   const afterEnter = await afterBottom.locator('.key').filter({ hasText: '↵' }).boundingBox();
+  expect(afterEmoji.x).toBeLessThan(afterSpace.x);
   const afterComma = await afterBottom.locator('.key[data-key=","]').boundingBox();
   const afterPeriod = await afterBottom.locator('.key[data-key="."]').boundingBox();
   const afterSlash = await afterBottom.locator('.key[data-key="/"]').boundingBox();
@@ -507,13 +511,17 @@ test('Dachen and symbol layers preserve the Backspace row and bottom control pos
   const backBefore = await page.locator('#kbd .key.fn').filter({hasText:'⌫'}).boundingBox();
   const bottom = page.locator('#kbd .row').last();
   const emojiBefore = await bottom.locator('.key').filter({hasText:'😊'}).boundingBox();
+  const spaceBefore = await bottom.locator('.key.wide').boundingBox();
   const enterBefore = await bottom.locator('.key').filter({hasText:'↵'}).boundingBox();
+  expect(emojiBefore.x).toBeLessThan(spaceBefore.x);
   await bottom.locator('.key').filter({hasText:'?123'}).click();
   await expect(page.locator('#kbd .row')).toHaveCount(5);
   const backAfter = await page.locator('#kbd .key.fn').filter({hasText:'⌫'}).boundingBox();
   const afterBottom = page.locator('#kbd .row').last();
   const emojiAfter = await afterBottom.locator('.key').filter({hasText:'😊'}).boundingBox();
+  const spaceAfter = await afterBottom.locator('.key.wide').boundingBox();
   const enterAfter = await afterBottom.locator('.key').filter({hasText:'↵'}).boundingBox();
+  expect(emojiAfter.x).toBeLessThan(spaceAfter.x);
   for (const [before,after] of [[backBefore,backAfter],[emojiBefore,emojiAfter],[enterBefore,enterAfter]]) {
     expect(after.x).toBeCloseTo(before.x,0);
     expect(after.y).toBeCloseTo(before.y,0);
