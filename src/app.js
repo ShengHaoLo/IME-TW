@@ -1202,8 +1202,9 @@ function buildKeyboard() {
   capsBtn.setAttribute('aria-label', '大寫（連點兩下鎖定）');
 
   const chars = (s, tap, hints = {}) => [...s].map((c) => characterKey(c, tap, hints[c] || ''));
-  const symbolPunctuation = new Set([',', '.', '?', '!', ':', ';', '"', "'", '(', ')', '[', ']', '{', '}']);
-  const symbolTap = (c) => symbolPunctuation.has(c) ? typePunct(c) : tapSymbol(c);
+  // Every key on the symbol pages is punctuation; route all through the
+  // full-width/half-width policy rather than the phonological Dachen cycler.
+  const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
   const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
   const emoji = actionKey('😊', 'fn', openEmojiPanel);
