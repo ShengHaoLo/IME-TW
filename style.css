@@ -946,3 +946,9 @@ body.ime-mode #cands li {
 @media (orientation:landscape) and (max-height:500px) {
   body.ime-mode #composer { height:40px; min-height:40px; }
 }
+
+
+body.ime-mode #function-row .toolbar-spacer {
+  flex:1 1 auto;
+  min-width:8px;
+}
