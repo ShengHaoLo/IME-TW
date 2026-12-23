@@ -28,6 +28,10 @@ test('臺語韻母整體轉換: eng=ㆤㆭ, ing=ㄧㄥ, ong=ㆲ, ung=ㄨㄥ', ()
 
 test('客語專屬轉換: ㄪㄬㄭ, ee=ㆤ, oo=ㆦ, -g=ㆻ/ㆶ', () => {
   assert.deepEqual(keys('ㄪㆲ', 'hak'), ['vong']);
+  assert.deepEqual(keys('ㄪㄚ', 'hak'), ['va']);
+  assert.ok(candidates('ㄪㄚ', dicts, ['hak', 'nan', 'cmn', 'ind', 'eng'])
+    .slice(0, 12).some((candidate) => ['挖', '蛙', '哇'].includes(candidate.text)),
+  'Hakka ㄪ + ㄚ should surface dictionary-backed v- initial candidates');
   assert.deepEqual(keys('ㄉㄨㄥ', 'hak'), ['dung']);
   assert.ok(keys('ㄗ', 'hak').includes('zii')); // ii 可省略
   assert.deepEqual(keys('ㄗㄭ', 'hak'), ['zii']);
