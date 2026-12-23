@@ -580,3 +580,21 @@ body.ime-mode.settings-open #settings-panel .settings-sheet {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* In the Android IME WebView the composer is docked at the top of the
+   keyboard viewport. An absolute panel above it is clipped off-screen.
+   Dock the expanded candidate list below the composer so every item remains
+   inside the touchable viewport on portrait and landscape devices. */
+body.ime-mode #candidate-page {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 48px);
+  right: max(4px, env(safe-area-inset-right));
+  bottom: env(safe-area-inset-bottom);
+  left: max(4px, env(safe-area-inset-left));
+  width: auto;
+  max-height: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 25;
+}
