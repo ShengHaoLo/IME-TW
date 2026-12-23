@@ -106,6 +106,25 @@ test('QWERTY top-row number hints insert digits on long press', async ({ page })
   await expect.poll(() => page.evaluate(() => window.__commits)).toContain('1');
 });
 
+test('QWERTY long-press punctuation hints respect full-width mode', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.evaluate(() => {
+    window.__commits = [];
+    window.AndroidIME.commit = (text) => window.__commits.push(text);
+  });
+  const key = page.locator('#kbd .key[data-key="a"]');
+  const box = await key.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  const symbol = page.locator('#popup span').filter({ hasText: /^@$/ });
+  await expect(symbol).toBeVisible();
+  const item = await symbol.boundingBox();
+  await page.mouse.move(item.x + item.width / 2, item.y + item.height / 2);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.__commits)).toContain('＠');
+});
+
 test('symbol slash stays to the right of period after candidate state changes', async ({ page }) => {
   await openIme(page, 390, 844);
   const slash = page.locator('#kbd .key[data-key="/"]');
