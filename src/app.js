@@ -1708,6 +1708,7 @@ function setKbd(k) {
   state.cycle = null;
   document.querySelectorAll('[data-kbd]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kbd === k)));
   buildKeyboard();
+  refresh();
 }
 
 function setOut(o) {
