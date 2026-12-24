@@ -456,8 +456,8 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
           if (!seenHit.has(e)) { seenHit.add(e); hits.push(e); }
         }
       }
-      if (tones.length) {
-        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones, hakDialectId, checkedFlags)])
+      if (tones.length || opts.toneInput?.category === 'high-level') {
+        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones, hakDialectId, checkedFlags, opts.toneInput)])
           .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([e]) => e);
       }
     }
@@ -498,8 +498,9 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   const anyExact = firstEx.length || exact.length;
   // Typed tones weight exact matches across languages (ㄋㄧˇ -> 你 first).
   const bufferTones = bpmfOnly ? [...buffer].filter((c) => TONE_SYMBOLS.includes(c)) : [];
-  const exactAll = bufferTones.length
-    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags)])
+  const hasToneInput = bufferTones.length > 0 || opts.toneInput?.category === 'high-level';
+  const exactAll = hasToneInput
+    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags, opts.toneInput)])
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([x]) => x)
     : [...firstEx, ...exact];
   const ordered = anyExact
