@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { tlToTps, tlMarked, toLatinKey, candidates, predictNext } from '../src/engine.js';
 import { parseTsv, parseFreq } from '../src/dictdata.js';
 import { variantsFor, cycleList, FULLWIDTH } from '../src/layout.js';
+import { toneScore } from '../src/tps.js';
 
 const load = (lang) => parseTsv(readFileSync(new URL(`../data/${lang}.tsv`, import.meta.url), 'utf8'), lang);
 const loadFile = (lang, file) => parseTsv(readFileSync(new URL(`../data/${file}.tsv`, import.meta.url), 'utf8'), lang);
@@ -130,4 +131,17 @@ test('next words are predicted from compounds', () => {
   const next = predictNext('臺', dicts, ['cmn']).map((c) => c.text);
   assert.ok(next.includes('灣'));
   assert.deepEqual(predictNext('hello', dicts), []);
+});
+
+test('implicit high-level tone ranks unmarked Mandarin and open Hokkien readings', () => {
+  const toneInput = { category: 'high-level', notation: 'ˉ', source: 'spacebar' };
+  assert.equal(toneScore({ text: '媽', reading: 'ㄇㄚ' }, 'cmn', [], 'sixian', [], toneInput), 2);
+  assert.equal(toneScore({ text: '麻', reading: 'ㄇㄚˊ' }, 'cmn', [], 'sixian', [], toneInput), -2);
+  assert.equal(toneScore({ text: '媽', reading: 'ma' }, 'nan', [], 'sixian', [], toneInput), 2);
+  assert.equal(toneScore({ text: '麻', reading: 'mâ' }, 'nan', [], 'sixian', [], toneInput), -2);
+  assert.equal(toneScore({ text: '客', reading: 'hag²' }, 'hak', [], 'sixian', [], toneInput), 0);
+});
+
+test('no tone metadata does not assume first tone', () => {
+  assert.equal(toneScore({ text: '媽', reading: 'ㄇㄚ' }, 'cmn', []), 0);
 });
