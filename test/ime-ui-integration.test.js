@@ -90,4 +90,6 @@ test('implicit Dachen tone metadata reaches candidate refresh without changing b
   assert.match(app, /state\.dachenToneEntered = true;\s*refresh\(\);/);
   assert.match(phonology, /category: 'high-level', notation: 'ˉ', source: 'spacebar'/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
+  assert.doesNotMatch(app, /r\.action === 'emit'/);
+  assert.doesNotMatch(app, /vowel\+ㄇ\/ㄋ\/ㄦ for/);
 });
