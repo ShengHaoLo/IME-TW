@@ -55,15 +55,12 @@ test('tone marks are no longer silently repurposed as same-key variant cycles', 
 });
 
 
-test('nasal coda fusion remains contextual after vowels', () => {
-  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄚ'), { from: 'ㄚㄇ', to: 'ㆰ', preview: 'ㆰ' });
-  assert.deepEqual(doubleTapPlan('ㄇ', 'ㆦ'), { from: 'ㆦㄇ', to: 'ㆱ', preview: 'ㆱ' });
-  assert.deepEqual(doubleTapPlan('ㄇ', 'ㄧ'), { from: 'ㄧㄇ', to: 'ㄧㆬ', preview: 'ㆬ' });
-  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄚ'), { from: 'ㄚㄋ', to: 'ㄢ', preview: 'ㄢ' });
-  assert.deepEqual(doubleTapPlan('ㄋ', 'ㄛ'), { from: 'ㄛㄋ', to: 'ㆲ', preview: 'ㆲ' });
-  assert.deepEqual(doubleTapPlan('ㄦ', 'ㄧ'), { from: 'ㄧㄦ', to: 'ㄧㆭ', preview: 'ㆭ' });
+test('nasal symbols never fuse contextually after vowels', () => {
+  for (const [key, vowel] of [['ㄇ','ㄚ'], ['ㄇ','ㄧ'], ['ㄋ','ㄚ'], ['ㄦ','ㄧ']]) {
+    assert.equal(doubleTapPlan(key, vowel), null);
+  }
+  assert.deepEqual(doubleTapPlan('ㄅ', 'ㄚ'), { from: 'ㄅ', to: 'ㆠ', preview: 'ㆠ' });
 });
-
 test('configured consonant order is invariant after vowels', () => {
   const sequences = {
     'ㄅ': ['ㆠ', 'ㆴ'], 'ㄉ': ['ㄉ̥', 'ㆵ'],
