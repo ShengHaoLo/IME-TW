@@ -79,3 +79,15 @@ test('optional key haptics are declared for Android and remain user-controlled',
   assert.match(app, /store\.get\('vibrate'\) === true/);
   assert.match(app, /navigator\.vibrate\?\.\(10\)/);
 });
+
+test('implicit Dachen tone metadata reaches candidate refresh without changing buffer text', async () => {
+  const app = await read('../src/app.js');
+  const phonology = await read('../src/phonology.js');
+  assert.match(app, /import \{ spacebarToneMetadata \} from '\.\/phonology\.js'/);
+  assert.match(app, /toneInput = spacebarToneMetadata\(/);
+  assert.match(app, /const ranked = candidates\(state\.buffer, dicts, activeOrder\(\), 40, prefer, candidateOptions\)/);
+  assert.match(app, /if \(state\.buffer && !state\.dachenToneEntered && state\.glideCands/);
+  assert.match(app, /state\.dachenToneEntered = true;\s*refresh\(\);/);
+  assert.match(phonology, /category: 'high-level', notation: 'ˉ', source: 'spacebar'/);
+  assert.doesNotMatch(app, /emit\('ˉ'\)/);
+});
