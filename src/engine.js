@@ -498,9 +498,11 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   const anyExact = firstEx.length || exact.length;
   // Typed tones weight exact matches across languages (ㄋㄧˇ -> 你 first).
   const bufferTones = bpmfOnly ? [...buffer].filter((c) => TONE_SYMBOLS.includes(c)) : [];
-  const hasToneInput = bufferTones.length > 0 || opts.toneInput?.category === 'high-level';
-  const exactAll = hasToneInput
-    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags, opts.toneInput)])
+  // Explicitly typed tone marks retain the existing cross-language comparison.
+  // An implicit high-level event is ranked within each verified language profile
+  // above; do not demote languages (e.g. Hakka) whose profile is not yet mapped.
+  const exactAll = bufferTones.length
+    ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags)])
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([x]) => x)
     : [...firstEx, ...exact];
   const ordered = anyExact
