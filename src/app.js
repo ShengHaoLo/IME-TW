@@ -8,6 +8,7 @@ import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
+import { spacebarToneMetadata } from './phonology.js';
 import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, topBandMode } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
@@ -251,9 +252,18 @@ function refresh() {
     render();
     return;
   }
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, state.sensitive
-    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
-    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
+  const toneInput = spacebarToneMetadata({
+    keyboardMode: state.kbd,
+    composing: Boolean(state.buffer),
+    toneEntered: state.dachenToneEntered,
+  });
+  const candidateOptions = state.sensitive
+    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
+    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
+  const ranked = candidates(state.buffer, dicts, activeOrder(), 40, prefer, candidateOptions);
+  // Preserve phonological tone ordering while an explicit tone event is active;
+  // personal preferences resume on the next composition update.
+  state.cands = toneInput ? ranked : personalise(ranked);
   state.sel = 0;
   render();
 }
@@ -1277,6 +1287,7 @@ function updateHint() {
 }
 
 function setOrder(list) {
+  state.dachenToneEntered = false;
   state.order = list;
   store.set('order', list);
   renderPriority();
@@ -1286,6 +1297,7 @@ function setOrder(list) {
 }
 
 function setActive(lang, on) {
+  state.dachenToneEntered = false;
   const off = new Set(state.off);
   if (on) off.delete(lang); else if (LANGS.length - off.size > 1) off.add(lang);
   state.off = [...off];
@@ -1689,6 +1701,7 @@ async function setHakDialect(id) {
 }
 
 function setKbd(k) {
+  if (state.kbd !== k) state.dachenToneEntered = false;
   state.kbd = k;
   store.set('kbd', k);
   state.layer = 'abc';
