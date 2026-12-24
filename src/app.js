@@ -1661,6 +1661,7 @@ function setFullwidth(on) {
 let indToken = 0;
 
 async function setInd(code) {
+  state.dachenToneEntered = false;
   state.ind = code;
   store.set('ind', code);
   $('ind-lang').value = code;
@@ -1680,6 +1681,7 @@ async function setInd(code) {
 let hakToken = 0;
 
 async function setHakDialect(id) {
+  state.dachenToneEntered = false;
   state.hakDialect = normalizeHakDialect(id);
   store.set('hakDialect', state.hakDialect);
   const sel = $('hak-dialect');
