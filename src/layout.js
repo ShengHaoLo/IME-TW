@@ -158,60 +158,12 @@ export const CYCLES = Object.fromEntries(
 export const DOUBLE_TAP = Object.fromEntries(
   Object.entries(CYCLES).map(([k, v]) => [k, v[0]]),
 );
-export const VOWELS = 'ㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㆦㆤㆨㆩㆧㆥㆪㆫㆮㆯ';
-const CODA = {
-  'ㄇ': { 'ㄚ': 'ㆰ', 'ㆦ': 'ㆱ', suffix: 'ㆬ' },
-  'ㄋ': { 'ㄚ': 'ㄢ', 'ㄛ': 'ㆲ', suffix: 'ㄣ' },
-  'ㄦ': { 'ㄚ': 'ㄤ', 'ㆦ': 'ㆲ', suffix: 'ㆭ' },
-};
-// Plan for a double-tap of `key` after `prev` (the symbol before it):
-// { from, to, preview } — conversion replaces buffer suffix `from`
-// with `to`; `preview` is what the key face shows after the first tap.
-export function doubleTapPlan(key, prev = '') {
-  // Context-sensitive codas take precedence over the initial/rime access
-  // sequence when the same key follows a vowel.
-  const coda = CODA[key];
-  if (coda && prev && VOWELS.includes(prev)) {
-    const fused = coda[prev];
-    return fused
-      ? { from: prev + key, to: fused, preview: fused }
-      : { from: prev + key, to: prev + coda.suffix, preview: coda.suffix };
-  }
-  if (CHECKED_CODA[key] && prev && VOWELS.includes(prev)) {
-    return {
-      from: prev + key,
-      to: prev + CHECKED_CODA[key],
-      preview: CHECKED_CODA[key],
-    };
-  }
+export const doubleTapPlan = (key) => {
   const sequence = CYCLES[key] || [];
-  if (sequence.length) return { from: key, to: sequence[0], preview: sequence[0] };
-  const target = DOUBLE_TAP[key];
-  return target ? { from: key, to: target, preview: target } : null;
-}
-export const doubleTapTarget = (key, prev = '') => doubleTapPlan(key, prev)?.preview || null;
-
-// Checked-tone coda cycle after a vowel (ㄅ/ㄉ/ㄍ/ㄏ):
-//   1st tap: 入聲韻尾 alone            V+ㆴ
-//   2nd tap: coda + next syllable's voiceless initial   V+ㆴㄅ
-//   3rd tap: coda + next syllable's voiced initial      V+ㆴㆠ
-//   4th tap: 舒聲韻 (coda dropped) + voiceless initial  V+ㄅ
-//   5th tap: cycles back to 1st (coda alone).
-// ㄉ/ㄏ have no voiced 方音符號 initial, so their 3rd tap goes
-// straight to the 舒聲韻+清聲母 state (documented for user review).
-export const CHECKED_CODA = { 'ㄅ': 'ㆴ', 'ㄉ': 'ㆵ', 'ㄍ': 'ㆻ', 'ㄏ': 'ㆷ' }; // -k 顯示 ㆻ
-const VOICED_INITIAL = { 'ㄅ': 'ㆠ', 'ㄍ': 'ㆣ' };
-function checkedNext(key, stage) {
-  const coda = CHECKED_CODA[key];
-  const voiced = VOICED_INITIAL[key];
-  if (stage === 1) return { from: coda, to: coda + key, preview: coda + key, stage: 2 };
-  if (stage === 2 && voiced) return { from: coda + key, to: coda + voiced, preview: coda + voiced, stage: 3 };
-  if (stage === 2 || stage === 3) {
-    const from = stage === 3 ? coda + voiced : coda + key;
-    return { from, to: key, preview: key, stage: 4 };
-  }
-  return { from: key, to: coda, preview: coda, stage: 1 }; // 4 -> cycle to 1
-}
+  if (!sequence.length) return null;
+  return { from: key, to: sequence[0], preview: sequence[0] };
+};
+export const doubleTapTarget = (key) => doubleTapPlan(key)?.preview || null;
 
 // State machine: first tap emits the plain symbol and arms conversion
 // (UI previews the target on the key); tapping the same key again
