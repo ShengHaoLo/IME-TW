@@ -246,7 +246,7 @@ function refresh() {
   syncComposingText();
   // Glide alternatives stay until the buffer changes (typing, backspace
   // or committing all change it, which drops back to normal candidates).
-  if (state.buffer && state.glideCands && state.glideFor === state.buffer) {
+  if (state.buffer && !state.dachenToneEntered && state.glideCands && state.glideFor === state.buffer) {
     state.cands = state.glideCands;
     state.sel = 0;
     render();
@@ -1170,7 +1170,7 @@ function spaceKey() {
             // First tone is represented by absence of a mark in the language
             // adapters. Record the state without corrupting the TPS buffer.
             state.dachenToneEntered = true;
-            render();
+            refresh();
           } else commit();
         } else if (!press(' ')) insert(' ');
       }
