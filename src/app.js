@@ -717,24 +717,18 @@ const showDoubleTapPreview = (c, label) => {
 const tapSymbol = (c) => {
   state.cycle = null;
   if (state.kbd !== 'dachen') { emit(c); return; }
-  const prev = [...state.buffer].at(-1) || '';
-  const r = doubleTap.press(c, Date.now(), prev);
+  const r = doubleTap.press(c, Date.now());
   if (r.action === 'convert') {
-    // Replace the emitted suffix (plain symbol, or vowel+ㄇ/ㄋ/ㄦ for
-    // nasal codas) with the converted form.
+    // A variant edit changes the composing input, so any implicit tone
+    // previously attached to the old syllable must be cleared.
+    state.dachenToneEntered = false;
     const from = r.from || r.key;
     if (state.buffer.endsWith(from)) {
       state.buffer = state.buffer.slice(0, -from.length) + r.target;
       refresh();
     }
     clearPreview();
-    // ㄓ/ㄗ: a third tap restores ㄓㄓ/ㄗㄗ; preview that on the key.
-    if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
-    return;
-  }
-  if (r.action === 'emit') {
-    // Checked coda after a vowel: emit the coda symbol directly.
-    emit(r.target);
+    // Preview the next member of the fixed key-local sequence, if any.
     if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
     return;
   }
