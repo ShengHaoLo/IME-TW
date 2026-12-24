@@ -160,3 +160,19 @@ test('candidate generation applies implicit high-level tone metadata to real ran
   assert.ok(ranked.findIndex((candidate) => candidate.text === '媽')
     < ranked.findIndex((candidate) => candidate.text === '麻'));
 });
+
+test('implicit high-level scoring does not demote languages without a verified profile', () => {
+  const hak = {
+    src: 'test-hak',
+    lookup: (key) => key === 'ma' ? [{ text: '客語候選', reading: 'hag²', keys: ['ma'], src: 'test-hak' }] : [],
+  };
+  const cmn = {
+    src: 'test-cmn',
+    lookup: (key) => key === 'ㄇㄚ' ? [{ text: '華語候選', reading: 'ㄇㄚ', keys: ['ㄇㄚ'], src: 'test-cmn' }] : [],
+  };
+  const ranked = candidates('ㄇㄚ', { hak, cmn }, ['hak', 'cmn'], 10, () => 0, {
+    typo: false,
+    toneInput: { category: 'high-level', notation: 'ˉ', source: 'spacebar' },
+  });
+  assert.equal(ranked[0].text, '客語候選');
+});
