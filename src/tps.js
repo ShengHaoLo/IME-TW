@@ -109,7 +109,7 @@ export function toneScore(entry, lang, tones, hakDialectId = 'sixian', checkedFl
   if (toneInput?.category === 'high-level') {
     const reading = String(entry.reading || '');
     if (lang === 'cmn') {
-      const syllables = reading.trim().split(/\\s+/u).filter(Boolean);
+      const syllables = reading.trim().split(/\s+/u).filter(Boolean);
       // A single Han character is unambiguously one syllable. For a multi-word
       // reading require explicit syllable separators before scoring its final syllable.
       if (syllables.length !== 1 && [...String(entry.text || '')].length !== 1) return 0;
@@ -117,13 +117,13 @@ export function toneScore(entry, lang, tones, hakDialectId = 'sixian', checkedFl
       return /[ˊˇˋ˙]/u.test(target) ? -2 : 2;
     }
     if (lang === 'nan') {
-      const syllables = reading.split(/[-\\s]/u).filter(Boolean);
+      const syllables = reading.split(/[-\s]/u).filter(Boolean);
       if (syllables.length !== 1 && [...String(entry.text || '')].length !== 1) return 0;
       const target = (syllables.at(-1) || reading).normalize('NFD');
       // Unmarked open syllables are Tâi-lô tone 1. Checked finals are not
       // treated as high-level merely because their orthography is unmarked.
       if (/[ptkh]$/iu.test(target)) return 0;
-      return /[\\u0300-\\u036f]/u.test(target) ? -2 : 2;
+      return /[\u0300-\u036f]/u.test(target) ? -2 : 2;
     }
     // Hakka high-level categories vary by dialect; wait for a verified
     // per-dialect contour table rather than applying a Mandarin-like default.
