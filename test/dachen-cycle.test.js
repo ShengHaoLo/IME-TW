@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONSONANT_SEQUENCES, RIME_SEQUENCES, FULLWIDTH, createDoubleTap } from '../src/layout.js';
-import { resolveSpacebarAction, languageSpacebarLabel, outputCandidate } from '../src/phonology.js';
+import { resolveSpacebarAction, languageSpacebarLabel, outputCandidate, spacebarToneMetadata } from '../src/phonology.js';
 
 test('all user-specified consonant sequences preserve their exact order', () => {
   assert.deepEqual(CONSONANT_SEQUENCES, {
@@ -91,4 +91,13 @@ test('every configured variant sequence reaches its final member without wrappin
     assert.equal(cycle.pending(), null, base);
     assert.equal(cycle.press(base, variants.length + 2).action, 'plain', base);
   }
+});
+
+test('spacebar emits high-level tone metadata only for an active Dachen composition', () => {
+  assert.equal(spacebarToneMetadata(), null);
+  assert.equal(spacebarToneMetadata({ keyboardMode: 'qwerty', composing: true, toneEntered: true }), null);
+  assert.equal(spacebarToneMetadata({ keyboardMode: 'dachen', composing: false, toneEntered: true }), null);
+  assert.deepEqual(spacebarToneMetadata({ keyboardMode: 'dachen', composing: true, toneEntered: true }), {
+    category: 'high-level', notation: 'ˉ', source: 'spacebar'
+  });
 });
