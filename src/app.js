@@ -1351,6 +1351,7 @@ window.__imeReloadSettings = () => {
   const glide = bridgeGet('glide');
   if (typeof glide === 'boolean' && glide !== state.glide) setGlide(glide);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
+  state.dachenToneEntered = false;
   state.order = order;
   state.off = off;
   renderPriority();
