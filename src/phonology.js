@@ -32,3 +32,10 @@ export function outputCandidate({ input, value, script, kind, language, source =
   }
   return { input, value, script, kind, language, source, confidence };
 }
+
+// Explicit metadata for the implicit first tone supplied by the Dachen spacebar.
+// The display notation is descriptive only; it is never inserted into the input buffer.
+export function spacebarToneMetadata({ keyboardMode = 'qwerty', composing = false, toneEntered = false } = {}) {
+  if (keyboardMode !== 'dachen' || !composing || !toneEntered) return null;
+  return Object.freeze({ category: 'high-level', notation: 'ˉ', source: 'spacebar' });
+}
