@@ -145,3 +145,18 @@ test('implicit high-level tone ranks unmarked Mandarin and open Hokkien readings
 test('no tone metadata does not assume first tone', () => {
   assert.equal(toneScore({ text: '媽', reading: 'ㄇㄚ' }, 'cmn', []), 0);
 });
+
+test('candidate generation applies implicit high-level tone metadata to real ranking order', () => {
+  const entries = [
+    { text: '麻', reading: 'ㄇㄚˊ', keys: ['ㄇㄚ'], src: 'test' },
+    { text: '媽', reading: 'ㄇㄚ', keys: ['ㄇㄚ'], src: 'test' },
+  ];
+  const dict = { src: 'test', lookup: () => entries };
+  const ranked = candidates('ㄇㄚ', { cmn: dict }, ['cmn'], 10, () => 0, {
+    typo: false,
+    toneInput: { category: 'high-level', notation: 'ˉ', source: 'spacebar' },
+  });
+  assert.equal(ranked[0].text, '媽');
+  assert.ok(ranked.findIndex((candidate) => candidate.text === '媽')
+    < ranked.findIndex((candidate) => candidate.text === '麻'));
+});
