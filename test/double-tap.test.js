@@ -56,9 +56,12 @@ test('tone marks are no longer silently repurposed as same-key variant cycles', 
 
 
 test('nasal symbols never fuse contextually after vowels', () => {
-  for (const [key, vowel] of [['ㄇ','ㄚ'], ['ㄇ','ㄧ'], ['ㄋ','ㄚ'], ['ㄦ','ㄧ']]) {
+  for (const [key, vowel] of [['ㄇ','ㄚ'], ['ㄇ','ㄧ'], ['ㄋ','ㄚ']]) {
     assert.equal(doubleTapPlan(key, vowel), null);
   }
+  // ㄦ has its own configured rime variant; it remains a key-local cycle,
+  // never a context-dependent rewrite of the preceding vowel.
+  assert.deepEqual(doubleTapPlan('ㄦ', 'ㄧ'), { from: 'ㄦ', to: 'ㄭ', preview: 'ㄭ' });
   assert.deepEqual(doubleTapPlan('ㄅ', 'ㄚ'), { from: 'ㄅ', to: 'ㆠ', preview: 'ㆠ' });
 });
 test('configured consonant order is invariant after vowels', () => {
