@@ -90,9 +90,14 @@ long_press_frac() {
   local x y popup_x popup_y
   x=$(python3 -c "print(int($W*$1))")
   y=$(python3 -c "print(int($H*$2))")
-  popup_x=$(python3 -c "print(int($x + $W*0.06))")
-  popup_y=$(python3 -c "print(int($y + $H*0.055))")
-  echo "long press $1,$2 then choose rightmost number popup item at $popup_x,$popup_y"
+  # The popup is rendered by the IME WebView, so uiautomator cannot expose
+  # its individual choices. On the Pixel 6 API 34 emulator it opens just
+  # below the held key; the rightmost tone-5 item is horizontally aligned
+  # with the key center. Keep the tap relative to the held key and screen,
+  # rather than adding a large fixed right/down offset that lands outside.
+  popup_x=$(python3 -c "print(int($x - $W*0.008))")
+  popup_y=$(python3 -c "print(int($y + $H*0.036))")
+  echo "long press $1,$2 then choose tone-5 popup item at $popup_x,$popup_y"
   adb shell input swipe "$x" "$y" "$x" "$y" 450
   sleep 0.4
   snap ime-number-popup
