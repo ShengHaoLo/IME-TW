@@ -40,6 +40,18 @@ export function validatePlatformMessage(message) {
     if (['key', 'text', 'commit'].includes(message.type) && !isText(p.value)) {
       errors.push(`${message.type}.value must be a string`);
     }
+    if (message.type === 'initialize' && (!isText(p.platform) || !isRecord(p.settings))) {
+      errors.push('initialize requires platform and settings object');
+    }
+    if (message.type === 'spacebar' && !['tap', 'swipe', 'repeat', 'long-press'].includes(p.gesture)) {
+      errors.push('spacebar.gesture is unsupported');
+    }
+    if (message.type === 'set-language' && !isText(p.language)) {
+      errors.push('set-language.language must be a string');
+    }
+    if (message.type === 'move-caret' && !Number.isInteger(p.delta)) {
+      errors.push('move-caret.delta must be an integer');
+    }
     if (message.type === 'candidate-select' &&
         (!Number.isInteger(p.index) || p.index < 0)) {
       errors.push('candidate-select.index must be a non-negative integer');
@@ -53,8 +65,9 @@ export function validatePlatformMessage(message) {
     if (['composition-update', 'set-marked-text'].includes(message.type) && !isText(p.text)) {
       errors.push(`${message.type}.text must be a string`);
     }
-    if (message.type === 'candidates-update' && !Array.isArray(p.candidates)) {
-      errors.push('candidates-update.candidates must be an array');
+    if (message.type === 'candidates-update' && (!Array.isArray(p.candidates) ||
+        p.candidates.some((candidate) => !isRecord(candidate) || !isText(candidate.text)))) {
+      errors.push('candidates-update.candidates must be an array of candidate objects with text');
     }
     if (message.type === 'candidate-window' && typeof p.visible !== 'boolean') {
       errors.push('candidate-window.visible must be boolean');
