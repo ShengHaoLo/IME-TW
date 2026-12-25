@@ -119,8 +119,11 @@ test('app wires glide without breaking long-press, candidate strip or space', ()
   // press can never become a glide (slide-to-variant preserved).
   assert.match(app, /if \(opened\) \{[\s\S]*?itemAt\(e\.clientX, e\.clientY\)/);
   assert.match(app, /clearTimeout\(timer\); \/\/ moving early cancels the long-press popup/);
-  // Candidate strip and space bar keep their own handlers.
-  assert.match(app, /function setupCandidateStrip\(\)/);
+  // Candidate strip is a separate injected controller; space bar remains in the shell.
+  const candidateController = read('src/candidate-strip-controller.js');
+  assert.match(app, /setupCandidateStripController\(/);
+  assert.match(candidateController, /export function setupCandidateStripController\(/);
+  assert.match(candidateController, /\['pointerdown', onPointerDown\]/);
   assert.match(app, /function spaceKey\(\)/);
   // A second finger tapping mid-glide does not type.
   assert.match(app, /if \(!cancelled && glideOwner === null\) tapKey\(base, tap\)/);
