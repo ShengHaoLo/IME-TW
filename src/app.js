@@ -440,7 +440,7 @@ function setupCandidateStrip() {
     if (li) showCandidateDetail(Number(li.dataset.index));
   });
   list.addEventListener('pointerleave', () => {
-    if (state.candidateDetailVisible && state.candidateDetailIndex !== state.sel) {
+    if (state.candidateDetailVisible) {
       if (state.candidateDetailPinned) return;
       state.candidateDetailVisible = false;
       state.candidateDetailIndex = null;
@@ -707,8 +707,8 @@ function press(key) {
       state.buffer = ''; refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
-    case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; render(); return true;
-    case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; render(); return true;
+    case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
+    case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
     default: return false;
   }
 }
@@ -1158,12 +1158,14 @@ function moveSelection(d) {
       state.sel = visible[position];
       state.candidateDetailIndex = state.sel;
       state.candidateDetailVisible = true;
+      state.candidateDetailPinned = true;
       render();
     }
   } else if (state.on && state.buffer && state.cands.length > 1) {
     state.sel = Math.max(0, Math.min(state.cands.length - 1, state.sel + d));
     state.candidateDetailIndex = state.sel;
     state.candidateDetailVisible = true;
+    state.candidateDetailPinned = true;
     render();
   } else if (!state.buffer && state.candidatePage && state.sugg.length > 1) {
     state.sel = Math.max(0, Math.min(state.sugg.length - 1, state.sel + d));
