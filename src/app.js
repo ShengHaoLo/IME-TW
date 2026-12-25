@@ -414,7 +414,7 @@ function render() {
 }
 
 // Candidate strip pointer lifecycle is isolated from application state and rendering.
-const cleanupCandidateStrip = setupCandidateStripController({
+setupCandidateStripController({
   list: $('cands'),
   getState: () => state,
   showCandidateDetail,
@@ -422,7 +422,9 @@ const cleanupCandidateStrip = setupCandidateStripController({
   commit,
   acceptSuggestion,
   capture,
-});document.addEventListener('contextmenu', (e) => {
+});
+
+document.addEventListener('contextmenu', (e) => {
   if (e.target.closest?.('#candidate-strip, #candidate-page')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 document.addEventListener('selectstart', (e) => {
