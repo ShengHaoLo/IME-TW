@@ -1438,9 +1438,7 @@ function setActive(lang, on) {
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
-  compositionState.setToneEntered(false);
-  compositionState.setSelectionArmed(false);
-  compositionState.setBuffer('');
+  compositionState.clear();
   state.cycle = null;
   refresh();
 };
@@ -1449,11 +1447,9 @@ window.__imeSetSensitive = (on) => {
   const next = on === true;
   if (next === state.sensitive) return;
   state.sensitive = next;
-  compositionState.setToneEntered(false);
-  compositionState.setSelectionArmed(false);
+  compositionState.clear();
   lastWord = '';
   prevWord2 = '';
-  compositionState.setBuffer('');
   state.cycle = null;
   document.body.classList.toggle('sensitive-field', next);
   refresh();
