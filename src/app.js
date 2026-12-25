@@ -295,6 +295,7 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
   panel.replaceChildren();
   panel.hidden = !candidate;
+  document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) return;
   const languages = (candidate.langs || []).map((code) => LANG_NAME[code] || code);
   const addLine = (label, value) => {

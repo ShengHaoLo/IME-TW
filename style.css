@@ -1002,3 +1002,10 @@ body.ime-mode #function-row .toolbar-spacer {
   -webkit-touch-callout:none !important;
   -webkit-tap-highlight-color:transparent;
 }
+
+body.ime-mode.has-candidate-detail #composer {
+  height:auto;
+  min-height:80px;
+  max-height:none;
+  flex:0 0 auto;
+}
