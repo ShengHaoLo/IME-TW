@@ -200,3 +200,29 @@ test('failed secure-field disable remains fail-closed', async () => {
   assert.equal(result.handled, false);
   assert.deepEqual(h.controller.getState(), { focused: false, secure: true, initialized: false });
 });
+
+
+test('serializes asynchronous host events in arrival order', async () => {
+  const h = createHarness();
+  let startFirst;
+  let releaseFirst;
+  const firstStarted = new Promise((resolve) => { startFirst = resolve; });
+  const gate = new Promise((resolve) => { releaseFirst = resolve; });
+  h.session.dispatch = async (message) => {
+    if (message.type !== 'key') return;
+    if (message.payload.value === 'a') {
+      startFirst();
+      await gate;
+    }
+    h.state.buffer += message.payload.value;
+  };
+
+  const first = h.controller.handle(createPlatformMessage('key', { value: 'a' }));
+  await firstStarted;
+  const second = h.controller.handle(createPlatformMessage('key', { value: 'b' }));
+  releaseFirst();
+  await Promise.all([first, second]);
+
+  assert.equal(h.state.buffer, 'ab');
+  assert.deepEqual(h.queries.map((query) => query.buffer), ['a', 'ab']);
+});
