@@ -15,12 +15,13 @@ async function fixture() {
   const root = await mkdtemp(resolve(tmpdir(), 'ime-tw-cloudflare-'));
   const files = {
     'index.html': '<script type="module" src="src/app.js"></script>',
-    'style.css': 'body { color: black; }',
+    'style.css': 'body { color: black; } @font-face { src: url(./assets/font.woff2); }',
     'manifest.webmanifest': '{"name":"IME-TW"}',
     'sw.js': "const ASSETS = ['./', 'index.html', 'style.css', 'src/app.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon.svg'];",
     'privacy.html': '<h1>Privacy</h1>',
     'licenses.html': '<h1>Licenses</h1>',
     'icons/icon.svg': '<svg></svg>',
+    'assets/font.woff2': 'font-bytes',
     'src/app.js': "import './engine.js'; const load = () => import('./feature.js');",
     'src/engine.js': "import { helper } from './helper.js'; export { helper };",
     'src/helper.js': 'export const helper = true;',
@@ -44,7 +45,7 @@ test('Cloudflare asset bundle follows runtime imports and ships only runtime dic
   const result = await buildCloudflareAssets({ root, destination });
 
   for (const path of [
-    'index.html', 'style.css', 'manifest.webmanifest', 'sw.js',
+    'index.html', 'style.css', 'assets/font.woff2', 'manifest.webmanifest', 'sw.js',
     'privacy.html', 'licenses.html', 'icons/icon.svg',
     'src/app.js', 'src/engine.js', 'src/helper.js', 'src/feature.js',
     'data/freq.tsv', 'data/ind/ami.tsv', '_headers',
