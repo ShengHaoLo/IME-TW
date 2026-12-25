@@ -702,8 +702,8 @@ function press(key) {
       state.buffer = ''; refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
-    case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; render(); return true;
-    case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; render(); return true;
+    case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; render(); return true;
+    case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; render(); return true;
     default: return false;
   }
 }
