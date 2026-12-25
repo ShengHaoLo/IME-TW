@@ -18,6 +18,8 @@ The existing PWA and Android host remain supported. Native system-wide input req
 - Protocol: `ime-tw.host`, version 1.
 - Implementation and validation: `src/platform-bridge.js`.
 - Messages are JSON-compatible envelopes with `protocol`, `version`, `type`, and `payload`.
+- Native → engine messages include key/text/spacebar, candidate selection, focus/blur, language and secure-field state.
+- Engine → native messages include composition/marked-text updates, candidate-list/window updates, commit, deletion and caret movement.
 - Composition updates are not commits. Native hosts must commit only on an explicit commit message.
 - A secure-field event must immediately disable personalized learning and must not persist composing text.
 - Host capability negotiation is required; do not assume marked text, surrounding-text access, candidate windows, or full access.
