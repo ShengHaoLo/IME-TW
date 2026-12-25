@@ -62,3 +62,15 @@ The shared application shell now delegates the composing buffer and its two Dach
 The module exposes validated state operations and immutable snapshots. It deliberately does not interpret key sequences, normalize phonology, rank candidates, render UI, persist user data, or call native APIs. The web/Android shell currently adapts the existing UI-facing `state` getters to this module, so this is an incremental ownership extraction rather than a full event-handler rewrite.
 
 Native session adapters remain responsible for translating each operating system's text lifecycle and key events into the shared composition semantics. The module does not itself provide an OS text-input implementation.
+
+
+## Host text-input adapter boundary
+
+The browser / Android application shell routes editor operations through `src/host-text-input.js`. The adapter provides a shared port for commit, backward deletion, caret movement, composing-text updates, previous-character / text-before-caret queries, the Android input-method picker, and explicit clipboard export capability.
+
+- Browser mode wraps the existing textarea and dispatches the same input event after text mutations.
+- Android mode forwards to the existing `window.AndroidIME` bridge methods without renaming or changing the bridge contract.
+- The adapter does not own composition state, keyboard events, DOM rendering, dictionaries, ranking, storage, or learning policy.
+- This is a concrete browser / Android host adapter only; it does not constitute an iOS, macOS, Windows, or Linux native implementation.
+
+Run `npm test` to execute the adapter contract tests alongside the existing regression suite.

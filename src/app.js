@@ -1,6 +1,7 @@
 import { Dictionary } from './engine.js';
 import { createEngineService } from './engine-service.js';
 import { createCompositionState } from './composition-state.js';
+import { createHostTextInputAdapter } from './host-text-input.js';
 import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
@@ -26,6 +27,11 @@ const pad = $('pad');
 // Android IME shell injects window.AndroidIME (commit/deleteBefore/moveCaret).
 // When present this page is the system keyboard: no pad, text goes to the host app.
 const IME = typeof window !== 'undefined' ? window.AndroidIME : null;
+const hostInput = createHostTextInputAdapter({
+  androidBridge: IME,
+  textarea: IME ? null : pad,
+  dispatchInput: () => pad.dispatchEvent(new Event('input')),
+});
 if (IME) document.body.classList.add('ime-mode');
 const popup = $('popup');
 const LONG_PRESS_MS = 380;
@@ -153,20 +159,11 @@ function insert(text) {
     store.set('clip', clip);
   }
   if (/[.!?。！？]\s?$/.test(text)) capNext = true;
-  if (IME) { IME.commit(text); return; }
-  pad.setRangeText(text, pad.selectionStart, pad.selectionEnd, 'end');
-  pad.dispatchEvent(new Event('input'));
+  hostInput.commit(text);
 }
 
 function deleteBeforeCaret() {
-  if (IME) { IME.deleteBefore(); return; }
-  const s = pad.selectionStart;
-  if (s !== pad.selectionEnd) pad.setRangeText('', s, pad.selectionEnd, 'end');
-  else if (s > 0) {
-    const last = graphemes(pad.value.slice(0, s)).pop();
-    pad.setRangeText('', s - last.length, s, 'end');
-  }
-  pad.dispatchEvent(new Event('input'));
+  hostInput.deleteBeforeCaret();
 }
 
 // Letters, tone marks and the apostrophe/hyphen/^ used in spellings belong to the composing buffer;
@@ -191,16 +188,15 @@ function emit(text) {
 }
 
 function retract(len, direct) {
-  if (!direct) { compositionState.setBuffer(state.buffer.slice(0, -len)); refresh(); } else if (IME) {
-    for (let i = 0; i < len; i++) IME.deleteBefore();
+  if (!direct) {
+    compositionState.setBuffer(state.buffer.slice(0, -len));
+    refresh();
   } else {
-    const s = pad.selectionStart;
-    pad.setRangeText('', s - len, s, 'end');
-    pad.dispatchEvent(new Event('input'));
+    hostInput.deleteBackwardUnits(len);
   }
 }
 
-const prevChar = () => (IME ? '' : pad.value[pad.selectionStart - 1] ?? '');
+const prevChar = () => hostInput.previousCharacter();
 
 // Typed punctuation: full-width in Chinese mode, but "3.14" and "10:30" keep their half-width marks.
 function punctText(ch) {
@@ -219,9 +215,7 @@ function typePunct(ch) {
 function moveCaret(d) {
   state.cycle = null;
   if (state.buffer) commit();
-  if (IME) { IME.moveCaret(d); return; }
-  const p = Math.max(0, Math.min(pad.value.length, pad.selectionStart + d));
-  pad.setSelectionRange(p, p);
+  hostInput.moveCaret(d);
 }
 
 // ---- Composition ----
@@ -250,9 +244,9 @@ function personalise(list) {
 
 let lastComposingText = IME ? '' : null;
 function syncComposingText() {
-  if (!IME || state.buffer === lastComposingText) return;
-  if (state.buffer) IME.setComposingText?.(state.buffer);
-  else IME.finishComposingText?.();
+  if (hostInput.kind !== 'android' || state.buffer === lastComposingText) return;
+  if (state.buffer) hostInput.setComposingText(state.buffer);
+  else hostInput.finishComposingText();
   lastComposingText = state.buffer;
 }
 
@@ -296,7 +290,7 @@ function refresh() {
 // Next-word suggestions: words that followed the last one before, then compounds starting with the text so far.
 function suggest() {
   if (state.sensitive) return []; // never surface learned words in a password field
-  const before = IME ? lastWord : pad.value.slice(0, pad.selectionStart);
+  const before = hostInput.textBeforeCaret() ?? lastWord;
   const out = [];
   const seen = new Set();
   const add = (c) => { if (!seen.has(c.text)) { seen.add(c.text); out.push(c); } };
@@ -1234,7 +1228,7 @@ function spaceKey() {
     steps = 0;
     timer = setTimeout(() => {
       held = true;
-      if (IME?.showInputMethodPicker) { systemPicker = true; IME.showInputMethodPicker(); return; }
+      if (hostInput.showInputMethodPicker()) { systemPicker = true; return; }
       pop = state.on && state.buffer && state.cands.length > 1 ? candPop : prioPop;
       openPop(pop, b);
     }, LONG_PRESS_MS);
@@ -2121,10 +2115,10 @@ $('dict-clear').addEventListener('click', (e) => {
 $('dict-export').addEventListener('click', async () => {
   const json = JSON.stringify(buildLearningExport(learn, store.get('clip') || []), null, 2);
   const status = $('privacy-status');
-  if (IME?.copyText) {
+  if (hostInput.copyTextAvailable) {
     // Android WebView has no download UI: hand the JSON to the system
     // clipboard (explicit user action) so it can be pasted anywhere.
-    status.textContent = IME.copyText(json)
+    status.textContent = hostInput.copyText(json)
       ? '學習資料 JSON 已複製到剪貼簿，可貼到記事或檔案保存。'
       : '複製失敗，請稍後再試。';
     return;
@@ -2178,3 +2172,5 @@ typoBtn.addEventListener('click', () => {
   refresh();
 });
 $('toggle-autocap').after(typoBtn);
+
+
