@@ -29,7 +29,7 @@ The existing PWA and Android host remain supported. Native system-wide input req
 
 - Native host adapters own OS event translation, focus, marked text, candidate-window presentation, secure-field signals, and commit/delete operations.
 - `src/platform-bridge.js` owns the versioned host message envelope and validation; it does not import UI or OS APIs.
-- `src/platform-session-controller.js` validates host-to-engine direction, coordinates the injected session adapter, queries candidates through the shared service, and emits composition / candidate / commit responses. It owns no OS APIs, UI, dictionary loading, persistence, or phonology.
+- `src/platform-session-controller.js` validates host-to-engine direction, serializes asynchronous messages in arrival order, coordinates the injected session adapter, queries candidates through the shared service, and emits composition / candidate / commit responses. It owns no OS APIs, UI, dictionary loading, persistence, or phonology.
 - The injected session adapter owns key interpretation, composition state, Dachen sequencing, tone behavior, commit state, and platform lifecycle. Its snapshot contract is `{ buffer, order?, selectedIndex? }`; it implements `dispatch(message, context)`, `commit(text, context)`, and `cancel(context)`.
 - `src/engine-service.js` is the host-facing façade. It receives dictionaries and language priority through injected callbacks and exposes candidate generation / next-word prediction.
 - `src/engine.js` remains the shared implementation of phonology-aware lookup, candidate ranking, typo handling, and prediction.
