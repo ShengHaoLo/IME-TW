@@ -98,14 +98,14 @@ async function copyRelative(root, destination, relativePath) {
 async function readCssAssets(root) {
   const css = await readFile(resolve(root, 'style.css'), 'utf8');
   const paths = new Set();
-  for (const match of css.matchAll(/url\\(\\s*(['"]?)(.*?)\\1\\s*\\)/g)) {
+  for (const match of css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/g)) {
     const raw = match[2].trim();
     if (!raw || raw.startsWith('data:') || raw.startsWith('#')) continue;
-    if (/^(?:https?:)?\\/\\//i.test(raw) || /^(?:blob:|javascript:)/i.test(raw)) {
+    if (/^(?:https?:)?\/\//i.test(raw) || /^(?:blob:|javascript:)/i.test(raw)) {
       throw new Error('External CSS assets are not allowed in the offline runtime: ' + raw);
     }
     const pathname = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
-    const relativePath = pathname.replace(/^\\/+/, '').replace(/^\\.\\//, '');
+    const relativePath = pathname.replace(/^\/+/, '').replace(/^\.\//, '');
     if (relativePath) paths.add(relativePath);
   }
   return [...paths].sort();
