@@ -1,4 +1,5 @@
-import { Dictionary, candidates, predictNext } from './engine.js';
+import { Dictionary } from './engine.js';
+import { createEngineService } from './engine-service.js';
 import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
@@ -225,6 +226,13 @@ function moveCaret(d) {
 // Languages in priority order, without the ones switched off.
 const activeOrder = () => state.order.filter((l) => !state.off.includes(l));
 
+// Web, Android and future native hosts share this same engine service boundary.
+// Platform shells provide dictionaries and language priority; engine logic stays centralized.
+const engineService = createEngineService({
+  getDictionaries: () => dicts,
+  getLanguageOrder: activeOrder,
+});
+
 // The user's manual order for this buffer first, then words they picked before, then the engine's ranking.
 function personalise(list) {
   if (state.sensitive) return list; // no personal-dictionary ranking in password fields
@@ -268,7 +276,13 @@ function refresh() {
   const candidateOptions = state.sensitive
     ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
     : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
-  const ranked = candidates(state.buffer, dicts, activeOrder(), 40, prefer, candidateOptions);
+  const ranked = engineService.getCandidates({
+    buffer: state.buffer,
+    order: activeOrder(),
+    limit: 40,
+    prefer,
+    options: candidateOptions,
+  });
   // Preserve phonological tone ordering while an explicit tone event is active;
   // personal preferences resume on the next composition update.
   state.cands = toneInput ? ranked : personalise(ranked);
@@ -287,7 +301,7 @@ function suggest() {
     const next = learn.bi[lastWord] || {};
     Object.entries(next).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([text]) => add({ text, label: '常接', langs: [] }));
   }
-  if (state.on) predictNext(before, dicts, activeOrder()).forEach(add);
+  if (state.on) engineService.getPredictions({ before, order: activeOrder() }).forEach(add);
   return out.slice(0, 10);
 }
 
