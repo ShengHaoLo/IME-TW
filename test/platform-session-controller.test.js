@@ -17,7 +17,10 @@ function createHarness() {
     dispatch(message, context) {
       dispatched.push(message.type);
       contexts.push({ type: message.type, ...context });
-      if (message.type === 'key' || message.type === 'text') state.buffer += message.payload.value;
+      if (message.type === 'key' || message.type === 'text') {
+        if (message.payload.value === 'Backspace') state.buffer = [...state.buffer].slice(0, -1).join('');
+        else state.buffer += message.payload.value;
+      }
       if (message.type === 'candidate-move') {
         state.selectedIndex = Math.max(0, state.selectedIndex + message.payload.delta);
       }
@@ -141,12 +144,14 @@ test('malformed and output-only messages are rejected before session dispatch', 
   const h = createHarness();
   const malformed = await h.controller.handle(createPlatformMessage('key', { value: 4 }));
   const wrongDirection = await h.controller.handle(createPlatformMessage('commit', { value: '臺灣' }));
+  const wrongDeleteDirection = await h.controller.handle(createPlatformMessage('delete-backward', {}));
 
   assert.equal(malformed.error.code, 'invalid-message');
   assert.equal(wrongDirection.error.code, 'unsupported-direction');
+  assert.equal(wrongDeleteDirection.error.code, 'unsupported-direction');
   assert.deepEqual(h.dispatched, []);
   assert.equal(h.state.buffer, '');
-  assert.deepEqual(h.sent.map((message) => message.type), ['error', 'error']);
+  assert.deepEqual(h.sent.map((message) => message.type), ['error', 'error', 'error']);
 });
 
 test('secure-field state is passed to the session and predictions are never requested', async () => {
@@ -171,7 +176,7 @@ test('focus, language, candidate movement, delete, and cancel are coordinated', 
   assert.deepEqual(h.queries.at(-1).order, ['nan', 'cmn']);
   assert.equal(h.sent.filter((message) => message.type === 'candidates-update').at(-1).payload.selectedIndex, 1);
 
-  await h.controller.handle(createPlatformMessage('delete-backward', {}));
+  await h.controller.handle(createPlatformMessage('key', { value: 'Backspace' }));
   assert.equal(h.state.buffer, 'tai');
   await h.controller.handle(createPlatformMessage('cancel', {}));
   assert.equal(h.state.buffer, '');
