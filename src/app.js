@@ -2,6 +2,7 @@ import { Dictionary } from './engine.js';
 import { createEngineService } from './engine-service.js';
 import { createCompositionState } from './composition-state.js';
 import { createHostTextInputAdapter } from './host-text-input.js';
+import { setupCandidateStripController } from './candidate-strip-controller.js';
 import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
@@ -9,7 +10,7 @@ import {
 import { normalizeOrder, normalizeOff } from './settings.js';
 import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
-import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
+import { COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
 import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
@@ -412,135 +413,17 @@ function render() {
   if (expand) { expand.textContent = state.candidatePage ? '▴' : '▾'; expand.setAttribute('aria-label', state.candidatePage ? '收合完整候選' : '展開完整候選'); }
 }
 
-// Candidate strip gestures, handled once on the list (items are rebuilt
-// every render). We implement drag-scroll ourselves (touch-action: none
-// in style.css) instead of native pan scrolling: committing on
-// pointerdown (the old behaviour) meant a swipe to later candidates
-// chose whatever the finger first touched, and native momentum meant a
-// touch meant to stop the strip committed too. Here: movement past the
-// threshold is scrolling and never commits; a touch that stops momentum
-// is consumed without committing; only a deliberate, stationary tap
-// (>=50ms for touch, so grazes do not choose) commits.
-function setupCandidateStrip() {
-  const list = $('cands');
-  let drag = null;
-  let momentum = null;
-  const stopMomentum = () => { if (momentum) { cancelAnimationFrame(momentum.raf); momentum = null; } };
-  const startMomentum = (velocity) => {
-    stopMomentum();
-    let v = velocity;
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(now - last, 50);
-      last = now;
-      const max = list.scrollWidth - list.clientWidth;
-      list.scrollLeft = Math.max(0, Math.min(max, list.scrollLeft + v * dt));
-      v *= Math.exp(-dt / 280);
-      if (Math.abs(v) < 0.02 || list.scrollLeft <= 0 || list.scrollLeft >= max) { momentum = null; return; }
-      momentum = { raf: requestAnimationFrame(step), velocity: v };
-    };
-    momentum = { raf: requestAnimationFrame(step), velocity: v };
-  };
-  const clearPressed = () => list.querySelector('.pressed')?.classList.remove('pressed');
-  let detailTimer = null;
-  let detailShownForPress = false;
-  const clearDetailTimer = () => { if (detailTimer) { clearTimeout(detailTimer); detailTimer = null; } };
-  list.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    const li = e.target.closest?.('li[data-index]');
-    if (li) showCandidateDetail(Number(li.dataset.index));
-  });
-  const hideTransientCandidateDetail = () => {
-    if (!state.candidateDetailVisible || state.candidateDetailPinned) return;
-    state.candidateDetailVisible = false;
-    state.candidateDetailIndex = null;
-    renderCandidateDetail();
-  };
-  // pointerout is more reliable than pointerleave in embedded WebViews,
-  // especially when the pointer crosses descendants rebuilt during render.
-  list.addEventListener('pointerout', (e) => {
-    if (e.relatedTarget && list.contains(e.relatedTarget)) return;
-    hideTransientCandidateDetail();
-  });
-  list.addEventListener('pointerleave', hideTransientCandidateDetail);
-  list.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); // keep focus/caret in the textarea
-    e.stopPropagation();
-    clearDetailTimer();
-    detailShownForPress = false;
-    if (drag) return; // one finger owns the gesture
-    const stoppedMomentum = Boolean(momentum);
-    stopMomentum();
-    const li = e.target.closest?.('li');
-    const shown = state.buffer ? state.cands : state.sugg;
-    const index = li ? Number(li.dataset.index) : -1;
-    drag = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp,
-      mouse: e.pointerType === 'mouse',
-      startScroll: list.scrollLeft, scrolling: false, stoppedMomentum,
-      index, kind: li?.dataset.kind,
-      text: index >= 0 ? shown[index]?.text : undefined,
-      samples: [{ x: e.clientX, t: e.timeStamp }],
-    };
-    capture(list, e);
-    if (li && !stoppedMomentum) {
-      li.classList.add('pressed');
-      detailTimer = setTimeout(() => {
-        if (drag?.id === e.pointerId && !drag.scrolling) {
-          detailShownForPress = true;
-          showCandidateDetail(index, true);
-        }
-      }, 420);
-    }
-  });
-  list.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag.samples.push({ x: e.clientX, t: e.timeStamp });
-    if (drag.samples.length > 20) drag.samples.shift();
-    if (isScrollDrag(drag, { x: e.clientX, y: e.clientY })) clearDetailTimer();
-    if (!drag.scrolling && isScrollDrag(drag, { x: e.clientX, y: e.clientY })) {
-      drag.scrolling = true;
-      clearPressed();
-    }
-    if (drag.scrolling) list.scrollLeft = drag.startScroll - (e.clientX - drag.x);
-  });
-  const finish = (e, cancelled) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const d = drag;
-    drag = null;
-    clearDetailTimer();
-    clearPressed();
-    if (cancelled) return;
-    if (d.scrolling) {
-      const v = scrollVelocity(d.samples);
-      if (Math.abs(v) > FLING_MIN_VELOCITY) startMomentum(v);
-      return; // a swipe never commits
-    }
-    if (d.stoppedMomentum) return; // that touch only stopped the strip
-    if (detailShownForPress) { detailShownForPress = false; return; }
-    if (d.index < 0 || !isTap(d, { x: e.clientX, y: e.clientY, t: e.timeStamp },
-                               d.mouse ? { minDuration: 0 } : {})) return;
-    // Candidates may have re-rendered mid-press (dictionary load);
-    // commit the same word, not whatever now sits at the old index.
-    if (d.kind === 'cand' && state.buffer) {
-      const i = state.cands[d.index]?.text === d.text
-        ? d.index
-        : state.cands.findIndex((c) => c.text === d.text);
-      if (i >= 0) commit(i);
-    } else if (d.kind === 'sugg' && !state.buffer) {
-      const c = state.sugg[d.index]?.text === d.text
-        ? state.sugg[d.index]
-        : state.sugg.find((x) => x.text === d.text);
-      if (c) acceptSuggestion(c);
-    }
-  };
-  list.addEventListener('pointerup', (e) => finish(e, false));
-  list.addEventListener('pointercancel', (e) => finish(e, true));
-  list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); });
-  list.addEventListener('selectstart', (e) => e.preventDefault());
-  list.addEventListener('dragstart', (e) => e.preventDefault());
-}
-setupCandidateStrip();
+// Candidate strip pointer lifecycle is isolated from application state and rendering.
+setupCandidateStripController({
+  list: $('cands'),
+  getState: () => state,
+  showCandidateDetail,
+  renderCandidateDetail,
+  commit,
+  acceptSuggestion,
+  capture,
+});
+
 document.addEventListener('contextmenu', (e) => {
   if (e.target.closest?.('#candidate-strip, #candidate-page')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
