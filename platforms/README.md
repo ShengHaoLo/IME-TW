@@ -25,7 +25,18 @@ The existing PWA and Android host remain supported. Native system-wide input req
 - Host capability negotiation is required; do not assume marked text, surrounding-text access, candidate windows, or full access.
 - No key logging, telemetry, or network dependency is permitted for keystroke processing.
 
-## Engine / host dependency boundary\n\n- Native host adapters own OS event translation, focus, marked text, candidate-window presentation, secure-field signals, and commit/delete operations.\n- `src/platform-bridge.js` owns the versioned host message envelope and validation; it does not import UI or OS APIs.\n- `src/engine-service.js` is the host-facing façade. It receives dictionaries and language priority through injected callbacks and exposes candidate generation / next-word prediction.\n- `src/engine.js` remains the shared implementation of phonology-aware lookup, candidate ranking, typo handling, and prediction.\n- `src/app.js` (web / Android WebView) now uses the same façade. This prevents native hosts from growing a parallel candidate pipeline.\n- Dictionary loading, persistent user learning, and platform lifecycle are intentionally outside the engine service. A later lifecycle coordinator may compose these pieces, but must not move UI or storage concerns into the engine.\n\nDependency direction: native host → platform bridge → engine service → shared engine. The browser / Android app can use the engine service directly while retaining its own UI and persistence.\n\n## Native projects
+## Engine / host dependency boundary
+
+- Native host adapters own OS event translation, focus, marked text, candidate-window presentation, secure-field signals, and commit/delete operations.
+- `src/platform-bridge.js` owns the versioned host message envelope and validation; it does not import UI or OS APIs.
+- `src/engine-service.js` is the host-facing façade. It receives dictionaries and language priority through injected callbacks and exposes candidate generation / next-word prediction.
+- `src/engine.js` remains the shared implementation of phonology-aware lookup, candidate ranking, typo handling, and prediction.
+- `src/app.js` (web / Android WebView) now uses the same façade. This prevents native hosts from growing a parallel candidate pipeline.
+- Dictionary loading, persistent user learning, and platform lifecycle are intentionally outside the engine service. A later lifecycle coordinator may compose these pieces, but must not move UI or storage concerns into the engine.
+
+Dependency direction: native host → platform bridge → engine service → shared engine. The browser / Android app can use the engine service directly while retaining its own UI and persistence.
+
+## Native projects
 
 Each platform directory documents its entry point, lifecycle mapping, build requirements, and validation checklist. The directories are intentionally marked as scaffolding until native project files are built and exercised on their target OS.
 
