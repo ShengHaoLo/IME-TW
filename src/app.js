@@ -1,5 +1,6 @@
 import { Dictionary } from './engine.js';
 import { createEngineService } from './engine-service.js';
+import { createCompositionState } from './composition-state.js';
 import { loadDictionary, loadFrequencies } from './dictdata.js';
 import {
   DACHEN_ROWS, DACHEN_MAP, createDoubleTap, LANGS, LANG_NAME, LANG_BADGE, IND_LANGS, ROWS, SYM_ROWS, FULLWIDTH, QUOTES, variantsFor, hasVariants, cycleList,
@@ -29,12 +30,17 @@ if (IME) document.body.classList.add('ime-mode');
 const popup = $('popup');
 const LONG_PRESS_MS = 380;
 
+const compositionState = createCompositionState();
+
 const state = {
   order: [...LANGS],
   on: true,       // conversion on/off
-  buffer: '',     // composing text
-  dachenToneEntered: false, // implicit first tone: never inject a non-standard ˉ marker
-  spacebarSelectionArmed: false, // candidate-select mode after tone, key cycle, or swipe
+  get buffer() { return compositionState.buffer; },
+  set buffer(value) { compositionState.setBuffer(value); },
+  get dachenToneEntered() { return compositionState.toneEntered; },
+  set dachenToneEntered(value) { compositionState.setToneEntered(value); },
+  get spacebarSelectionArmed() { return compositionState.selectionArmed; },
+  set spacebarSelectionArmed(value) { compositionState.setSelectionArmed(value); },
   cands: [],
   sel: 0,
   shift: false,   // on-screen Shift latch (variant cycling)
@@ -178,7 +184,7 @@ function emit(text) {
     // continues typing after marking it with space, the next syllable starts
     // a fresh tone state; do not serialize a made-up ˉ character.
     if (state.dachenToneEntered) state.dachenToneEntered = false;
-    state.buffer += text;
+    compositionState.append(text);
     refresh();
     return false;
   }
@@ -687,7 +693,7 @@ function typePlain(c) {
   if (/[A-Za-z]/.test(c) || c === "'" || (state.buffer && /[0-9^-]/.test(c))) {
     if (capNext && store.get('autocap') !== false && !state.buffer && /[a-z]/.test(c)) c = c.toUpperCase();
     capNext = false;
-    state.buffer += c; refresh(); return;
+    compositionState.append(c); refresh(); return;
   }
   if (state.buffer) commit();
   insert(c);
@@ -974,7 +980,7 @@ function finishGlide(path, centers, keyWidth, base, tap) {
   releaseCaps();
   if (!state.on) { insert(`${key} `); return; } // conversion off: direct text, Gboard-style
   const hadBuffer = Boolean(state.buffer);
-  state.buffer += key;
+  compositionState.append(key);
   if (hadBuffer) { refresh(); return; } // syllable-by-syllable: normal candidates for the whole buffer
   const opts = state.sensitive
     ? { typo: false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
