@@ -970,3 +970,42 @@ body.ime-mode #function-row .toolbar-spacer {
   flex:1 1 auto;
   min-width:8px;
 }
+
+
+/* Candidate inspection details appear only while a candidate is actively
+   hovered, long-pressed, or navigated to; language metadata lists every
+   dictionary language merged into the same lexical candidate. */
+#candidate-detail[hidden] { display:none; }
+#candidate-detail {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:4px 12px;
+  min-height:0;
+  margin:2px 8px 4px;
+  padding:6px 9px;
+  border-left:3px solid var(--accent);
+  border-radius:5px;
+  background:var(--key, var(--bg));
+  color:var(--muted);
+  font-size:.76rem;
+  line-height:1.35;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+}
+.candidate-detail-line { display:inline-flex; gap:4px; min-width:0; }
+.candidate-detail-line b { color:var(--fg); font-weight:600; }
+#candidate-strip, #candidate-strip *, #candidate-page, #candidate-page * {
+  user-select:none !important;
+  -webkit-user-select:none !important;
+  -webkit-touch-callout:none !important;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body.ime-mode.has-candidate-detail #composer {
+  height:auto;
+  min-height:80px;
+  max-height:none;
+  flex:0 0 auto;
+}
