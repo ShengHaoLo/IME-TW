@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # IME-TW Android emulator smoke test. (scrolls to update section before asserting)
 # Installs debug APK, enables+selects IME-TW, opens the app's test
-# input field, taps t-a-i-5 on the on-screen keyboard, screenshots,
+# input field, taps t-a-i then long-presses t to enter tone digit 5, screenshots,
 # taps space to commit, and asserts the committed text (台) is in
 # the input field via uiautomator dump.
 set -uxo pipefail
 APK="${1:?usage: emulator-smoke.sh <apk>}"
 PKG=org.shenghaolo.imetw
-IME="$PKG/.ImeService"
+IME_QWERTY="$PKG/.QwertyImeService"
+IME_DACHEN="$PKG/.DachenImeService"
+IME="$IME_QWERTY"
 OUT=/tmp
 mkdir -p "$OUT"
 exec > >(tee "$OUT/ime-smoke.log") 2>&1
@@ -28,16 +30,24 @@ echo "::notice title=launcher-icon::$(adb shell cmd package resolve-activity --b
 echo "== ime list before =="; adb shell ime list -s || true
 echo "::notice title=pm-imetw::$(adb shell pm list packages | grep -i ime | tr '\n' ' ')"
 echo "::notice title=ime-list-a::$(adb shell ime list -a | head -30 | tr '\n' ' ' | cut -c1-900)"
-REAL_ID=$(adb shell ime list -a | sed -n 's/.*mId=\([^ ]*imetw[^ ]*\).*/\1/p' | head -1 | tr -d '\r')
-echo "real ime id: $REAL_ID"
-[ -n "$REAL_ID" ] && IME="$REAL_ID"
+# Wait for PackageManager to publish the two new IME services after APK install.
 for i in 1 2 3 4 5; do
-  adb shell ime enable "$IME" || true
-  adb shell ime set "$IME" && break
-  echo "ime set retry $i"; sleep 2
+  IME_LIST=$(adb shell ime list -a)
+  if printf '%s\n' "$IME_LIST" | grep -F "QwertyImeService" >/dev/null && printf '%s\n' "$IME_LIST" | grep -F "DachenImeService" >/dev/null; then break; fi
+  echo "waiting for both IME services to register ($i)"
+  sleep 2
 done
-adb shell settings get secure default_input_method | grep -F "$IME" || fail "ime set $IME"
-adb shell ime list -s | grep -F "$IME" || fail "IME not in enabled list"
+
+adb shell ime enable "$IME_QWERTY" || fail "enable QWERTY IME"
+adb shell ime enable "$IME_DACHEN" || fail "enable Dachen IME"
+adb shell ime list -a | grep -F "QwertyImeService" || fail "QWERTY IME not registered"
+adb shell ime list -a | grep -F "DachenImeService" || fail "Dachen IME not registered"
+for i in 1 2 3 4 5; do
+  adb shell ime set "$IME_QWERTY" && break
+  echo "QWERTY ime set retry $i"; sleep 2
+done
+adb shell settings get secure default_input_method | grep -F "QwertyImeService" || fail "QWERTY ime set"
+adb shell ime list -s | grep -F "QwertyImeService" || fail "QWERTY IME not enabled"
 
 adb shell am start -n "$PKG/.MainActivity" || fail "am start"
 sleep 3
@@ -75,17 +85,61 @@ dump ime-ui-keyboard
 
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
 echo "screen ${W}x${H}"
-tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input swipe "$x" "$y" "$x" "$y" 150; sleep 0.6; }
-tap_frac 0.45 0.724  # t
-tap_frac 0.08 0.779  # a
-tap_frac 0.73 0.724  # i
-tap_frac 0.45 0.669  # 5
+tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
+long_press_frac() {
+  local x y popup_x popup_y
+  x=$(python3 -c "print(int($W*$1))")
+  y=$(python3 -c "print(int($H*$2))")
+  # The popup is rendered by the IME WebView, so uiautomator cannot expose
+  # its individual choices. On the Pixel 6 API 34 emulator it opens below
+  # the held key with three horizontally arranged variants. The previous
+  # near-center tap selected the middle "左" variant, as confirmed by the
+  # failure screenshot (tai左). The tone-5 choice is the rightmost item.
+  popup_x=$(python3 -c "print(int($x + $W*0.125))")
+  popup_y=$(python3 -c "print(int($y + $H*0.036))")
+  echo "long press $1,$2 then choose tone-5 popup item at $popup_x,$popup_y"
+  adb shell input swipe "$x" "$y" "$x" "$y" 450
+  sleep 0.4
+  snap ime-number-popup
+  adb shell input tap "$popup_x" "$popup_y"
+  sleep 0.8
+}
+# Coordinates are normalized against the full emulator display. QWERTY follows
+# Gboard's three-letter-row layout: digits are secondary legends and are
+# entered by long-pressing the corresponding letter key.
+tap_frac 0.45 0.662  # t (top alphabet row; number row is now a hint row)
+tap_frac 0.08 0.737  # a (home row)
+tap_frac 0.73 0.662  # i (top alphabet row)
+long_press_frac 0.45 0.662  # long-press t to enter tone digit 5
 sleep 1
 snap ime-candidates
-tap_frac 0.50 0.888  # space / commit
+dump ime-ui-composing
+# The unconfirmed romanisation must already be visible in the host EditText,
+# before the candidate is committed (the screenshot captures the underline).
+grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
+echo 'SMOKE PASS: composing text tai5 visible before commit'
+# Space uses a deliberate-touch duration floor in the web IME. A zero-distance
+# swipe generates a press/release with enough duration while keeping the
+# pointer stationary; a very short adb tap is intentionally ignored as a graze.
+press_frac() {
+  local x y
+  x=$(python3 -c "print(int($W*$1))")
+  y=$(python3 -c "print(int($H*$2))")
+  echo "press $1,$2 -> $x,$y for 150ms"
+  adb shell input swipe "$x" "$y" "$x" "$y" 150
+  sleep 0.8
+}
+press_frac 0.50 0.875  # space / commit (bottom row)
 sleep 1
 snap ime-committed
 dump ime-ui-after
 grep -q '台' "$OUT/ime-ui-after.xml" || fail "committed text not found"
 echo 'SMOKE PASS: 台 committed into input field'
+# Switch to the separately registered revised Dachen IME and capture its
+# keyboard surface; this verifies both entries can be selected by Android.
+adb shell ime set "$IME_DACHEN" || fail "select Dachen IME"
+sleep 3
+adb shell settings get secure default_input_method | grep -F "DachenImeService" || fail "Dachen IME did not become active"
+snap ime-dachen-keyboard
+echo 'SMOKE PASS: revised Dachen IME can be selected separately'
 echo "::notice title=shared-prefs::$(adb shell run-as "$PKG" cat shared_prefs/ime-tw-settings.xml 2>/dev/null | tr '\n' ' ' | cut -c1-500)"

@@ -114,7 +114,7 @@ const letters = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 // languages: ㄊㄞ -> tai, so 臺語/客語/華語 candidates share one engine).
 const BPMF_TO_LATIN = {
   'ㄅ':'p','ㄆ':'ph','ㄇ':'m','ㄈ':'f','ㄉ':'t','ㄊ':'th','ㄋ':'n','ㄌ':'l',
-  'ㄍ':'k','ㄎ':'kh','ㄏ':'h','ㄐ':'ts','ㄑ':'tsh','ㄒ':'s','ㄓ':'ts','ㄔ':'tsh',
+  'ㄍ':'k','ㄎ':'kh','ㄏ':'h','ㄪ':'v','ㄐ':'ts','ㄑ':'tsh','ㄒ':'s','ㄓ':'ts','ㄔ':'tsh',
   'ㄕ':'s','ㄖ':'j','ㄗ':'ts','ㄘ':'tsh','ㄙ':'s','ㄚ':'a','ㄛ':'o','ㄜ':'e',
   'ㄝ':'e','ㄞ':'ai','ㄟ':'ei','ㄠ':'au','ㄡ':'ou','ㄢ':'an','ㄣ':'in','ㄤ':'ang',
   'ㄥ':'eng','ㄦ':'er','ㄧ':'i','ㄨ':'u','ㄩ':'u','ㄫ':'ng',
@@ -456,8 +456,8 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
           if (!seenHit.has(e)) { seenHit.add(e); hits.push(e); }
         }
       }
-      if (tones.length) {
-        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones, hakDialectId, checkedFlags)])
+      if (tones.length || opts.toneInput?.category === 'high-level') {
+        hits = hits.map((e, i) => [e, i, toneScore(e, lang, tones, hakDialectId, checkedFlags, opts.toneInput)])
           .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([e]) => e);
       }
     }
@@ -498,6 +498,9 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
   const anyExact = firstEx.length || exact.length;
   // Typed tones weight exact matches across languages (ㄋㄧˇ -> 你 first).
   const bufferTones = bpmfOnly ? [...buffer].filter((c) => TONE_SYMBOLS.includes(c)) : [];
+  // Explicitly typed tone marks retain the existing cross-language comparison.
+  // An implicit high-level event is ranked within each verified language profile
+  // above; do not demote languages (e.g. Hakka) whose profile is not yet mapped.
   const exactAll = bufferTones.length
     ? [...firstEx, ...exact].map((x, i) => [x, i, toneScore(x[0], x[1], bufferTones, hakDialectId, checkedFlags)])
       .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([x]) => x)

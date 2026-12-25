@@ -103,7 +103,32 @@ export function tpsToKeys(buffer, lang) {
 
 // ---------- 聲調加權 ----------
 const NAN_MARK_TONE = { '\u0301': 2, '\u0300': 3, '\u0302': 5, '\u0304': 7, '\u030D': 8 };
-export function toneScore(entry, lang, tones, hakDialectId = 'sixian', checkedFlags = []) {
+export function toneScore(entry, lang, tones, hakDialectId = 'sixian', checkedFlags = [], toneInput = null) {
+  // An implicit high-level event is meaningful only when the language adapter
+  // can identify its corresponding category without guessing.
+  if (toneInput?.category === 'high-level') {
+    const reading = String(entry.reading || '');
+    if (lang === 'cmn') {
+      const syllables = reading.trim().split(/\s+/u).filter(Boolean);
+      // A single Han character is unambiguously one syllable. For a multi-word
+      // reading require explicit syllable separators before scoring its final syllable.
+      if (syllables.length !== 1 && [...String(entry.text || '')].length !== 1) return 0;
+      const target = syllables.at(-1) || reading;
+      return /[ˊˇˋ˙]/u.test(target) ? -2 : 2;
+    }
+    if (lang === 'nan') {
+      const syllables = reading.split(/[-\s]/u).filter(Boolean);
+      if (syllables.length !== 1 && [...String(entry.text || '')].length !== 1) return 0;
+      const target = (syllables.at(-1) || reading).normalize('NFD');
+      // Unmarked open syllables are Tâi-lô tone 1. Checked finals are not
+      // treated as high-level merely because their orthography is unmarked.
+      if (/[ptkh]$/iu.test(target)) return 0;
+      return /[\u0300-\u036f]/u.test(target) ? -2 : 2;
+    }
+    // Hakka high-level categories vary by dialect; wait for a verified
+    // per-dialect contour table rather than applying a Mandarin-like default.
+    return 0;
+  }
   if (!tones.length) return 0;
   if (lang === 'nan') {
     const want = tones.map((t) => NAN_TONE[t]).filter(Boolean);

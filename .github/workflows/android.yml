@@ -1,8 +1,8 @@
 name: Build Android APK
 on:
   push:
-    branches: [vigilant-adventure, 'feat/**']
-    paths: ['android/**', 'src/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android.yml']
+    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'test/**']
+    paths: ['android/**', 'src/**', 'test/**', 'index.html', 'style.css', 'data/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,6 +12,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Run JavaScript regression tests
+        run: npm test
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4

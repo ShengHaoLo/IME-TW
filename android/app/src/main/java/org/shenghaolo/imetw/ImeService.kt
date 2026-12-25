@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -21,8 +23,10 @@ import androidx.webkit.WebViewAssetLoader
  *  text goes to the host app through this bridge. Fully offline: the
  *  WebView is sealed to bundled assets (see network isolation below);
  *  only the app's update checker may use the network, github.com only. */
-class ImeService : InputMethodService() {
+open class ImeService : InputMethodService() {
+    protected open val keyboardMode: String = "qwerty"
     private var webView: WebView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     // True while the current field is a password field or the host app
     // asked for no personalized learning (#22). The keyboard JS reads
@@ -33,19 +37,31 @@ class ImeService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface fun commit(text: String) {
-            currentInputConnection?.commitText(text, 1)
+            mainHandler.post { currentInputConnection?.commitText(text, 1) }
+        }
+        // Keep the unconfirmed buffer in the host editor's composing region.
+        // Android supplies the native underline and replaces this span on update.
+        @JavascriptInterface fun setComposingText(text: String) {
+            mainHandler.post { currentInputConnection?.setComposingText(text, 1) }
+        }
+        @JavascriptInterface fun finishComposingText() {
+            mainHandler.post { currentInputConnection?.finishComposingText() }
         }
         @JavascriptInterface fun deleteBefore() {
-            val ic = currentInputConnection ?: return
-            val sel = ic.getSelectedText(0)
-            if (!sel.isNullOrEmpty()) ic.commitText("", 1)
-            else ic.deleteSurroundingText(1, 0)
+            mainHandler.post {
+                val ic = currentInputConnection ?: return@post
+                val sel = ic.getSelectedText(0)
+                if (!sel.isNullOrEmpty()) ic.commitText("", 1)
+                else ic.deleteSurroundingText(1, 0)
+            }
         }
         @JavascriptInterface fun moveCaret(d: Int) {
-            val code = if (d < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-            repeat(kotlin.math.abs(d)) {
-                currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-                currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+            mainHandler.post {
+                val code = if (d < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                repeat(kotlin.math.abs(d)) {
+                    currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                    currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                }
             }
         }
         // Language priority shared with the app settings screen.
@@ -55,7 +71,11 @@ class ImeService : InputMethodService() {
         // Synchronous theme answer read by index.html before first paint,
         // so the keyboard never flashes light in dark mode.
         @JavascriptInterface fun getTheme(): String = if (isDark()) "dark" else "light"
-        @JavascriptInterface fun getKbdMode(): String = SettingsStore.kbdMode(this@ImeService)
+        @JavascriptInterface fun getKbdMode(): String = keyboardMode
+        @JavascriptInterface fun showInputMethodPicker() {
+            val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            android.os.Handler(android.os.Looper.getMainLooper()).post { imm?.showInputMethodPicker() }
+        }
         @JavascriptInterface fun setOff(json: String) = SettingsStore.setOffJson(this@ImeService, json)
         @JavascriptInterface fun getHakDialect(): String = SettingsStore.hakDialect(this@ImeService)
         @JavascriptInterface fun setHakDialect(id: String) = SettingsStore.saveHakDialect(this@ImeService, id)
@@ -82,6 +102,10 @@ class ImeService : InputMethodService() {
             Configuration.UI_MODE_NIGHT_YES
 
     private fun bgColor(): Int = Color.parseColor(if (isDark()) "#191c1a" else "#eef2ee")
+
+    // Never replace the host editor with Android's fullscreen extract editor
+    // in landscape; the keyboard must remain a docked, touchable IME surface.
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
         val loader = WebViewAssetLoader.Builder()
@@ -118,6 +142,7 @@ class ImeService : InputMethodService() {
                 // is the reliable moment to apply dynamic colors.
                 applyDynamicColors()
                 applySensitive()
+                webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
             }
         }
         wv.loadUrl("https://appassets.androidplatform.net/assets/ime/index.html")
@@ -127,18 +152,25 @@ class ImeService : InputMethodService() {
         // the space row: navigation-bar inset + breathing room, with a floor
         // for gesture-nav devices that report a tiny inset.
         val density = resources.displayMetrics.density
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val spacerBaseDp = if (landscape) 8 else 32
         val spacer = View(this).apply {
             setBackgroundColor(bgColor())
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (32 * density).toInt(),
+                LinearLayout.LayoutParams.MATCH_PARENT, (spacerBaseDp * density).toInt(),
             )
         }
         val root = LinearLayout(this).apply {
             setBackgroundColor(bgColor())
             orientation = LinearLayout.VERTICAL
+            // The IME input frame measures this root as wrap-content. A
+            // weighted WebView without a minimum could collapse to the
+            // spacer height, or be remeasured on every composing-row change.
+            minimumHeight = ((if (landscape) 156 else 344) * density).toInt()
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                0,
+                1f,
             ))
             addView(spacer)
         }
@@ -148,8 +180,8 @@ class ImeService : InputMethodService() {
             } else {
                 @Suppress("DEPRECATION") insets.systemWindowInsetBottom
             }
-            val minSpacer = (32 * density).toInt()
-            val extra = (12 * density).toInt()
+            val minSpacer = ((if (landscape) 8 else 32) * density).toInt()
+            val extra = ((if (landscape) 4 else 12) * density).toInt()
             spacer.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 maxOf(minSpacer, navBottom + extra),
@@ -167,6 +199,8 @@ class ImeService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         updateSensitive(info)
+        // A newly focused field must never inherit the previous field's composition.
+        webView?.evaluateJavascript("window.__imeResetComposition && window.__imeResetComposition()", null)
         // Pick up language-order changes made in the app settings screen.
         webView?.evaluateJavascript("window.__imeReloadSettings && window.__imeReloadSettings()", null)
         applyDynamicColors()
@@ -174,6 +208,7 @@ class ImeService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        currentInputConnection?.finishComposingText()
         // Do not carry a stale sensitive flag into the next field; the
         // next onStartInput(View) sets it from that field's EditorInfo.
         sensitiveField = false
@@ -264,3 +299,7 @@ class ImeService : InputMethodService() {
 
     override fun onDestroy() { webView?.destroy(); super.onDestroy() }
 }
+
+
+class QwertyImeService : ImeService() { override val keyboardMode: String = "qwerty" }
+class DachenImeService : ImeService() { override val keyboardMode: String = "dachen" }

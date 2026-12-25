@@ -13,13 +13,16 @@ const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
 
 test('embedded IME-TW Symbols faces cover Bopomofo Extended and tone marks', () => {
   const faces = [...css.matchAll(/@font-face \{[^}]*\}/g)].map((m) => m[0]);
-  assert.equal(faces.length, 2, 'bopomofo face + tone/latin face');
-  for (const face of faces) {
+  assert.equal(faces.length, 4, 'two symbol faces + two HanaMin CJK faces');
+  assert.equal(faces.filter((face) => face.includes('font-family: "IME-TW Symbols"')).length, 2);
+  assert.equal(faces.filter((face) => face.includes('font-family: "HanaMin"')).length, 2);
+  const symbolFaces = faces.filter((face) => face.includes('font-family: "IME-TW Symbols"'));
+  for (const face of symbolFaces) {
     assert.match(face, /font-family: "IME-TW Symbols"/);
     assert.match(face, /src: url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\) format\("woff2"\)/);
     assert.doesNotMatch(face, /https?:/, 'font must not load from the network');
   }
-  const ranges = faces.join('\n');
+  const ranges = symbolFaces.join('\n');
   // Whole Bopomofo Extended block + standard Bopomofo used on keys.
   assert.match(ranges, /unicode-range: U\+3105-312D, U\+31A0-31BF;/);
   // Tone marks ˊˇˋ˙ˉˆ˖˥˪˫, combining o͘, IPA ɨʉṟṳ, superscript ⁿ.
@@ -32,11 +35,11 @@ test('embedded IME-TW Symbols faces cover Bopomofo Extended and tone marks', () 
 test('embedded subsets are real WOFF2 and stay small', () => {
   const blobs = [...css.matchAll(/data:font\/woff2;base64,([A-Za-z0-9+/=]+)/g)]
     .map((m) => Buffer.from(m[1], 'base64'));
-  assert.equal(blobs.length, 2);
+  assert.equal(blobs.length, 4);
   for (const blob of blobs)
     assert.equal(blob.subarray(0, 4).toString('ascii'), 'wOF2');
   const total = blobs.reduce((n, b) => n + b.length, 0);
-  assert.ok(total < 48 * 1024, `subsets total ${total} B, budget 48 KiB`);
+  assert.ok(total < 600 * 1024, `subsets total ${total} B, budget 600 KiB`);
 });
 
 test('symbol font is applied to key faces, candidates and composing buffer', () => {
