@@ -142,7 +142,6 @@ export function createPlatformSessionController({
         }
 
         if (type === 'initialize') initialized = true;
-        if (type === 'blur') secure = secure; // preserve secure-field state across focus changes
 
         const result = await publishState(requestId);
         if (type === 'initialize') {
