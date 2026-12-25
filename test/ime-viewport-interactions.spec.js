@@ -620,4 +620,17 @@ test('capture Unicode code points in the Android tai5 candidate strip for glyph 
     codepoints: [...text.trim()].map(char => 'U+' + char.codePointAt(0).toString(16).toUpperCase()),
   }));
   console.log('IME_TW_TAI5_GLYPH_AUDIT ' + JSON.stringify(audit));
+  expect(candidates.join('')).toContain('𧉟');
+  expect(candidates.join('')).toContain('𩸙');
+});
+
+
+test('supplementary CJK candidate fallback fonts load locally', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const result = await page.evaluate(async () => {
+    const faces = await document.fonts.load('16px HanaMin', '𧉟𩸙');
+    return { loaded: faces.length, checked: document.fonts.check('16px HanaMin', '𧉟𩸙') };
+  });
+  expect(result.loaded).toBeGreaterThan(0);
+  expect(result.checked).toBe(true);
 });

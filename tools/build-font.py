@@ -57,6 +57,8 @@ TONE_LATIN = sorted(set(
     + [0x2070] + list(range(0x2074, 0x207A)) + [0x207F]  # superscript ⁰⁴⁵⁶⁷⁸⁹ ⁿ
 ))
 REQUIRED = BOPOMOFO + TONE_LATIN
+# Confirmed CJK Extension-B candidates missing from Android system fallback.
+CJK_VISIBLE_REQUIRED = [0x2725F, 0x29E19]
 
 # Composite recipes for the four glyphs Noto Sans TC lacks, as
 # (component char, x, y, xScale, yScale) in a 1000-unit em, matching
@@ -176,7 +178,7 @@ def face_css(data, cps, comment):
             f"}}")
 
 
-def coverage(data_by_face):
+def coverage(data_by_face, required=REQUIRED):
     """Return required codepoints missing (or empty) in the subsets."""
     from fontTools.ttLib import TTFont
     have = set()
@@ -188,7 +190,7 @@ def coverage(data_by_face):
             glyph = glyf[gname]
             if glyph.numberOfContours != 0 or glyph.isComposite():
                 have.add(cp)
-    return [cp for cp in REQUIRED if cp not in have]
+    return [cp for cp in required if cp not in have]
 
 
 def main(argv):
@@ -199,12 +201,15 @@ def main(argv):
         if not faces:
             print("no embedded woff2 found"); return 1
         missing = coverage(faces)
+        missing_cjk = coverage(faces, CJK_VISIBLE_REQUIRED)
         total = sum(len(f) for f in faces)
         print(f"{len(faces)} faces, {total} bytes woff2 total; "
               f"required {len(REQUIRED)} codepoints "
               f"(U+31A0-U+31BF + tone/Latin), missing: "
               f"{[hex(c) for c in missing] or 'none'}")
-        return 1 if missing else 0
+        print(f"required {len(CJK_VISIBLE_REQUIRED)} visible CJK fallback codepoints, missing: "
+              f"{[hex(c) for c in missing_cjk] or 'none'}")
+        return 1 if missing or missing_cjk else 0
     if len(argv) != 2:
         print(__doc__); return 2
     bopo = build_bopomofo(argv[0])

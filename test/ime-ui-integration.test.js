@@ -107,3 +107,16 @@ test('Dachen key cycles and spacebar swipes arm candidate selection without comm
   assert.match(helper, /selectionArmed \? 'commit' : 'first-tone'/);
   assert.match(app, /state\.spacebarSelectionArmed = false/);
 });
+
+
+test('HanaMin CJK fallback is embedded, offline, and license-attributed', async () => {
+  const css = await read('../style.css');
+  const licenses = await read('../licenses.html');
+  const builder = await read('../tools/build-font.py');
+  assert.ok(css.includes('font-family: "HanaMin"'));
+  assert.ok(css.includes('unicode-range: U+27000-273FF;'));
+  assert.ok(css.includes('unicode-range: U+29C00-29FFF;'));
+  assert.ok(licenses.includes('HanaMinB CJK Extension B'));
+  assert.ok(licenses.includes('SIL OPEN FONT LICENSE Version 1.1'));
+  assert.ok(builder.includes('CJK_VISIBLE_REQUIRED = [0x2725F, 0x29E19]'));
+});
