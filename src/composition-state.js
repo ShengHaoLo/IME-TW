@@ -6,11 +6,15 @@ export function createCompositionState(initial = {}) {
   }
 
   let buffer = initial.buffer ?? '';
-  let toneEntered = initial.toneEntered === true;
-  let selectionArmed = initial.selectionArmed === true;
+  let toneEntered = initial.toneEntered ?? false;
+  let selectionArmed = initial.selectionArmed ?? false;
 
   if (typeof buffer !== 'string') {
     throw new TypeError('composition buffer must be a string');
+  }
+
+  if (typeof toneEntered !== 'boolean' || typeof selectionArmed !== 'boolean') {
+    throw new TypeError('composition flags must be booleans');
   }
 
   const setBuffer = (value) => {
