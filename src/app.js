@@ -8,6 +8,8 @@ import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
+import { spacebarToneMetadata } from './phonology.js';
+import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -30,6 +32,8 @@ const state = {
   order: [...LANGS],
   on: true,       // conversion on/off
   buffer: '',     // composing text
+  dachenToneEntered: false, // implicit first tone: never inject a non-standard ˉ marker
+  spacebarSelectionArmed: false, // candidate-select mode after tone, key cycle, or swipe
   cands: [],
   sel: 0,
   shift: false,   // on-screen Shift latch (variant cycling)
@@ -52,6 +56,8 @@ const state = {
   glide: true,      // glide (swipe) typing on letter keys (#40)
   glideFor: '',     // buffer the glide candidates below belong to
   glideCands: null, // candidates from glide alternatives, while buffer === glideFor
+  candidatePage: false,
+  candidateWordOnly: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -99,7 +105,8 @@ if (IME?.setOff && !bridgeGet('off') && state.off.length) store.set('off', state
 if (IND_LANGS.some(([c]) => c === store.get('ind'))) state.ind = store.get('ind');
 state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
-if (['qwerty', 'dachen'].includes(store.get('kbd'))) state.kbd = store.get('kbd');
+const imeMode = IME?.getKbdMode?.();
+state.kbd = ['qwerty', 'dachen'].includes(imeMode) ? imeMode : (['qwerty', 'dachen'].includes(store.get('kbd')) ? store.get('kbd') : 'qwerty');
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
@@ -161,7 +168,16 @@ const BUFFERABLE = /^[\p{L}\p{M}\p{Sk}0-9'-]/u;
 
 // Returns true when the text went straight into the text area (needed to undo it when cycling).
 function emit(text) {
-  if (state.on && BUFFERABLE.test(text)) { state.buffer += text; refresh(); return false; }
+  if (state.on && BUFFERABLE.test(text)) {
+    state.spacebarSelectionArmed = false;
+    // First tone is implicit in the TPS/romanisation adapters. If the user
+    // continues typing after marking it with space, the next syllable starts
+    // a fresh tone state; do not serialize a made-up ˉ character.
+    if (state.dachenToneEntered) state.dachenToneEntered = false;
+    state.buffer += text;
+    refresh();
+    return false;
+  }
   if (state.on && state.buffer) commit();
   insert(text);
   return true;
@@ -218,18 +234,38 @@ function personalise(list) {
   return list.map((c, i) => [c, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
 }
 
+let lastComposingText = IME ? '' : null;
+function syncComposingText() {
+  if (!IME || state.buffer === lastComposingText) return;
+  if (state.buffer) IME.setComposingText?.(state.buffer);
+  else IME.finishComposingText?.();
+  lastComposingText = state.buffer;
+}
+
 function refresh() {
+  // Update the host composing span only when its text actually changes.
+  // Avoid duplicate InputConnection transactions during UI-only renders.
+  syncComposingText();
   // Glide alternatives stay until the buffer changes (typing, backspace
   // or committing all change it, which drops back to normal candidates).
-  if (state.buffer && state.glideCands && state.glideFor === state.buffer) {
+  if (state.buffer && !state.dachenToneEntered && state.glideCands && state.glideFor === state.buffer) {
     state.cands = state.glideCands;
     state.sel = 0;
     render();
     return;
   }
-  state.cands = personalise(candidates(state.buffer, dicts, activeOrder(), 40, prefer, state.sensitive
-    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {} }
-    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri }));
+  const toneInput = spacebarToneMetadata({
+    keyboardMode: state.kbd,
+    composing: Boolean(state.buffer),
+    toneEntered: state.dachenToneEntered,
+  });
+  const candidateOptions = state.sensitive
+    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
+    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
+  const ranked = candidates(state.buffer, dicts, activeOrder(), 40, prefer, candidateOptions);
+  // Preserve phonological tone ordering while an explicit tone event is active;
+  // personal preferences resume on the next composition update.
+  state.cands = toneInput ? ranked : personalise(ranked);
   state.sel = 0;
   render();
 }
@@ -250,7 +286,10 @@ function suggest() {
 }
 
 function render() {
+  document.body.classList.toggle('is-composing', topBandMode(state.buffer) === 'candidates');
   $('buffer').textContent = state.buffer;
+  $('buffer').dataset.dachenToneEntered = String(state.dachenToneEntered);
+  $('buffer').dataset.spacebarSelectionArmed = String(state.spacebarSelectionArmed);
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
   const shown = state.buffer ? state.cands : state.sugg;
@@ -290,13 +329,31 @@ function render() {
       li.append(b);
     }
     if (c.src) li.title = c.src;
-    if (!state.buffer) li.className = 'sugg';
+    if (!state.buffer) li.className = state.candidatePage && i === state.sel ? 'sugg sel' : 'sugg';
     else if (i === state.sel) li.className = 'sel';
     li.dataset.index = i;
     li.dataset.kind = state.buffer ? 'cand' : 'sugg';
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  updateSpaceLanguageLabel();
+  const all = $('candidate-all');
+  if (all) {
+    const source = state.buffer ? state.cands : state.sugg;
+    const nodes = [...list.children].map((node, i) => ({ node, i })).filter(({ i }) =>
+      !state.candidateWordOnly || graphemes(source[i]?.text || '').length > 1);
+    all.replaceChildren(...nodes.map(({ node, i }) => {
+      const clone = node.cloneNode(true);
+      clone.dataset.index = String(i);
+      return clone;
+    }));
+    all.querySelectorAll('li').forEach((node) => node.classList.toggle('sel', Number(node.dataset.index) === state.sel));
+  }
+  const page = $('candidate-page');
+  if (page) page.hidden = !state.candidatePage;
+  $('candidate-expand')?.setAttribute('aria-expanded', String(state.candidatePage));
+  const expand = $('candidate-expand');
+  if (expand) { expand.textContent = state.candidatePage ? '▴' : '▾'; expand.setAttribute('aria-label', state.candidatePage ? '收合完整候選' : '展開完整候選'); }
 }
 
 // Candidate strip gestures, handled once on the list (items are rebuilt
@@ -391,6 +448,60 @@ function setupCandidateStrip() {
   list.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 setupCandidateStrip();
+$('function-menu')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(); });
+$('function-settings')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openSettings(); });
+$('function-clipboard')?.addEventListener('click', () => {
+  openMenu();
+  $('clip-list')?.scrollIntoView({block:'center'});
+});
+$('function-language')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closePops();
+  openLanguagePanel();
+});
+
+$('candidate-expand')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  state.candidatePage = !state.candidatePage;
+  render();
+});
+$('candidate-all')?.addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-index]');
+  if (!li) return;
+  const i = Number(li.dataset.index);
+  if (state.buffer) commit(i);
+  else if (state.sugg[i]) acceptSuggestion(state.sugg[i]);
+  state.candidatePage = false;
+  render();
+});
+$('candidate-up')?.addEventListener('click', () => { moveSelection(-1); render(); });
+$('candidate-down')?.addEventListener('click', () => { moveSelection(1); render(); });
+$('candidate-enter')?.addEventListener('click', () => {
+  if (state.buffer) commit(state.sel);
+  else if (state.candidatePage && state.sugg[state.sel]) acceptSuggestion(state.sugg[state.sel]);
+  else insert(String.fromCharCode(10));
+  state.candidatePage = false;
+  render();
+});
+$('candidate-input')?.addEventListener('click', () => {
+  commitRaw();
+  state.candidatePage = false;
+  render();
+});
+$('candidate-correction')?.addEventListener('click', () => {
+  const enabled = store.get('typo') !== false;
+  store.set('typo', !enabled);
+  $('candidate-correction')?.setAttribute('aria-pressed', String(!enabled));
+  refresh();
+});
+$('candidate-words')?.addEventListener('click', () => {
+  state.candidateWordOnly = !state.candidateWordOnly;
+  $('candidate-words')?.setAttribute('aria-pressed', String(state.candidateWordOnly));
+  render();
+});
+
 
 function learnWord(text) {
   if (!isLearningAllowed(state.sensitive)) return;
@@ -410,6 +521,8 @@ function learnWord(text) {
 }
 
 function commit(i = state.sel) {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   const c = state.cands[i];
@@ -442,6 +555,8 @@ function reorderCandidates(texts, picked) {
 }
 
 function commitRaw() {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   if (state.buffer) insert(state.buffer);
@@ -504,7 +619,9 @@ function press(key) {
       state.buffer = graphemes(state.buffer).slice(0, -1).join('');
       refresh();
       return true;
-    case 'Escape': state.buffer = ''; refresh(); return true;
+    case 'Escape':
+      // Escape cancels rather than commits the host editor's composing span.
+      state.buffer = ''; refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
     case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; render(); return true;
@@ -551,6 +668,7 @@ function setShift(on) {
 function setCaps(on) {
   state.caps = on;
   if (!on) state.lock = false;
+  shiftBtn?.setAttribute('aria-pressed', String(on));
   capsBtn?.setAttribute('aria-pressed', String(on));
   if (capsBtn) capsBtn.textContent = state.lock ? 'AA' : 'Aa';
   $('kbd').classList.toggle('caps', on);
@@ -604,24 +722,19 @@ const showDoubleTapPreview = (c, label) => {
 const tapSymbol = (c) => {
   state.cycle = null;
   if (state.kbd !== 'dachen') { emit(c); return; }
-  const prev = [...state.buffer].at(-1) || '';
-  const r = doubleTap.press(c, Date.now(), prev);
+  const r = doubleTap.press(c, Date.now());
   if (r.action === 'convert') {
-    // Replace the emitted suffix (plain symbol, or vowel+ㄇ/ㄋ/ㄦ for
-    // nasal codas) with the converted form.
+    // A variant edit changes the composing input, so any implicit tone
+    // previously attached to the old syllable must be cleared.
+    state.dachenToneEntered = false;
     const from = r.from || r.key;
     if (state.buffer.endsWith(from)) {
       state.buffer = state.buffer.slice(0, -from.length) + r.target;
+      state.spacebarSelectionArmed = true;
       refresh();
     }
     clearPreview();
-    // ㄓ/ㄗ: a third tap restores ㄓㄓ/ㄗㄗ; preview that on the key.
-    if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
-    return;
-  }
-  if (r.action === 'emit') {
-    // Checked coda after a vowel: emit the coda symbol directly.
-    emit(r.target);
+    // Preview the next member of the fixed key-local sequence, if any.
     if (r.previewTarget) showDoubleTapPreview(c, r.previewTarget);
     return;
   }
@@ -650,13 +763,26 @@ function hidePopup() {
   popupItems = [];
 }
 
-function showPopup(btn, base) {
+function showPopup(btn, base, extraItems = []) {
   const upper = state.caps;
-  popup.replaceChildren(...variantsFor(base, state.order).map((v) => {
+  const entries = [
+    ...variantsFor(base, state.order).map((v) => ({
+      text: upper ? v.text.toUpperCase() : v.text,
+      title: v.langs.map((l) => LANG_NAME[l]).join('、'),
+      select: () => pickVariant(upper ? v.text.toUpperCase() : v.text),
+    })),
+    ...extraItems,
+  ];
+  popup.replaceChildren(...entries.map((entry) => {
     const s = document.createElement('span');
-    s.textContent = upper ? v.text.toUpperCase() : v.text;
-    s.title = v.langs.map((l) => LANG_NAME[l]).join('、');
-    s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pickVariant(s.textContent); hidePopup(); });
+    s.textContent = entry.text;
+    s.title = entry.title || '';
+    s.dataset.direct = entry.direct || '';
+    s.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      entry.select ? entry.select() : pickVariant(entry.text);
+      hidePopup();
+    });
     return s;
   }));
   popupItems = [...popup.children];
@@ -771,7 +897,7 @@ function finishGlide(path, centers, keyWidth, base, tap) {
 }
 
 // A character key: tap types it; long-press opens the variant popup (release over one to choose it).
-function characterKey(base, tap = typePlain) {
+function characterKey(base, tap = typePlain, longPressText = '') {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key';
@@ -786,6 +912,12 @@ function characterKey(base, tap = typePlain) {
     h.className = 'hint';
     h.textContent = top.text;
     b.append(h);
+  }
+  if (longPressText) {
+    const number = document.createElement('span');
+    number.className = 'secondary-hint';
+    number.textContent = longPressText;
+    b.append(number);
   }
 
   let timer = null;
@@ -809,8 +941,20 @@ function characterKey(base, tap = typePlain) {
     path = [pressStart];
     geometry = glideable() ? letterGeometry() : null;
     b.classList.add('down');
-    if (hasVariants(base)) {
-      timer = setTimeout(() => { opened = true; showPopup(b, base); }, LONG_PRESS_MS);
+    if (hasVariants(base) || longPressText) {
+      timer = setTimeout(() => {
+        opened = true;
+        showPopup(b, base, longPressText ? [{
+          text: longPressText,
+          title: /^\d$/.test(longPressText) ? '數字' : '符號',
+          direct: /^\d$/.test(longPressText) ? 'digit' : 'punctuation',
+          select: () => {
+            if (/^\d$/.test(longPressText) && state.on && state.buffer) emit(longPressText);
+            else if (/^\d$/.test(longPressText)) insert(longPressText);
+            else typePunct(longPressText);
+          },
+        }] : []);
+      }, LONG_PRESS_MS);
     }
   });
   b.addEventListener('pointermove', (e) => {
@@ -857,7 +1001,13 @@ function characterKey(base, tap = typePlain) {
     }
     const hit = cancelled ? null : itemAt(e.clientX, e.clientY);
     // Released elsewhere: leave the popup open so a variant can still be tapped.
-    if (hit) { pickVariant(hit.textContent); hidePopup(); }
+    if (hit) {
+      if (hit.dataset.direct === 'digit' && state.on && state.buffer) emit(hit.textContent);
+      else if (hit.dataset.direct === 'digit') insert(hit.textContent);
+      else if (hit.dataset.direct === 'punctuation') typePunct(hit.textContent);
+      else pickVariant(hit.textContent);
+      hidePopup();
+    }
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
   b.addEventListener('pointercancel', (e) => finish(e, true));
@@ -883,15 +1033,53 @@ function actionKey(label, cls, fn, { repeat = false } = {}) {
   return b;
 }
 
-// ---- Space bar: tap = space / pick; swipe (or long-press + slide) = move through candidates or the caret, release
-// confirms; long-press opens a popup to drag candidates (while composing) or languages into a new order ----
+let spaceButton = null;
+function updateSpaceLanguageLabel() {
+  if (!spaceButton) return;
+  const list = state.buffer ? state.cands : state.sugg;
+  const candidate = list[state.sel] || list[0];
+  const resolved = candidateLanguage(candidate, activeOrder()[0], LANG_NAME);
+  const active = activeOrder()[0];
+  // Keep language and dialect/Indigenous language visible in a fixed two-line
+  // spacebar label; never let a long language name resize the candidate band.
+  const main = active === 'hak' ? '客語' : active === 'ind' ? '族語'
+    : active ? langLabel(active) : resolved.label;
+  const detail = active === 'hak' ? hakDialect(state.hakDialect).name
+    : active === 'ind' ? (IND_LANGS.find(([code]) => code === state.ind)?.[1] || '')
+      : '';
+  const mainNode = spaceButton.querySelector('.space-language');
+  const detailNode = spaceButton.querySelector('.space-detail');
+  if (mainNode) mainNode.textContent = main;
+  if (detailNode) {
+    detailNode.textContent = detail;
+    detailNode.hidden = !detail;
+  }
+  const label = detail ? `${main}（${detail}）` : main;
+  spaceButton.title = resolved.title || label;
+  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}`);
+}
+
+// ---- Space bar: tap = space / confirm highlighted candidate; swipe = move the highlight only.
+// Long-press opens Android's IME picker, or the web fallback popup.
 
 const STEP_PX = 22; // horizontal slide per step
 const SLIDE_START_PX = 12; // a swipe this wide on the space bar starts moving through candidates
 
 function moveSelection(d) {
-  if (state.on && state.buffer && state.cands.length > 1) {
+  if (state.candidatePage && state.candidateWordOnly) {
+    const source = state.buffer ? state.cands : state.sugg;
+    const visible = source.map((c, i) => ({ c, i })).filter(({ c }) => graphemes(c.text || '').length > 1).map(({ i }) => i);
+    if (visible.length > 1) {
+      const current = visible.indexOf(state.sel);
+      const position = Math.max(0, Math.min(visible.length - 1, (current < 0 ? 0 : current) + d));
+      state.sel = visible[position];
+      render();
+    }
+  } else if (state.on && state.buffer && state.cands.length > 1) {
     state.sel = Math.max(0, Math.min(state.cands.length - 1, state.sel + d));
+    render();
+  } else if (!state.buffer && state.candidatePage && state.sugg.length > 1) {
+    state.sel = Math.max(0, Math.min(state.sugg.length - 1, state.sel + d));
     render();
   } else if (!state.buffer) moveCaret(d);
 }
@@ -900,7 +1088,13 @@ function spaceKey() {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key wide';
-  b.textContent = '空白 / 選字';
+  const mainLabel = document.createElement('span');
+  mainLabel.className = 'space-language';
+  const detailLabel = document.createElement('small');
+  detailLabel.className = 'space-detail';
+  detailLabel.hidden = true;
+  b.replaceChildren(mainLabel, detailLabel);
+  spaceButton = b;
   let timer = null;
   let held = false;
   let sliding = false;
@@ -910,6 +1104,7 @@ function spaceKey() {
   let activeId = null; // owning pointer; one press fires exactly once
   let downAt = 0;
   let downMouse = false;
+  let systemPicker = false;
 
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -921,10 +1116,12 @@ function spaceKey() {
     b.classList.add('down');
     held = false;
     sliding = false;
+    systemPicker = false;
     anchor = e.clientX;
     steps = 0;
     timer = setTimeout(() => {
       held = true;
+      if (IME?.showInputMethodPicker) { systemPicker = true; IME.showInputMethodPicker(); return; }
       pop = state.on && state.buffer && state.cands.length > 1 ? candPop : prioPop;
       openPop(pop, b);
     }, LONG_PRESS_MS);
@@ -963,22 +1160,38 @@ function spaceKey() {
     if (!held && !sliding) {
       // Tap = space / pick, with a short duration floor for touch so a
       // graze while reaching for the keyboard does not commit.
-      if (!cancelled && (downMouse || heldMs >= COMMIT_KEY_MIN_DURATION_MS)) {
+      if (shouldCommitSpaceTap({ held, sliding, systemPicker, cancelled, heldMs, minDuration: COMMIT_KEY_MIN_DURATION_MS, mouse: downMouse })) {
         state.cycle = null;
-        if (!press(' ')) insert(' ');
+        const action = dachenSpacebarAction({
+          keyboardMode: state.kbd,
+          composing: Boolean(state.buffer),
+          hasExplicitTone: /[ˊˇˋ˫˪˙]/u.test(state.buffer),
+          firstToneEntered: state.dachenToneEntered,
+          selectionArmed: state.spacebarSelectionArmed,
+        });
+        if (action === 'first-tone') {
+          // First tone is implicit in language adapters; never write ˉ to buffer.
+          state.dachenToneEntered = true;
+          refresh();
+        } else if (action === 'commit') {
+          state.spacebarSelectionArmed = false;
+          commit();
+        } else if (!press(' ')) insert(' ');
       }
       return;
     }
     const wasHeld = held;
+    const wasSliding = sliding;
     held = false;
     sliding = false;
+    if (systemPicker) { closePops(); return; }
     if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
-    // Release confirms the selection. A system pointercancel during a
-    // long press / slide (Android long-press callout, gesture takeover)
-    // must not lose the commit the user was holding: if the press was
-    // clearly deliberate (>=300ms), commit once anyway. Short cancels
-    // (system took a fresh touch) do not commit.
-    else if (state.on && state.buffer && (!cancelled || heldMs >= 300)) commit();
+    // A Dachen spacebar swipe arms candidate-select mode, but release never commits.
+    if (wasSliding && steps !== 0 && state.kbd === 'dachen' && state.buffer) {
+      state.spacebarSelectionArmed = true;
+      render();
+    }
+    // Long-press selection remains a separate popup interaction.
     closePops();
   };
   b.addEventListener('pointerup', (e) => finish(e, false));
@@ -994,44 +1207,58 @@ function row(...keys) {
 }
 
 function backspace() {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   doubleTap.reset(); clearPreview();
   if (!press('Backspace')) deleteBeforeCaret();
 }
 
 function buildKeyboard() {
   shiftBtn = actionKey('⇧', 'fn', () => {
-    const on = !state.shift;
     state.cycle = null;
-    setShift(on);
+    if (shiftBehavior(state.kbd, state.layer) === 'caps') toggleCaps();
+    else setShift(!state.shift);
   });
-  shiftBtn.setAttribute('aria-label', '變體切換 Shift');
-  shiftBtn.setAttribute('aria-pressed', String(state.shift));
+  shiftBtn.setAttribute('aria-label', state.kbd === 'qwerty' && state.layer === 'abc' ? '切換大小寫 Shift' : '變體切換 Shift');
+  shiftBtn.setAttribute('aria-pressed', String(shiftBehavior(state.kbd, state.layer) === 'caps' ? state.caps : state.shift));
   capsBtn = actionKey(state.lock ? 'AA' : 'Aa', 'fn', toggleCaps);
   capsBtn.setAttribute('aria-pressed', String(state.caps));
   capsBtn.setAttribute('aria-label', '大寫（連點兩下鎖定）');
 
-  const chars = (s, tap) => [...s].map((c) => characterKey(c, tap));
+  const chars = (s, tap, hints = {}) => [...s].map((c) => characterKey(c, tap, hints[c] || ''));
+  // Every key on the symbol pages is punctuation; route all through the
+  // full-width/half-width policy rather than the phonological Dachen cycler.
+  const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
   const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
+  const emoji = actionKey('😊', 'fn', openEmojiPanel);
   const space = spaceKey();
   const back = actionKey('⌫', 'fn', backspace, { repeat: true });
+  const bottomRow = (toggleLabel, toggleAction) => row(
+    actionKey(toggleLabel, 'fn', toggleAction),
+    characterKey(',', typePunct),
+    emoji,
+    space,
+    characterKey('.', typePunct),
+    characterKey('/', typePunct),
+    enter,
+  );
 
   if (state.layer === 'sym') {
-    const fw = actionKey(state.fullwidth ? '全' : '半', 'fn', () => setFullwidth(!state.fullwidth));
-    fw.setAttribute('aria-label', '全形／半形標點');
+    const symbolRows = state.kbd === 'dachen'
+      ? [
+          row(...chars(SYM_ROWS[0], symbolTap)),
+          row(...chars(SYM_ROWS[1], symbolTap)),
+          row(shiftBtn, ...chars(SYM_ROWS[2], symbolTap), back),
+        ]
+      : [
+          row(...chars(SYM_ROWS[0], symbolTap)),
+          row(shiftBtn, ...chars(SYM_ROWS[1], symbolTap), back),
+        ];
     $('kbd').replaceChildren(
-      row(...chars(SYM_ROWS[0], tapSymbol)),
-      row(...chars(SYM_ROWS[1], tapSymbol)),
-      row(...chars(SYM_ROWS[2], tapSymbol)),
-      row(shiftBtn, ...chars(SYM_ROWS[3], tapSymbol), back),
-      row(
-        actionKey('ABC', 'fn', layer('abc')),
-        fw,
-        actionKey('←', 'fn', () => moveCaret(-1), { repeat: true }),
-        space,
-        actionKey('→', 'fn', () => moveCaret(1), { repeat: true }),
-        enter,
-      ),
+      row(...chars('1234567890')),
+      ...symbolRows,
+      bottomRow('ABC', layer('abc')),
     );
     return;
   }
@@ -1041,32 +1268,18 @@ function buildKeyboard() {
       row(...chars(DACHEN_ROWS[1], tapSymbol)),
       row(...chars(DACHEN_ROWS[2], tapSymbol)),
       row(shiftBtn, ...chars(DACHEN_ROWS[3], tapSymbol), back),
-      row(
-        actionKey('EN', 'fn', () => setKbd('qwerty')),
-        actionKey('符', 'fn', layer('sym')),
-        characterKey(',', typePunct),
-        space,
-        characterKey('.', typePunct),
-        enter,
-      ),
+      bottomRow('?123', layer('sym')),
     );
     return;
   }
+  const numberHints = Object.fromEntries([...ROWS[1]].map((key, index) => [key, String((index + 1) % 10)]));
+  const homeHints = Object.fromEntries([...ROWS[2]].map((key, index) => [key, '@#$_&-+()'[index]]));
+  const bottomHints = Object.fromEntries([...ROWS[3]].map((key, index) => [key, `*\"':;!?`[index]]));
   $('kbd').replaceChildren(
-    row(...chars(ROWS[0])),
-    row(...chars(ROWS[1])),
-    row(...chars(ROWS[2])),
-    row(shiftBtn, ...chars(ROWS[3]), back),
-    row(
-      capsBtn,
-      actionKey('符', 'fn', layer('sym')),
-      characterKey(',', typePunct),
-      characterKey("'"),
-      space,
-      characterKey('-'),
-      characterKey('.', typePunct),
-      enter,
-    ),
+    row(...chars(ROWS[1], typePlain, numberHints)),
+    row(...chars(ROWS[2], typePlain, homeHints)),
+    row(shiftBtn, ...chars(ROWS[3], typePlain, bottomHints), back),
+    bottomRow('?123', layer('sym')),
   );
 }
 
@@ -1083,6 +1296,8 @@ function updateHint() {
 }
 
 function setOrder(list) {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.order = list;
   store.set('order', list);
   renderPriority();
@@ -1092,6 +1307,8 @@ function setOrder(list) {
 }
 
 function setActive(lang, on) {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   const off = new Set(state.off);
   if (on) off.delete(lang); else if (LANGS.length - off.size > 1) off.add(lang);
   state.off = [...off];
@@ -1107,10 +1324,20 @@ function setActive(lang, on) {
 // no-personalized-learning fields disable learning, personal ranking,
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
+window.__imeResetComposition = () => {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
+  state.buffer = '';
+  state.cycle = null;
+  refresh();
+};
+
 window.__imeSetSensitive = (on) => {
   const next = on === true;
   if (next === state.sensitive) return;
   state.sensitive = next;
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   lastWord = '';
   prevWord2 = '';
   state.buffer = '';
@@ -1137,6 +1364,8 @@ window.__imeReloadSettings = () => {
   const glide = bridgeGet('glide');
   if (typeof glide === 'boolean' && glide !== state.glide) setGlide(glide);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.order = order;
   state.off = off;
   renderPriority();
@@ -1175,6 +1404,24 @@ function renderPriority() {
     }));
   }
   $('prio-strip').textContent = `優先：${activeOrder().map((l) => LANG_BADGE[l]).join(' › ')}`;
+  const languageList = $('language-list');
+  if (languageList) {
+    languageList.replaceChildren(...state.order.map((l) => {
+      const li = document.createElement('li');
+      const on = !state.off.includes(l);
+      li.dataset.lang = l;
+      li.setAttribute('role', 'checkbox');
+      li.setAttribute('aria-checked', String(on));
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = langLabel(l);
+      const status = document.createElement('span');
+      status.className = 'st';
+      status.textContent = on ? '已啟用' : '已停用';
+      li.append(name, status);
+      return li;
+    }));
+  }
 }
 
 function dragStart(ol, li) {
@@ -1270,10 +1517,68 @@ function closePops() {
 // ---- Menu (GUI) with W A S D / arrow navigation; hold Shift to grab a language and move it ----
 
 const menu = $('menu');
+const settingsPanel = $('settings-panel');
 let grabbed = null;
 
+const languagePanel = $('language-panel');
+const emojiPanel = $('emoji-panel');
+function openLanguagePanel() {
+  closeSettings();
+  closeMenu();
+  renderPriority();
+  languagePanel.hidden = false;
+}
+function closeLanguagePanel() { languagePanel.hidden = true; }
+function openEmojiPanel() {
+  closeSettings();
+  closeMenu();
+  emojiCategory = 'smileys';
+  $('emoji-search').value = '';
+  renderEmojiPicker();
+  emojiPanel.hidden = false;
+}
+function closeEmojiPanel() { emojiPanel.hidden = true; }
+$('language-close')?.addEventListener('click', closeLanguagePanel);
+$('emoji-close')?.addEventListener('click', closeEmojiPanel);
+languagePanel?.addEventListener('click', (e) => { if (e.target === languagePanel) closeLanguagePanel(); });
+emojiPanel?.addEventListener('click', (e) => { if (e.target === emojiPanel) closeEmojiPanel(); });
+$('language-list')?.addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-lang]');
+  if (!li) return;
+  const lang = li.dataset.lang;
+  setActive(lang, state.off.includes(lang));
+  renderPriority();
+});
+
+function openSettings(section = 'keyboard') {
+  closePops();
+  menu.hidden = true;
+  document.body.classList.add('settings-open');
+  settingsPanel.hidden = false;
+  settingsPanel.querySelectorAll('[data-settings-tab]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.dataset.settingsTab === section)));
+  settingsPanel.querySelectorAll('[data-settings-panel]').forEach((p) =>
+    p.hidden = p.dataset.settingsPanel !== section);
+}
+function closeSettings() {
+  settingsPanel.hidden = true;
+  document.body.classList.remove('settings-open');
+}
+settingsPanel?.querySelectorAll('[data-settings-tab]').forEach((b) => {
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    openSettings(b.dataset.settingsTab);
+  });
+});
+$('settings-close')?.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation(); closeSettings();
+});
+settingsPanel?.addEventListener('pointerdown', (e) => {
+  if (e.target === settingsPanel) closeSettings();
+});
+
 function openMenu() {
-  commitRaw();
+  closeSettings();
   renderPriority();
   menu.hidden = false;
   prioList.firstElementChild?.focus();
@@ -1321,6 +1626,14 @@ function grabbedMove(d) {
 const NAV_KEYS = { KeyW: [-1, 0], KeyS: [1, 0], KeyA: [0, -1], KeyD: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (emojiPanel && !emojiPanel.hidden) { e.preventDefault(); closeEmojiPanel(); return; }
+    if (languagePanel && !languagePanel.hidden) { e.preventDefault(); closeLanguagePanel(); return; }
+  }
+  if (!settingsPanel.hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeSettings(); }
+    return;
+  }
   if (menu.hidden) return;
   if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
   if (e.key === 'Shift') {
@@ -1363,6 +1676,8 @@ function setFullwidth(on) {
 let indToken = 0;
 
 async function setInd(code) {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.ind = code;
   store.set('ind', code);
   $('ind-lang').value = code;
@@ -1382,6 +1697,8 @@ async function setInd(code) {
 let hakToken = 0;
 
 async function setHakDialect(id) {
+  state.dachenToneEntered = false;
+  state.spacebarSelectionArmed = false;
   state.hakDialect = normalizeHakDialect(id);
   store.set('hakDialect', state.hakDialect);
   const sel = $('hak-dialect');
@@ -1403,12 +1720,17 @@ async function setHakDialect(id) {
 }
 
 function setKbd(k) {
+  if (state.kbd !== k) {
+    state.dachenToneEntered = false;
+    state.spacebarSelectionArmed = false;
+  }
   state.kbd = k;
   store.set('kbd', k);
   state.layer = 'abc';
   state.cycle = null;
   document.querySelectorAll('[data-kbd]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kbd === k)));
   buildKeyboard();
+  refresh();
 }
 
 function setOut(o) {
@@ -1484,7 +1806,7 @@ document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListe
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
-$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.cycle = null; refresh(); pad.focus(); });
+$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.dachenToneEntered = false; state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
 $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -1532,14 +1854,118 @@ if (!IME && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   $('update-banner')?.addEventListener('click', () => location.reload());
 }
 
-// ---- Gboard-style basics: emoji, local clipboard, height, haptics, dict ----
-const EMOJI = '😀😁😂🤣😊😍😘😎🤔😴😷🥳😭😡👍👎👏🙏💪🔥✨🎉❤️💔⭐🌙☀️🌧️🍚🍜🍺☕🐶🐱🌸🌿🚗✈️🏠📱💻📚✏️✅❌⚠️💡🎵⚽'.match(/\p{Extended_Pictographic}(?:\uFE0F)?/gu) || [];
-$('emoji-grid').replaceChildren(...EMOJI.map((e) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', `插入 ${e}`);
-  b.addEventListener('click', () => { insert(e); closeMenu(); });
-  return b;
-}));
+// ---- Gboard-style basics: local emoji picker, clipboard, height, haptics, dict ----
+const EMOJI_GROUPS = [
+  { id:'smileys', label:'表情', icon:'😀', items:[
+    ['😀','笑臉 微笑'],['😃','開心 大笑'],['😄','開心'],['😁','露齒笑'],['😆','笑到瞇眼'],['😅','尷尬笑 冷汗'],
+    ['😂','笑哭'],['🤣','笑翻'],['🥹','感動 流淚'],['😊','微笑 害羞'],['😇','天使'],['🙂','微笑'],
+    ['🙃','顛倒'],['😉','眨眼'],['😍','愛心眼 喜歡'],['🥰','愛心 療癒'],['😘','親吻'],['😋','好吃'],
+    ['😎','墨鏡 酷'],['🤓','眼鏡'],['🧐','思考'],['🤔','思考 想想'],['🫡','敬禮'],['🤗','擁抱'],
+    ['🤭','偷笑'],['🫢','驚訝'],['🤫','噓'],['🤥','說謊'],['😐','無表情'],['😑','無言'],
+    ['😶','沉默'],['🙄','白眼'],['😏','得意'],['😴','睡覺'],['🥱','打哈欠'],['😮','驚訝'],
+    ['😱','尖叫'],['🥺','拜託 可憐'],['😭','大哭'],['😢','哭泣'],['😡','生氣'],['🤬','罵人'],
+    ['😤','不滿'],['😷','口罩 生病'],['🤒','發燒'],['🤧','打噴嚏'],['🥳','派對'],['🤩','星星眼'],
+  ]},
+  { id:'people', label:'人物', icon:'👋', items:[
+    ['👋','揮手'],['🤚','手掌'],['🖐️','張手'],['✋','停止'],['🖖','瓦肯手勢'],['👌','OK'],
+    ['🤌','手勢'],['🤏','一點點'],['✌️','勝利 YA'],['🤞','幸運'],['🫰','愛心手勢'],['🤟','我愛你'],
+    ['🤘','搖滾'],['🤙','打電話'],['👈','向左'],['👉','向右'],['👆','向上'],['👇','向下'],
+    ['☝️','指上'],['👍','讚'],['👎','倒讚'],['✊','拳頭'],['👊','碰拳'],['👏','鼓掌'],
+    ['🙌','歡呼'],['👐','雙手張開'],['🤲','捧手'],['🙏','感謝 拜託'],['💪','肌肉 力量'],['🫶','手比愛心'],
+    ['💅','美甲'],['🧑‍💻','工程師'],['👨‍👩‍👧‍👦','家庭'],['🧑‍🎓','學生'],['🧑‍🏫','老師'],
+  ]},
+  { id:'animals', label:'動物', icon:'🐱', items:[
+    ['🐶','狗'],['🐱','貓'],['🐭','老鼠'],['🐹','倉鼠'],['🐰','兔子'],['🦊','狐狸'],
+    ['🐻','熊'],['🐼','貓熊'],['🐨','無尾熊'],['🐯','老虎'],['🦁','獅子'],['🐮','牛'],
+    ['🐷','豬'],['🐸','青蛙'],['🐵','猴子'],['🙈','猴子'],['🐔','雞'],['🐧','企鵝'],
+    ['🐦','鳥'],['🦆','鴨'],['🦉','貓頭鷹'],['🦇','蝙蝠'],['🐺','狼'],['🐗','野豬'],
+    ['🐴','馬'],['🦄','獨角獸'],['🐝','蜜蜂'],['🦋','蝴蝶'],['🐢','烏龜'],['🐍','蛇'],
+    ['🐙','章魚'],['🦀','螃蟹'],['🐠','熱帶魚'],['🐬','海豚'],['🐳','鯨魚'],['🦖','恐龍'],
+  ]},
+  { id:'food', label:'食物', icon:'🍜', items:[
+    ['🍎','蘋果'],['🍊','橘子'],['🍋','檸檬'],['🍌','香蕉'],['🍉','西瓜'],['🍇','葡萄'],
+    ['🍓','草莓'],['🫐','藍莓'],['🍒','櫻桃'],['🍑','水蜜桃'],['🥭','芒果'],['🍍','鳳梨'],
+    ['🥑','酪梨'],['🍅','番茄'],['🥕','紅蘿蔔'],['🌽','玉米'],['🥐','可頌'],['🍞','麵包'],
+    ['🧀','起司'],['🥚','雞蛋'],['🍳','煎蛋'],['🥞','鬆餅'],['🧇','格子鬆餅'],['🍔','漢堡'],
+    ['🍟','薯條'],['🍕','披薩'],['🌭','熱狗'],['🥪','三明治'],['🌮','塔可'],['🍜','拉麵'],
+    ['🍝','義大利麵'],['🍣','壽司'],['🍱','便當'],['🥟','餃子'],['🍚','白飯'],['🍙','飯糰'],
+    ['🍰','蛋糕'],['🎂','生日蛋糕'],['🍩','甜甜圈'],['🍪','餅乾'],['☕','咖啡'],['🧋','珍珠奶茶'],
+    ['🍵','茶'],['🥤','飲料'],['🍺','啤酒'],['🍷','紅酒'],
+  ]},
+  { id:'travel', label:'旅行', icon:'🚗', items:[
+    ['🚗','汽車'],['🚕','計程車'],['🚌','公車'],['🚎','無軌電車'],['🏎️','賽車'],['🚓','警車'],
+    ['🚑','救護車'],['🚲','腳踏車'],['🛵','機車'],['🏍️','重機'],['🚂','火車'],['🚆','電車'],
+    ['🚄','高鐵'],['✈️','飛機'],['🛫','起飛'],['🛬','降落'],['🚀','火箭'],['⛵','帆船'],
+    ['🚢','船'],['🗺️','地圖'],['🧭','指南針'],['🏖️','海灘'],['🏝️','島嶼'],['⛰️','山'],
+    ['🏕️','露營'],['🏠','房子'],['🏙️','城市'],['🌉','橋'],['🌃','夜景'],['🗼','塔'],
+  ]},
+  { id:'activities', label:'活動', icon:'⚽', items:[
+    ['⚽','足球'],['🏀','籃球'],['🏈','美式足球'],['⚾','棒球'],['🎾','網球'],['🏐','排球'],
+    ['🏉','橄欖球'],['🥏','飛盤'],['🎱','撞球'],['🏓','桌球'],['🏸','羽球'],['🥊','拳擊'],
+    ['🥋','武術'],['⛳','高爾夫'],['🎯','射箭'],['🎮','電玩'],['🎲','骰子'],['🎸','吉他'],
+    ['🎹','鋼琴'],['🎷','薩克斯風'],['🎺','小號'],['🥁','鼓'],['🎤','麥克風'],['🎧','耳機'],
+    ['🎬','電影'],['🎨','藝術'],['🎉','慶祝'],['🎊','彩帶'],['🎁','禮物'],['🏆','獎盃'],
+  ]},
+  { id:'objects', label:'物品', icon:'💡', items:[
+    ['⌚','手錶'],['📱','手機'],['💻','筆電'],['⌨️','鍵盤'],['🖥️','桌機'],['🖨️','印表機'],
+    ['📷','相機'],['📹','攝影機'],['💡','燈泡'],['🔦','手電筒'],['📚','書'],['📖','閱讀'],
+    ['✏️','鉛筆'],['🖊️','筆'],['📝','筆記'],['📌','圖釘'],['📎','迴紋針'],['🔑','鑰匙'],
+    ['🔒','鎖'],['🔋','電池'],['🔌','插頭'],['🧰','工具箱'],['🛠️','工具'],['🧹','掃把'],
+    ['🧺','洗衣籃'],['🛏️','床'],['🛁','浴缸'],['🚿','淋浴'],['🧴','乳液'],['🎒','背包'],
+  ]},
+  { id:'symbols', label:'符號', icon:'❤️', items:[
+    ['❤️','紅心 愛'],['🧡','橘心'],['💛','黃心'],['💚','綠心'],['💙','藍心'],['💜','紫心'],
+    ['🖤','黑心'],['🤍','白心'],['💔','心碎'],['💕','愛心'],['💞','旋轉愛心'],['💖','閃亮愛心'],
+    ['💯','一百分'],['💢','怒氣'],['💥','爆炸'],['💫','暈眩'],['💦','水滴'],['💤','睡覺'],
+    ['🔥','火焰'],['✨','閃亮'],['⭐','星星'],['🌟','閃耀'],['🌈','彩虹'],['☀️','太陽'],
+    ['🌙','月亮'],['☁️','雲'],['🌧️','下雨'],['❄️','雪'],['⚡','閃電'],['✅','正確'],
+    ['❌','錯誤'],['⚠️','警告'],['❓','問號'],['❗','驚嘆號'],['💬','對話'],['♻️','回收'],
+  ]},
+];
+let emojiCategory = 'smileys';
+function renderEmojiPicker() {
+  const recent = state.sensitive ? [] : (store.get('emojiRecent') || []);
+  const groups = [{ id:'recent', label:'最近', icon:'🕘', items:recent.map((emoji) => [emoji, '最近使用']) }, ...EMOJI_GROUPS];
+  const query = ($('emoji-search')?.value || '').trim().toLocaleLowerCase();
+  const nav = $('emoji-categories');
+  nav.replaceChildren(...groups.map((group) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = group.icon;
+    button.title = group.label;
+    button.setAttribute('aria-label', group.label);
+    button.setAttribute('aria-pressed', String(emojiCategory === group.id && !query));
+    button.addEventListener('click', () => { emojiCategory = group.id; $('emoji-search').value = ''; renderEmojiPicker(); });
+    return button;
+  }));
+  let items;
+  if (query) {
+    const seen = new Set();
+    items = groups.flatMap((group) => group.items).filter(([emoji, keywords]) => {
+      const match = `${emoji} ${keywords}`.toLocaleLowerCase().includes(query);
+      if (!match || seen.has(emoji)) return false;
+      seen.add(emoji); return true;
+    });
+  } else {
+    items = (groups.find((group) => group.id === emojiCategory) || groups[1]).items;
+  }
+  $('emoji-grid').replaceChildren(...items.map(([emoji, keywords]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = emoji;
+    button.title = keywords;
+    button.setAttribute('aria-label', `${keywords} ${emoji}`);
+    button.addEventListener('click', () => {
+      if (!state.sensitive) store.set('emojiRecent', [emoji, ...recent.filter((item) => item !== emoji)].slice(0, 32));
+      if (state.buffer) commit();
+      insert(emoji);
+      closeEmojiPanel();
+    });
+    return button;
+  }));
+}
+$('emoji-search')?.addEventListener('input', renderEmojiPicker);
+
 function renderClip() {
   if (state.sensitive) {
     $('clip-list').replaceChildren(Object.assign(document.createElement('span'), { textContent: '（密碼欄已停用剪貼簿）' }));
