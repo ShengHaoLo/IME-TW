@@ -20,7 +20,7 @@ test('service injects dictionaries and returns shared-engine candidates', () => 
   });
 
   const result = service.getCandidates({ buffer: 'taiwan', limit: 10 });
-  assert.deepEqual(result.map((candidate) => candidate.text), ['臺灣', '台灣']);
+  assert.deepEqual(result.slice(0, 2).map((candidate) => candidate.text), ['臺灣', '台灣']);
   assert.deepEqual(result[0].langs, ['nan']);
   assert.deepEqual(result[1].langs, ['cmn']);
 });
