@@ -29,12 +29,14 @@ The existing PWA and Android host remain supported. Native system-wide input req
 
 - Native host adapters own OS event translation, focus, marked text, candidate-window presentation, secure-field signals, and commit/delete operations.
 - `src/platform-bridge.js` owns the versioned host message envelope and validation; it does not import UI or OS APIs.
+- `src/platform-session-controller.js` validates host-to-engine direction, serializes asynchronous messages in arrival order, coordinates the injected session adapter, queries candidates through the shared service, and emits composition / candidate / commit responses. It owns no OS APIs, UI, dictionary loading, persistence, or phonology.
+- The injected session adapter owns key interpretation, composition state, Dachen sequencing, tone behavior, commit state, and platform lifecycle. Its snapshot contract is `{ buffer, order?, selectedIndex? }`; it implements `dispatch(message, context)`, `commit(text, context)`, and `cancel(context)`.
 - `src/engine-service.js` is the host-facing façade. It receives dictionaries and language priority through injected callbacks and exposes candidate generation / next-word prediction.
 - `src/engine.js` remains the shared implementation of phonology-aware lookup, candidate ranking, typo handling, and prediction.
 - `src/app.js` (web / Android WebView) now uses the same façade. This prevents native hosts from growing a parallel candidate pipeline.
-- Dictionary loading, persistent user learning, and platform lifecycle are intentionally outside the engine service. A later lifecycle coordinator may compose these pieces, but must not move UI or storage concerns into the engine.
+- Dictionary loading, persistent user learning, and OS lifecycle remain outside the engine service and controller. The controller coordinates the injected session adapter with candidate lookup; platform adapters still own OS text APIs and must enforce the secure-field context before any learning or persistence. UI and storage concerns must not move into the engine.
 
-Intended dependency direction: native host → platform bridge → (future session/controller) → engine service → shared engine. The bridge and service are currently separate tested modules; a native lifecycle coordinator that dispatches validated bridge messages into the service has not yet been implemented. The browser / Android app uses the engine service directly while retaining its own UI and persistence.
+Dependency direction: native host → platform bridge → platform session controller → injected session adapter + engine service → shared engine. The controller now connects validated host messages to the engine service for candidate lookup. Actual keystroke interpretation and composition remain in the injected session adapter; no native platform adapter is supplied by this change. The browser / Android app uses the engine service directly while retaining its own UI and persistence.
 
 ## Native projects
 
@@ -50,4 +52,4 @@ This order is a delivery recommendation, not a claim that the later platforms ar
 
 ## Build and test status
 
-Run `npm test` for the shared contract tests. Native builds are not yet configured because this repository currently has no Xcode project, Windows TSF solution, or Linux IBus/Fcitx5 package. Native builds and real system-wide typing must be added to CI and verified on matching operating systems before a platform is marked supported.
+Run `npm test` for bridge, session-controller, and engine-service contract tests. Native builds are not yet configured because this repository currently has no Xcode project, Windows TSF solution, or Linux IBus/Fcitx5 package. Native builds and real system-wide typing must be added to CI and verified on matching operating systems before a platform is marked supported.
