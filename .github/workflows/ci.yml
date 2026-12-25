@@ -96,3 +96,34 @@ jobs:
           test ! -e dist/.github
           test ! -e dist/README.md
           test ! -e dist/package.json
+
+  cloudflare-preview-e2e:
+    name: Authenticated Cloudflare Preview browser regression
+    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'chore/cloudflare-beta-preview' && secrets.CF_ACCESS_CLIENT_ID != '' && secrets.CF_ACCESS_CLIENT_SECRET != '' }}
+    runs-on: ubuntu-latest
+    needs: [cloudflare-assets]
+    env:
+      IME_TW_PREVIEW_URL: https://chore-cloudflare-beta-preview-ime-tw.tight-band-1bd9.workers.dev
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Test protected Cloudflare Preview
+        run: npx playwright test --config=playwright.cloudflare.config.js
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-preview-browser-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
