@@ -31,15 +31,19 @@ for (const viewport of viewports) {
   });
 }
 
-test('Cloudflare Preview serves local PWA resources', async ({ page, request }) => {
-  const manifest = await request.get('/manifest.webmanifest');
-  expect(manifest.status()).toBe(200);
-  expect(manifest.headers()['content-type']).toMatch(/json|manifest/i);
+test('Cloudflare Preview serves local PWA resources', async ({ page }) => {
+  const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(response.status()).toBe(200);
 
-  const stylesheet = await request.get('/style.css');
-  expect(stylesheet.status()).toBe(200);
-  expect(stylesheet.headers()['content-type']).toMatch(/css/i);
+  const resources = await page.evaluate(async () => {
+    const paths = ['/manifest.webmanifest', '/style.css', '/sw.js', '/icons/icon.svg'];
+    return Promise.all(paths.map(async path => {
+      const resource = await fetch(path, { cache: 'no-store' });
+      return { path, status: resource.status, contentType: resource.headers.get('content-type') || '' };
+    }));
+  });
 
-  const serviceWorker = await request.get('/sw.js');
-  expect(serviceWorker.status()).toBe(200);
+  expect(resources.filter(resource => resource.status !== 200)).toEqual([]);
+  expect(resources.find(resource => resource.path === '/manifest.webmanifest').contentType).toMatch(/json|manifest/i);
+  expect(resources.find(resource => resource.path === '/style.css').contentType).toMatch(/css/i);
 });
