@@ -67,6 +67,8 @@ export function createPlatformSessionController({
   let focused = false;
   let secure = false;
   let initialized = false;
+  let lastCandidateBuffer = null;
+  let lastCandidates = [];
 
   const context = () => Object.freeze({ platform, focused, secure });
   const emit = async (type, payload, requestId) => {
@@ -85,6 +87,8 @@ export function createPlatformSessionController({
   const publishState = async (requestId) => {
     const state = snapshot();
     const candidates = getCandidates(state);
+    lastCandidateBuffer = state.buffer;
+    lastCandidates = candidates;
     await emit('composition-update', { text: state.buffer }, requestId);
     await emit('candidates-update', {
       candidates,
@@ -112,8 +116,11 @@ export function createPlatformSessionController({
       if (!INPUT_TYPES.has(type) && type !== 'candidate-select') {
         return reportError('unsupported-direction', `${type} is not a host-to-controller message`, requestId);
       }
+      if (type === 'initialize' && payload.platform !== platform) {
+        return reportError('platform-mismatch', 'initialize platform does not match this controller', requestId);
+      }
 
-      if (type === 'secure-field') secure = payload.secure;
+      if (type === 'secure-field' && payload.secure) secure = true;
       if (type === 'focus') focused = true;
       if (type === 'blur') focused = false;
 
@@ -121,7 +128,7 @@ export function createPlatformSessionController({
       try {
         if (type === 'candidate-select') {
           const state = snapshot();
-          const candidates = getCandidates(state);
+          const candidates = state.buffer === lastCandidateBuffer ? lastCandidates : getCandidates(state);
           const candidate = candidates[payload.index];
           if (!candidate || typeof candidate.text !== 'string') {
             return reportError('candidate-out-of-range', 'candidate index is not present in the current result set', requestId);
@@ -132,6 +139,8 @@ export function createPlatformSessionController({
           await emit('composition-update', { text: '' }, requestId);
           await emit('candidates-update', { candidates: [], selectedIndex: 0 }, requestId);
           await emit('candidate-window', { visible: false }, requestId);
+          lastCandidateBuffer = '';
+          lastCandidates = [];
           return { handled: true, committed: candidate.text };
         }
 
@@ -142,6 +151,7 @@ export function createPlatformSessionController({
         }
 
         if (type === 'initialize') initialized = true;
+        if (type === 'secure-field') secure = payload.secure;
 
         const result = await publishState(requestId);
         if (type === 'initialize') {
