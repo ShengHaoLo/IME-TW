@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createCompositionState } from '../src/composition-state.js';
 
 test('starts with an empty, neutral composition snapshot', () => {
@@ -45,6 +46,8 @@ test('clear resets buffer and all composition-only flags', () => {
 
 test('validates state inputs and rejects malformed flags', () => {
   assert.throws(() => createCompositionState({ buffer: 42 }), /buffer/);
+  assert.throws(() => createCompositionState({ toneEntered: 'yes' }), /flags/);
+  assert.throws(() => createCompositionState({ selectionArmed: 1 }), /flags/);
   const composition = createCompositionState();
   assert.throws(() => composition.append(42), /input/);
   assert.throws(() => composition.setToneEntered('yes'), /boolean/);
@@ -59,4 +62,17 @@ test('snapshots are immutable point-in-time values', () => {
   assert.equal(before.buffer, 'a');
   assert.equal(composition.buffer, 'ab');
   assert.equal(Object.isFrozen(before), true);
+});
+
+test('application shell delegates composition ownership to the platform-neutral module', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const compositionState = createCompositionState\(\)/);
+  assert.match(app, /get buffer\(\) \{ return compositionState\.buffer; \}/);
+  assert.match(app, /get dachenToneEntered\(\) \{ return compositionState\.toneEntered; \}/);
+  assert.match(app, /get spacebarSelectionArmed\(\) \{ return compositionState\.selectionArmed; \}/);
+  assert.match(app, /compositionState\.append\(text\)/);
+  assert.match(app, /compositionState\.append\(c\)/);
+  assert.match(app, /compositionState\.append\(key\)/);
+  assert.doesNotMatch(app, /state\.buffer\s*=(?!=|>)/);
+  assert.doesNotMatch(app, /state\.(?:dachenToneEntered|spacebarSelectionArmed)\s*=/);
 });
