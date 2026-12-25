@@ -95,6 +95,22 @@ async function copyRelative(root, destination, relativePath) {
   return relativePath;
 }
 
+async function readCssAssets(root) {
+  const css = await readFile(resolve(root, 'style.css'), 'utf8');
+  const paths = new Set();
+  for (const match of css.matchAll(/url\\(\\s*(['"]?)(.*?)\\1\\s*\\)/g)) {
+    const raw = match[2].trim();
+    if (!raw || raw.startsWith('data:') || raw.startsWith('#')) continue;
+    if (/^(?:https?:)?\\/\\//i.test(raw) || /^(?:blob:|javascript:)/i.test(raw)) {
+      throw new Error('External CSS assets are not allowed in the offline runtime: ' + raw);
+    }
+    const pathname = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+    const relativePath = pathname.replace(/^\\/+/, '').replace(/^\\.\\//, '');
+    if (relativePath) paths.add(relativePath);
+  }
+  return [...paths].sort();
+}
+
 async function readServiceWorkerAssets(root) {
   const source = await readFile(resolve(root, 'sw.js'), 'utf8');
   const match = source.match(/const\s+ASSETS\s*=\s*\[([\s\S]*?)\]\s*;/);
@@ -122,6 +138,10 @@ export async function buildCloudflareAssets({
   const copied = new Set();
 
   for (const path of STATIC_FILES) copied.add(await copyRelative(root, destination, path));
+
+  for (const path of await readCssAssets(root)) {
+    copied.add(await copyRelative(root, destination, path));
+  }
 
   const serviceWorkerAssets = await readServiceWorkerAssets(root);
   for (const path of serviceWorkerAssets) copied.add(await copyRelative(root, destination, path));
