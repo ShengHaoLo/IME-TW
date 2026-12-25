@@ -34,7 +34,7 @@ The existing PWA and Android host remain supported. Native system-wide input req
 - `src/engine-service.js` is the host-facing façade. It receives dictionaries and language priority through injected callbacks and exposes candidate generation / next-word prediction.
 - `src/engine.js` remains the shared implementation of phonology-aware lookup, candidate ranking, typo handling, and prediction.
 - `src/app.js` (web / Android WebView) now uses the same façade. This prevents native hosts from growing a parallel candidate pipeline.
-- Dictionary loading, persistent user learning, and platform lifecycle are intentionally outside the engine service. A later lifecycle coordinator may compose these pieces, but must not move UI or storage concerns into the engine.
+- Dictionary loading, persistent user learning, and OS lifecycle remain outside the engine service and controller. The controller coordinates the injected session adapter with candidate lookup; platform adapters still own OS text APIs and must enforce the secure-field context before any learning or persistence. UI and storage concerns must not move into the engine.
 
 Dependency direction: native host → platform bridge → platform session controller → injected session adapter + engine service → shared engine. The controller now connects validated host messages to the engine service for candidate lookup. Actual keystroke interpretation and composition remain in the injected session adapter; no native platform adapter is supplied by this change. The browser / Android app uses the engine service directly while retaining its own UI and persistence.
 
