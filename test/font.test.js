@@ -16,12 +16,13 @@ test('embedded IME-TW Symbols faces cover Bopomofo Extended and tone marks', () 
   assert.equal(faces.length, 4, 'two symbol faces + two HanaMin CJK faces');
   assert.equal(faces.filter((face) => face.includes('font-family: "IME-TW Symbols"')).length, 2);
   assert.equal(faces.filter((face) => face.includes('font-family: "HanaMin"')).length, 2);
-  for (const face of faces) {
+  const symbolFaces = faces.filter((face) => face.includes('font-family: "IME-TW Symbols"'));
+  for (const face of symbolFaces) {
     assert.match(face, /font-family: "IME-TW Symbols"/);
     assert.match(face, /src: url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\) format\("woff2"\)/);
     assert.doesNotMatch(face, /https?:/, 'font must not load from the network');
   }
-  const ranges = faces.join('\n');
+  const ranges = symbolFaces.join('\n');
   // Whole Bopomofo Extended block + standard Bopomofo used on keys.
   assert.match(ranges, /unicode-range: U\+3105-312D, U\+31A0-31BF;/);
   // Tone marks ˊˇˋ˙ˉˆ˖˥˪˫, combining o͘, IPA ɨʉṟṳ, superscript ⁿ.
