@@ -22,6 +22,12 @@ for (const viewport of viewports) {
     expect(await page.locator('#kbd button').count()).toBeGreaterThan(20);
     await expect(page.locator('#candidate-strip')).toBeVisible();
 
+    const letterKey = page.locator('.key[data-key="a"]');
+    await expect(letterKey).toBeVisible();
+    await letterKey.click();
+    await expect(page.locator('#buffer')).not.toBeEmpty();
+    await expect(page.locator('#cands li').first()).toBeVisible();
+
     await page.screenshot({
       path: `test-results/cloudflare-preview-${viewport.name}.png`,
       fullPage: true,
