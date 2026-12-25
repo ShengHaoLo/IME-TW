@@ -36,7 +36,7 @@ test('Dachen spacebar supplies first tone before committing candidates and label
   assert.match(app, /hasExplicitTone: \/\[ˊˇˋ˫˪˙\]\/u\.test\(state\.buffer\)/);
   assert.match(app, /if \(action === 'first-tone'\)/);
   assert.match(app, /dachenSpacebarAction\(/);
-  assert.match(app, /state\.dachenToneEntered = true/);
+  assert.match(app, /compositionState\.setToneEntered\(true\)/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
   assert.match(app, /const main = active === 'hak' \? '客語' : active === 'ind' \? '族語'/);
   assert.match(app, /const label = detail \? `\$\{main\}（\$\{detail\}）` : main/);
@@ -86,9 +86,10 @@ test('implicit Dachen tone metadata reaches candidate refresh without changing b
   const phonology = await read('../src/phonology.js');
   assert.match(app, /import \{ spacebarToneMetadata \} from '\.\/phonology\.js'/);
   assert.match(app, /toneInput = spacebarToneMetadata\(/);
-  assert.match(app, /const ranked = candidates\(state\.buffer, dicts, activeOrder\(\), 40, prefer, candidateOptions\)/);
+  assert.match(app, /const ranked = engineService\.getCandidates\(\{/);
+  assert.match(app, /options: candidateOptions/);
   assert.match(app, /if \(state\.buffer && !state\.dachenToneEntered && state\.glideCands/);
-  assert.match(app, /state\.dachenToneEntered = true;\s*refresh\(\);/);
+  assert.match(app, /compositionState\.setToneEntered\(true\);\s*refresh\(\);/);
   assert.match(phonology, /category: 'high-level', notation: 'ˉ', source: 'spacebar'/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
   assert.doesNotMatch(app, /r\.action === 'emit'/);
@@ -99,13 +100,13 @@ test('implicit Dachen tone metadata reaches candidate refresh without changing b
 test('Dachen key cycles and spacebar swipes arm candidate selection without committing on release', async () => {
   const app = await read('../src/app.js');
   const helper = await read('../src/ime-ui.js');
-  assert.match(app, /spacebarSelectionArmed: false/);
-  assert.match(app, /state\.spacebarSelectionArmed = true;\s*refresh\(\);/);
+  assert.match(app, /get spacebarSelectionArmed\(\) \{ return compositionState\.selectionArmed; \}/);
+  assert.match(app, /compositionState\.setSelectionArmed\(true\);\s*refresh\(\);/);
   assert.match(app, /wasSliding && steps !== 0 && state\.kbd === 'dachen' && state\.buffer/);
   assert.match(app, /selectionArmed: state\.spacebarSelectionArmed/);
   assert.match(app, /dataset\.spacebarSelectionArmed/);
   assert.match(helper, /selectionArmed \? 'commit' : 'first-tone'/);
-  assert.match(app, /state\.spacebarSelectionArmed = false/);
+  assert.match(app, /compositionState\.setSelectionArmed\(false\)/);
 });
 
 
