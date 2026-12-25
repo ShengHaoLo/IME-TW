@@ -42,6 +42,16 @@ test('adapter maps native lifecycle and text actions to validated messages', () 
   assert.deepEqual(adapter.capabilities, ['marked-text']);
 });
 
+test('validates native candidate-window and marked-text responses', () => {
+  assert.equal(validatePlatformMessage(createPlatformMessage('candidates-update', {
+    candidates: [{ text: '臺灣', languages: ['nan', 'cmn'] }],
+  })).valid, true);
+  assert.equal(validatePlatformMessage(createPlatformMessage('set-marked-text', { text: 'tai5' })).valid, true);
+  assert.equal(validatePlatformMessage(createPlatformMessage('candidate-window', { visible: true })).valid, true);
+  assert.equal(validatePlatformMessage(createPlatformMessage('candidates-update', { candidates: '臺灣' })).valid, false);
+  assert.equal(validatePlatformMessage(createPlatformMessage('candidate-window', { visible: 1 })).valid, false);
+});
+
 test('adapter requires a transport and platform identity', () => {
   assert.throws(() => createPlatformAdapter({ platform: 'ios' }), /send callback/);
   assert.throws(() => createPlatformAdapter({ send() {} }), /platform name/);
