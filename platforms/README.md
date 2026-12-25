@@ -1,0 +1,42 @@
+# Native platform integration
+
+**Status: integration framework / scaffolding. Not yet installable native IMEs.**
+
+The existing PWA and Android host remain supported. Native system-wide input requires a platform adapter that translates OS text-input lifecycle events into the versioned contract in `src/platform-bridge.js`. The language engine remains the source of truth; native shells must not reimplement phonology, dictionaries, ranking, or user-learning policy.
+
+## Platform strategy
+
+| Platform | Native integration | Text lifecycle | Important constraints |
+|---|---|---|---|
+| iOS / iPadOS | UIKit Custom Keyboard Extension (`UIInputViewController`) | `UITextDocumentProxy`, document context, insertion/deletion | Host may disable third-party keyboards; secure fields and phone-number fields reject custom keyboards; limited height; full access is optional and must not be required for offline typing |
+| macOS | InputMethodKit (`IMKInputController`, input method bundle) | marked text, candidates, commit, selection range | Requires macOS host app / input method bundle, signing and user enablement; test across AppKit and supported Electron/Chromium apps |
+| Windows | Text Services Framework (TSF) text service | composition, edit sessions, candidate UI, focus/document manager | COM lifecycle, apartment/threading and edit-session rules; sign and package architecture-specific binaries |
+| Linux | IBus engine first; Fcitx5 adapter | D-Bus engine lifecycle, surrounding text, commit and preedit | Distribution-specific packaging; test IBus and Fcitx5 separately, including Wayland and X11 |
+
+## Shared contract
+
+- Protocol: `ime-tw.host`, version 1.
+- Implementation and validation: `src/platform-bridge.js`.
+- Messages are JSON-compatible envelopes with `protocol`, `version`, `type`, and `payload`.
+- Native → engine messages include key/text/spacebar, candidate selection, focus/blur, language and secure-field state.
+- Engine → native messages include composition/marked-text updates, candidate-list/window updates, commit, deletion and caret movement.
+- Composition updates are not commits. Native hosts must commit only on an explicit commit message.
+- A secure-field event must immediately disable personalized learning and must not persist composing text.
+- Host capability negotiation is required; do not assume marked text, surrounding-text access, candidate windows, or full access.
+- No key logging, telemetry, or network dependency is permitted for keystroke processing.
+
+## Native projects
+
+Each platform directory documents its entry point, lifecycle mapping, build requirements, and validation checklist. The directories are intentionally marked as scaffolding until native project files are built and exercised on their target OS.
+
+## Recommended implementation order
+
+1. **macOS and Linux desktop adapters**: fastest route to validate physical keyboard, composition, candidate navigation, and shared engine lifecycle.
+2. **Windows TSF**: implement a native COM text service and verify edit-session correctness.
+3. **iOS keyboard extension**: implement a compact UIKit keyboard, container app settings, App Group configuration, and extension-safe offline assets.
+
+This order is a delivery recommendation, not a claim that the later platforms are less important.
+
+## Build and test status
+
+Run `npm test` for the shared contract tests. Native builds are not yet configured because this repository currently has no Xcode project, Windows TSF solution, or Linux IBus/Fcitx5 package. Native builds and real system-wide typing must be added to CI and verified on matching operating systems before a platform is marked supported.

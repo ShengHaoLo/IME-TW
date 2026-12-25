@@ -5,6 +5,7 @@ on:
     branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'test/**']
     paths:
       - 'src/**'
+      - 'platforms/**'
       - 'test/**'
       - 'data/**'
       - 'tools/build-font.py'
@@ -15,6 +16,7 @@ on:
     branches: [vigilant-adventure, main]
     paths:
       - 'src/**'
+      - 'platforms/**'
       - 'test/**'
       - 'data/**'
       - 'tools/build-font.py'
