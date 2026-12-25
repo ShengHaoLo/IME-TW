@@ -137,3 +137,27 @@ test('cleanup removes listeners and cancels pending long-press timer', () => {
   assert.equal(f.timers.size, 0);
   for (const handlers of f.list.listeners.values()) assert.equal(handlers.size, 0);
 });
+
+test('candidate identity is re-resolved after a list refresh during the press', () => {
+  const f = fixture();
+  const li = candidate('爸');
+  f.list.pressed = li;
+  f.list.dispatch('pointerdown', { target: { closest: () => li }, timeStamp: 0 });
+  f.state.cands = [{ text: '爹' }, { text: '爸' }];
+  f.list.dispatch('pointerup', { target: { closest: () => li }, timeStamp: 60 });
+  assert.deepEqual(f.calls.commits, [1]);
+  f.cleanup();
+});
+
+test('suggestion tap dispatches the matching suggestion when composition is empty', () => {
+  const f = fixture();
+  f.state.buffer = '';
+  f.state.cands = [];
+  f.state.sugg = [{ text: '早安' }];
+  const li = candidate('早安', 'sugg');
+  f.list.pressed = li;
+  f.list.dispatch('pointerdown', { target: { closest: () => li }, timeStamp: 0 });
+  f.list.dispatch('pointerup', { target: { closest: () => li }, timeStamp: 60 });
+  assert.deepEqual(f.calls.suggestions, ['早安']);
+  f.cleanup();
+});
