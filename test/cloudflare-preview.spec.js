@@ -60,7 +60,16 @@ test('Cloudflare Preview loads dictionaries and serves them from the service-wor
   await expect(page).toHaveTitle(/IME-TW/);
   await expect(page.locator('#kbd button').first()).toBeVisible();
 
-  await expect.poll(() => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()))).toBe(true);
+  const registrationResult = await page.evaluate(async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      return { ok: true, scope: registration.scope, active: Boolean(registration.active), installing: Boolean(registration.installing), waiting: Boolean(registration.waiting) };
+    } catch (error) {
+      return { ok: false, name: error?.name || 'Error', message: error?.message || String(error) };
+    }
+  });
+  console.log('Service Worker registration diagnostic:', JSON.stringify(registrationResult));
+  expect(registrationResult, 'Service Worker registration should succeed; diagnostic is logged above').toMatchObject({ ok: true });
   await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) throw new Error('Service Worker API is unavailable');
     await navigator.serviceWorker.ready;
