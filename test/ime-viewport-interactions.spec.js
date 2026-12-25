@@ -634,3 +634,32 @@ test('supplementary CJK candidate fallback fonts load locally', async ({ page })
   expect(result.loaded).toBeGreaterThan(0);
   expect(result.checked).toBe(true);
 });
+
+
+test('candidate details stay hidden until a candidate is actively inspected', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const detail = page.locator('#candidate-detail');
+  await expect(detail).toBeHidden();
+  await page.locator('#cands li').first().hover();
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('語言');
+  await page.locator('#kbd .key[data-key="a"]').click();
+  await expect(detail).toBeHidden();
+});
+
+test('candidate long press shows metadata without committing or opening native context actions', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const first = page.locator('#cands li').first();
+  const box = await first.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#candidate-detail')).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toContainText('tai5');
+  await expect(page.locator('#candidate-detail')).toBeVisible();
+});

@@ -58,6 +58,8 @@ const state = {
   glideCands: null, // candidates from glide alternatives, while buffer === glideFor
   candidatePage: false,
   candidateWordOnly: false,
+  candidateDetailIndex: null,
+  candidateDetailVisible: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -243,6 +245,8 @@ function syncComposingText() {
 }
 
 function refresh() {
+  state.candidateDetailIndex = null;
+  state.candidateDetailVisible = false;
   // Update the host composing span only when its text actually changes.
   // Avoid duplicate InputConnection transactions during UI-only renders.
   syncComposingText();
@@ -283,6 +287,39 @@ function suggest() {
   }
   if (state.on) predictNext(before, dicts, activeOrder()).forEach(add);
   return out.slice(0, 10);
+}
+
+function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg) {
+  const panel = $('candidate-detail');
+  if (!panel) return;
+  const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
+  panel.replaceChildren();
+  panel.hidden = !candidate;
+  if (!candidate) return;
+  const languages = (candidate.langs || []).map((code) => LANG_NAME[code] || code);
+  const addLine = (label, value) => {
+    if (!value) return;
+    const line = document.createElement('span');
+    line.className = 'candidate-detail-line';
+    const strong = document.createElement('b');
+    strong.textContent = label;
+    const text = document.createElement('span');
+    text.textContent = value;
+    line.append(strong, text);
+    panel.append(line);
+  };
+  addLine('語言', languages.join('、'));
+  addLine('讀音', candidate.latin || '');
+  addLine('腔調', candidate.dialect || '');
+  addLine('來源', candidate.src || '');
+}
+
+function showCandidateDetail(index) {
+  const source = state.buffer ? state.cands : state.sugg;
+  if (!source[index]) return;
+  state.candidateDetailIndex = index;
+  state.candidateDetailVisible = true;
+  renderCandidateDetail(source);
 }
 
 function render() {
@@ -333,9 +370,13 @@ function render() {
     else if (i === state.sel) li.className = 'sel';
     li.dataset.index = i;
     li.dataset.kind = state.buffer ? 'cand' : 'sugg';
+    li.dataset.languages = (c.langs || []).join(',');
+    li.dataset.reading = c.latin || '';
+    li.dataset.source = c.src || '';
     return li;
   }));
   list.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  renderCandidateDetail(shown);
   updateSpaceLanguageLabel();
   const all = $('candidate-all');
   if (all) {
@@ -386,8 +427,26 @@ function setupCandidateStrip() {
     momentum = { raf: requestAnimationFrame(step), velocity: v };
   };
   const clearPressed = () => list.querySelector('.pressed')?.classList.remove('pressed');
+  let detailTimer = null;
+  let detailShownForPress = false;
+  const clearDetailTimer = () => { if (detailTimer) { clearTimeout(detailTimer); detailTimer = null; } };
+  list.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const li = e.target.closest?.('li[data-index]');
+    if (li) showCandidateDetail(Number(li.dataset.index));
+  });
+  list.addEventListener('pointerleave', () => {
+    if (state.candidateDetailVisible && state.candidateDetailIndex !== state.sel) {
+      state.candidateDetailVisible = false;
+      state.candidateDetailIndex = null;
+      renderCandidateDetail();
+    }
+  });
   list.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // keep focus/caret in the textarea
+    e.stopPropagation();
+    clearDetailTimer();
+    detailShownForPress = false;
     if (drag) return; // one finger owns the gesture
     const stoppedMomentum = Boolean(momentum);
     stopMomentum();
@@ -403,12 +462,21 @@ function setupCandidateStrip() {
       samples: [{ x: e.clientX, t: e.timeStamp }],
     };
     capture(list, e);
-    if (li && !stoppedMomentum) li.classList.add('pressed');
+    if (li && !stoppedMomentum) {
+      li.classList.add('pressed');
+      detailTimer = setTimeout(() => {
+        if (drag?.id === e.pointerId && !drag.scrolling) {
+          detailShownForPress = true;
+          showCandidateDetail(index);
+        }
+      }, 420);
+    }
   });
   list.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.samples.push({ x: e.clientX, t: e.timeStamp });
     if (drag.samples.length > 20) drag.samples.shift();
+    if (isScrollDrag(drag, { x: e.clientX, y: e.clientY })) clearDetailTimer();
     if (!drag.scrolling && isScrollDrag(drag, { x: e.clientX, y: e.clientY })) {
       drag.scrolling = true;
       clearPressed();
@@ -419,6 +487,7 @@ function setupCandidateStrip() {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
+    clearDetailTimer();
     clearPressed();
     if (cancelled) return;
     if (d.scrolling) {
@@ -427,6 +496,7 @@ function setupCandidateStrip() {
       return; // a swipe never commits
     }
     if (d.stoppedMomentum) return; // that touch only stopped the strip
+    if (detailShownForPress) { detailShownForPress = false; return; }
     if (d.index < 0 || !isTap(d, { x: e.clientX, y: e.clientY, t: e.timeStamp },
                                d.mouse ? { minDuration: 0 } : {})) return;
     // Candidates may have re-rendered mid-press (dictionary load);
@@ -445,9 +515,17 @@ function setupCandidateStrip() {
   };
   list.addEventListener('pointerup', (e) => finish(e, false));
   list.addEventListener('pointercancel', (e) => finish(e, true));
-  list.addEventListener('contextmenu', (e) => e.preventDefault());
+  list.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); });
+  list.addEventListener('selectstart', (e) => e.preventDefault());
+  list.addEventListener('dragstart', (e) => e.preventDefault());
 }
 setupCandidateStrip();
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest?.('#candidate-strip, #candidate-page')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener('selectstart', (e) => {
+  if (e.target.closest?.('#candidate-strip, #candidate-page')) e.preventDefault();
+}, true);
 $('function-menu')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(); });
 $('function-settings')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openSettings(); });
 $('function-clipboard')?.addEventListener('click', () => {
@@ -1073,13 +1151,19 @@ function moveSelection(d) {
       const current = visible.indexOf(state.sel);
       const position = Math.max(0, Math.min(visible.length - 1, (current < 0 ? 0 : current) + d));
       state.sel = visible[position];
+      state.candidateDetailIndex = state.sel;
+      state.candidateDetailVisible = true;
       render();
     }
   } else if (state.on && state.buffer && state.cands.length > 1) {
     state.sel = Math.max(0, Math.min(state.cands.length - 1, state.sel + d));
+    state.candidateDetailIndex = state.sel;
+    state.candidateDetailVisible = true;
     render();
   } else if (!state.buffer && state.candidatePage && state.sugg.length > 1) {
     state.sel = Math.max(0, Math.min(state.sugg.length - 1, state.sel + d));
+    state.candidateDetailIndex = state.sel;
+    state.candidateDetailVisible = true;
     render();
   } else if (!state.buffer) moveCaret(d);
 }
