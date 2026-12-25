@@ -2,7 +2,7 @@ name: JavaScript and font validation
 
 on:
   push:
-    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'refactor/**', 'test/**']
+    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'refactor/**', 'test/**', 'chore/**']
     paths:
       - 'src/**'
       - 'platforms/**'
@@ -11,9 +11,17 @@ on:
       - 'tools/build-font.py'
       - 'style.css'
       - 'package.json'
+      - 'wrangler.jsonc'
+      - 'scripts/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'privacy.html'
+      - 'licenses.html'
+      - 'icons/**'
       - '.github/workflows/ci.yml'
   pull_request:
-    branches: [vigilant-adventure, main]
+    branches: [vigilant-adventure, main, 'refactor/**']
     paths:
       - 'src/**'
       - 'platforms/**'
@@ -22,6 +30,14 @@ on:
       - 'tools/build-font.py'
       - 'style.css'
       - 'package.json'
+      - 'wrangler.jsonc'
+      - 'scripts/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'privacy.html'
+      - 'licenses.html'
+      - 'icons/**'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -29,7 +45,7 @@ permissions:
 
 jobs:
   node-tests:
-    name: Node.js ${{ matrix.node-version }} regression
+    name: Node.js \${{ matrix.node-version }} regression
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -39,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: \${{ matrix.node-version }}
       - name: Run regression suite
         run: npm test
 
@@ -55,3 +71,28 @@ jobs:
         run: python -m pip install fonttools brotli
       - name: Verify embedded Bopomofo, tone and IPA glyph coverage
         run: python tools/build-font.py --check style.css
+
+  cloudflare-assets:
+    name: Cloudflare runtime-only static asset bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build allowlisted runtime assets
+        run: npm run build:cloudflare
+      - name: Verify runtime bundle and reject repository internals
+        run: |
+          test -f dist/index.html
+          test -f dist/src/app.js
+          test -f dist/data/freq.tsv
+          test -f dist/data/cmn.tsv
+          test -f dist/manifest.webmanifest
+          test -f dist/_headers
+          test ! -e dist/test
+          test ! -e dist/tools
+          test ! -e dist/docs
+          test ! -e dist/.github
+          test ! -e dist/README.md
+          test ! -e dist/package.json
