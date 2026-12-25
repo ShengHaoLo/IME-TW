@@ -33,7 +33,7 @@ test('Android keyboard top band switches between options and candidates', async 
 test('Dachen spacebar supplies first tone before committing candidates and labels active dialect', async () => {
   const app = await read('../src/app.js');
   assert.match(app, /state\.kbd === 'dachen' && state\.buffer/);
-  assert.ok(app.includes('const hasTone = /[ˊˇˋ˫˪˙]/u.test(state.buffer);'));
+  assert.match(app, /hasExplicitTone: \/\[ˊˇˋ˫˪˙\]\/u\.test\(state\.buffer\)/);
   assert.match(app, /if \(!hasTone && !state\.dachenToneEntered\)/);
   assert.match(app, /state\.dachenToneEntered = true/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
@@ -102,7 +102,7 @@ test('Dachen key cycles and spacebar swipes arm candidate selection without comm
   assert.match(app, /state\.spacebarSelectionArmed = true;\s*refresh\(\);/);
   assert.match(app, /wasSliding && steps !== 0 && state\.kbd === 'dachen' && state\.buffer/);
   assert.match(app, /selectionArmed: state\.spacebarSelectionArmed/);
-  assert.match(app, /data-spacebar-selection-armed/);
+  assert.match(app, /dataset\.spacebarSelectionArmed/);
   assert.match(helper, /selectionArmed \? 'commit' : 'first-tone'/);
   assert.match(app, /state\.spacebarSelectionArmed = false/);
 });
