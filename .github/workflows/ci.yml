@@ -19,6 +19,8 @@ on:
       - 'privacy.html'
       - 'licenses.html'
       - 'icons/**'
+      - 'test/**'
+      - 'playwright.cloudflare.config.js'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [vigilant-adventure, main, 'refactor/**']
@@ -38,6 +40,8 @@ on:
       - 'privacy.html'
       - 'licenses.html'
       - 'icons/**'
+      - 'test/**'
+      - 'playwright.cloudflare.config.js'
       - '.github/workflows/ci.yml'
 
 permissions:
