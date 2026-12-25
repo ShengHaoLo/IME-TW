@@ -36,7 +36,6 @@ const state = {
   order: [...LANGS],
   on: true,       // conversion on/off
   get buffer() { return compositionState.buffer; },
-  set buffer(value) { compositionState.setBuffer(value); },
   get dachenToneEntered() { return compositionState.toneEntered; },
   get spacebarSelectionArmed() { return compositionState.selectionArmed; },
   cands: [],
@@ -192,7 +191,7 @@ function emit(text) {
 }
 
 function retract(len, direct) {
-  if (!direct) { state.buffer = state.buffer.slice(0, -len); refresh(); } else if (IME) {
+  if (!direct) { compositionState.setBuffer(state.buffer.slice(0, -len)); refresh(); } else if (IME) {
     for (let i = 0; i < len; i++) IME.deleteBefore();
   } else {
     const s = pad.selectionStart;
@@ -636,7 +635,7 @@ function commit(i = state.sel) {
     if (c.langs.length) learnWord(c.text);
     insert(outText(c));
   }
-  state.buffer = '';
+  compositionState.setBuffer('');
   refresh();
 }
 
@@ -666,7 +665,7 @@ function commitRaw() {
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   if (state.buffer) insert(state.buffer);
-  state.buffer = '';
+  compositionState.setBuffer('');
   refresh();
 }
 
@@ -722,12 +721,12 @@ function press(key) {
   const n = state.cands.length;
   switch (key) {
     case 'Backspace':
-      state.buffer = graphemes(state.buffer).slice(0, -1).join('');
+      compositionState.setBuffer(graphemes(state.buffer).slice(0, -1).join(''));
       refresh();
       return true;
     case 'Escape':
       // Escape cancels rather than commits the host editor's composing span.
-      state.buffer = ''; refresh(); return true;
+      compositionState.setBuffer(''); refresh(); return true;
     case 'Enter': commitRaw(); return true;
     case ' ': commit(); return true;
     case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
@@ -835,7 +834,7 @@ const tapSymbol = (c) => {
     compositionState.setToneEntered(false);
     const from = r.from || r.key;
     if (state.buffer.endsWith(from)) {
-      state.buffer = state.buffer.slice(0, -from.length) + r.target;
+      compositionState.setBuffer(state.buffer.slice(0, -from.length) + r.target);
       compositionState.setSelectionArmed(true);
       refresh();
     }
@@ -1441,7 +1440,7 @@ function setActive(lang, on) {
 window.__imeResetComposition = () => {
   compositionState.setToneEntered(false);
   compositionState.setSelectionArmed(false);
-  state.buffer = '';
+  compositionState.setBuffer('');
   state.cycle = null;
   refresh();
 };
@@ -1454,7 +1453,7 @@ window.__imeSetSensitive = (on) => {
   compositionState.setSelectionArmed(false);
   lastWord = '';
   prevWord2 = '';
-  state.buffer = '';
+  compositionState.setBuffer('');
   state.cycle = null;
   document.body.classList.toggle('sensitive-field', next);
   refresh();
@@ -1920,7 +1919,7 @@ document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListe
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
-$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; compositionState.setToneEntered(false); state.cycle = null; refresh(); pad.focus(); });
+$('clear').addEventListener('click', () => { pad.value = ''; compositionState.setBuffer(''); compositionState.setToneEntered(false); state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
 $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
