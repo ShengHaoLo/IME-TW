@@ -53,3 +53,12 @@ This order is a delivery recommendation, not a claim that the later platforms ar
 ## Build and test status
 
 Run `npm test` for bridge, session-controller, and engine-service contract tests. Native builds are not yet configured because this repository currently has no Xcode project, Windows TSF solution, or Linux IBus/Fcitx5 package. Native builds and real system-wide typing must be added to CI and verified on matching operating systems before a platform is marked supported.
+
+
+## Composition state boundary
+
+The shared application shell now delegates the composing buffer and its two Dachen interaction flags (implicit first-tone entered, candidate-selection armed) to `src/composition-state.js`.
+
+The module exposes validated state operations and immutable snapshots. It deliberately does not interpret key sequences, normalize phonology, rank candidates, render UI, persist user data, or call native APIs. The web/Android shell currently adapts the existing UI-facing `state` getters to this module, so this is an incremental ownership extraction rather than a full event-handler rewrite.
+
+Native session adapters remain responsible for translating each operating system's text lifecycle and key events into the shared composition semantics. The module does not itself provide an OS text-input implementation.
