@@ -60,6 +60,7 @@ const state = {
   candidateWordOnly: false,
   candidateDetailIndex: null,
   candidateDetailVisible: false,
+  candidateDetailPinned: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -247,6 +248,7 @@ function syncComposingText() {
 function refresh() {
   state.candidateDetailIndex = null;
   state.candidateDetailVisible = false;
+  state.candidateDetailPinned = false;
   // Update the host composing span only when its text actually changes.
   // Avoid duplicate InputConnection transactions during UI-only renders.
   syncComposingText();
@@ -315,11 +317,12 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   addLine('來源', candidate.src || '');
 }
 
-function showCandidateDetail(index) {
+function showCandidateDetail(index, pinned = false) {
   const source = state.buffer ? state.cands : state.sugg;
   if (!source[index]) return;
   state.candidateDetailIndex = index;
   state.candidateDetailVisible = true;
+  state.candidateDetailPinned = pinned;
   renderCandidateDetail(source);
 }
 
@@ -438,6 +441,7 @@ function setupCandidateStrip() {
   });
   list.addEventListener('pointerleave', () => {
     if (state.candidateDetailVisible && state.candidateDetailIndex !== state.sel) {
+      if (state.candidateDetailPinned) return;
       state.candidateDetailVisible = false;
       state.candidateDetailIndex = null;
       renderCandidateDetail();
@@ -468,7 +472,7 @@ function setupCandidateStrip() {
       detailTimer = setTimeout(() => {
         if (drag?.id === e.pointerId && !drag.scrolling) {
           detailShownForPress = true;
-          showCandidateDetail(index);
+          showCandidateDetail(index, true);
         }
       }, 420);
     }
