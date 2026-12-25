@@ -52,6 +52,16 @@ test('validates native candidate-window and marked-text responses', () => {
   assert.equal(validatePlatformMessage(createPlatformMessage('candidate-window', { visible: 1 })).valid, false);
 });
 
+test('rejects invalid initialization, language, caret and spacebar payloads', () => {
+  assert.equal(validatePlatformMessage(createPlatformMessage('initialize', { platform: 'ios', settings: [] })).valid, false);
+  assert.equal(validatePlatformMessage(createPlatformMessage('set-language', { language: 7 })).valid, false);
+  assert.equal(validatePlatformMessage(createPlatformMessage('move-caret', { delta: 0.5 })).valid, false);
+  assert.equal(validatePlatformMessage(createPlatformMessage('spacebar', { gesture: 'unknown' })).valid, false);
+  assert.equal(validatePlatformMessage(createPlatformMessage('candidates-update', {
+    candidates: [{ value: 'not-text' }],
+  })).valid, false);
+});
+
 test('adapter requires a transport and platform identity', () => {
   assert.throws(() => createPlatformAdapter({ platform: 'ios' }), /send callback/);
   assert.throws(() => createPlatformAdapter({ send() {} }), /platform name/);
