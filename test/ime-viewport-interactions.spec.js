@@ -607,3 +607,17 @@ test('Dachen spacebar swipe arms candidate selection and requires a separate tap
   await page.mouse.up();
   await expect(page.locator('#buffer')).toBeEmpty();
 });
+
+
+test('capture Unicode code points in the Android tai5 candidate strip for glyph audit', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(2);
+  const candidates = await page.locator('#cands li').allTextContents();
+  const audit = candidates.map(text => ({
+    text: text.trim(),
+    codepoints: [...text.trim()].map(char => 'U+' + char.codePointAt(0).toString(16).toUpperCase()),
+  }));
+  console.log('IME_TW_TAI5_GLYPH_AUDIT ' + JSON.stringify(audit));
+});
