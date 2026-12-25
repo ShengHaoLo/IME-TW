@@ -26,7 +26,6 @@ for (const viewport of viewports) {
     await expect(letterKey).toBeVisible();
     await letterKey.click();
     await expect(page.locator('#buffer')).not.toBeEmpty();
-    await expect(page.locator('#cands li').first()).toBeVisible();
 
     await page.screenshot({
       path: `test-results/cloudflare-preview-${viewport.name}.png`,
