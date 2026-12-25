@@ -34,7 +34,8 @@ test('Dachen spacebar supplies first tone before committing candidates and label
   const app = await read('../src/app.js');
   assert.match(app, /state\.kbd === 'dachen' && state\.buffer/);
   assert.match(app, /hasExplicitTone: \/\[ˊˇˋ˫˪˙\]\/u\.test\(state\.buffer\)/);
-  assert.match(app, /if \(!hasTone && !state\.dachenToneEntered\)/);
+  assert.match(app, /if \(action === 'first-tone'\)/);
+  assert.match(app, /dachenSpacebarAction\(/);
   assert.match(app, /state\.dachenToneEntered = true/);
   assert.doesNotMatch(app, /emit\('ˉ'\)/);
   assert.match(app, /const main = active === 'hak' \? '客語' : active === 'ind' \? '族語'/);
