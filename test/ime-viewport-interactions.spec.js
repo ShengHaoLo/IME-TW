@@ -660,11 +660,18 @@ test('candidate long press shows metadata without committing or opening native c
   await pressDigit(page, '5');
   const first = page.locator('#cands li').first();
   const box = await first.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await first.dispatchEvent('pointerdown', {
+    pointerId: 7, pointerType: 'touch', isPrimary: true,
+    button: 0, buttons: 1, clientX: x, clientY: y,
+  });
   await page.waitForTimeout(500);
   await expect(page.locator('#candidate-detail')).toBeVisible();
-  await page.mouse.up();
+  await first.dispatchEvent('pointerup', {
+    pointerId: 7, pointerType: 'touch', isPrimary: true,
+    button: 0, buttons: 0, clientX: x, clientY: y,
+  });
   await expect(page.locator('#buffer')).toContainText('tai5');
   await expect(page.locator('#candidate-detail')).toBeVisible();
 });
