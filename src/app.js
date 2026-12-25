@@ -188,12 +188,11 @@ function emit(text) {
 }
 
 function retract(len, direct) {
-  if (!direct) { compositionState.setBuffer(state.buffer.slice(0, -len)); refresh(); } else if (IME) {
-    for (let i = 0; i < len; i++) IME.deleteBefore();
+  if (!direct) {
+    compositionState.setBuffer(state.buffer.slice(0, -len));
+    refresh();
   } else {
-    const s = pad.selectionStart;
-    pad.setRangeText('', s - len, s, 'end');
-    pad.dispatchEvent(new Event('input'));
+    hostInput.deleteBackwardUnits(len);
   }
 }
 
@@ -292,7 +291,8 @@ function refresh() {
 function suggest() {
   if (state.sensitive) return []; // never surface learned words in a password field
   const before = hostInput.textBeforeCaret() ?? lastWord;
-  const out = [];  const seen = new Set();
+  const out = [];
+  const seen = new Set();
   const add = (c) => { if (!seen.has(c.text)) { seen.add(c.text); out.push(c); } };
   if (lastWord && before.endsWith(lastWord)) {
     const next = learn.bi[lastWord] || {};
@@ -591,7 +591,8 @@ $('candidate-input')?.addEventListener('click', () => {
 });
 $('candidate-correction')?.addEventListener('click', () => {
   const enabled = store.get('typo') !== false;
-  store.set('typo', !enabled);  $('candidate-correction')?.setAttribute('aria-pressed', String(!enabled));
+  store.set('typo', !enabled);
+  $('candidate-correction')?.setAttribute('aria-pressed', String(!enabled));
   refresh();
 });
 $('candidate-words')?.addEventListener('click', () => {
@@ -891,6 +892,7 @@ function showPopup(btn, base, extraItems = []) {
   popup.style.left = `${Math.max(4, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 4))}px`;
   popup.style.top = `${r.top - h - 6 < 4 ? r.bottom + 6 : r.top - h - 6}px`;
 }
+
 const itemAt = (x, y) => {
   const el = document.elementFromPoint(x, y);
   return popupItems.includes(el) ? el : null;
@@ -1189,7 +1191,8 @@ function moveSelection(d) {
   } else if (!state.buffer) moveCaret(d);
 }
 
-function spaceKey() {  const b = document.createElement('button');
+function spaceKey() {
+  const b = document.createElement('button');
   b.type = 'button';
   b.className = 'key wide';
   const mainLabel = document.createElement('span');
@@ -1488,7 +1491,8 @@ function langLabel(l) {
 }
 
 function renderPriority() {
-  for (const ol of [prioList, prioPop]) {    ol.replaceChildren(...state.order.map((l, i) => {
+  for (const ol of [prioList, prioPop]) {
+    ol.replaceChildren(...state.order.map((l, i) => {
       const li = document.createElement('li');
       const on = !state.off.includes(l);
       li.dataset.lang = l;
@@ -1787,7 +1791,8 @@ async function setInd(code) {
   let d = new Dictionary([]);
   try { d = await loadDictionary('ind', `ind/${code}`); } catch (err) { console.error(err); }
   if (token !== indToken) return; // a newer choice is loading
-  dicts.ind = d;  loading.delete('ind');
+  dicts.ind = d;
+  loading.delete('ind');
   updateHint();
   refresh();
 }
@@ -2086,7 +2091,8 @@ function renderDict() {
   const top = Object.entries(learn.uni).sort((a, b) => b[1] - a[1]).slice(0, 20);
   $('dict-list').replaceChildren(...(top.length ? top.map(([t, n]) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = `${t} ×${n} ✕`;    b.setAttribute('aria-label', `刪除學習詞 ${t}`);
+    b.type = 'button'; b.textContent = `${t} ×${n} ✕`;
+    b.setAttribute('aria-label', `刪除學習詞 ${t}`);
     b.addEventListener('click', () => { delete learn.uni[t]; saveLearn(); renderDict(); });
     return b;
   }) : [Object.assign(document.createElement('span'), { textContent: '（尚無學習資料）' })]));
@@ -2166,3 +2172,5 @@ typoBtn.addEventListener('click', () => {
   refresh();
 });
 $('toggle-autocap').after(typoBtn);
+
+
