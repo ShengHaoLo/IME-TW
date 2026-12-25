@@ -439,14 +439,19 @@ function setupCandidateStrip() {
     const li = e.target.closest?.('li[data-index]');
     if (li) showCandidateDetail(Number(li.dataset.index));
   });
-  list.addEventListener('pointerleave', () => {
-    if (state.candidateDetailVisible) {
-      if (state.candidateDetailPinned) return;
-      state.candidateDetailVisible = false;
-      state.candidateDetailIndex = null;
-      renderCandidateDetail();
-    }
+  const hideTransientCandidateDetail = () => {
+    if (!state.candidateDetailVisible || state.candidateDetailPinned) return;
+    state.candidateDetailVisible = false;
+    state.candidateDetailIndex = null;
+    renderCandidateDetail();
+  };
+  // pointerout is more reliable than pointerleave in embedded WebViews,
+  // especially when the pointer crosses descendants rebuilt during render.
+  list.addEventListener('pointerout', (e) => {
+    if (e.relatedTarget && list.contains(e.relatedTarget)) return;
+    hideTransientCandidateDetail();
   });
+  list.addEventListener('pointerleave', hideTransientCandidateDetail);
   list.addEventListener('pointerdown', (e) => {
     e.preventDefault(); // keep focus/caret in the textarea
     e.stopPropagation();
