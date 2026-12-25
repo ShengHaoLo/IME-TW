@@ -2,7 +2,7 @@ name: JavaScript and font validation
 
 on:
   push:
-    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'test/**']
+    branches: [vigilant-adventure, 'feat/**', 'feature/**', 'fix/**', 'refactor/**', 'test/**']
     paths:
       - 'src/**'
       - 'platforms/**'
