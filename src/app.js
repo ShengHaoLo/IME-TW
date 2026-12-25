@@ -10,7 +10,7 @@ import {
 import { normalizeOrder, normalizeOff } from './settings.js';
 import { HAK_DIALECTS, hakDialect, normalizeHakDialect } from './hakka.js';
 import { isLearningAllowed, buildLearningExport, clearLearningData } from './privacy.js';
-import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
+import { COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
 import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
