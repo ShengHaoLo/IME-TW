@@ -86,7 +86,7 @@ test('implicit Dachen tone metadata reaches candidate refresh without changing b
   const phonology = await read('../src/phonology.js');
   assert.match(app, /import \{ spacebarToneMetadata \} from '\.\/phonology\.js'/);
   assert.match(app, /toneInput = spacebarToneMetadata\(/);
-  assert.match(app, /const ranked = candidates\(state\.buffer, dicts, activeOrder\(\), 40, prefer, candidateOptions\)/);
+  assert.match(app, /const ranked = engineService\.getCandidates\(\{/);\n  assert.match(app, /options: candidateOptions/);
   assert.match(app, /if \(state\.buffer && !state\.dachenToneEntered && state\.glideCands/);
   assert.match(app, /state\.dachenToneEntered = true;\s*refresh\(\);/);
   assert.match(phonology, /category: 'high-level', notation: 'ˉ', source: 'spacebar'/);
