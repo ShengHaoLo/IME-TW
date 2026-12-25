@@ -52,3 +52,44 @@ test('Cloudflare Preview serves local PWA resources', async ({ page }) => {
   expect(resources.find(resource => resource.path === '/manifest.webmanifest').contentType).toMatch(/json|manifest/i);
   expect(resources.find(resource => resource.path === '/style.css').contentType).toMatch(/css/i);
 });
+
+
+test('Cloudflare Preview loads dictionaries and serves them from the service-worker cache offline', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(response?.status()).toBe(200);
+
+  await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) throw new Error('Service Worker API is unavailable');
+    await navigator.serviceWorker.ready;
+  });
+  if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  }
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+  const dictionary = await page.evaluate(async () => {
+    const result = await fetch('/data/freq.tsv');
+    return { status: result.status, body: await result.text() };
+  });
+  expect(dictionary.status).toBe(200);
+  expect(dictionary.body).toContain('\t');
+  await expect.poll(() => page.evaluate(async () => {
+    const keys = await caches.keys();
+    for (const key of keys) {
+      const cache = await caches.open(key);
+      if (await cache.match(new URL('/data/freq.tsv', location.origin))) return true;
+    }
+    return false;
+  })).toBe(true);
+
+  await context.setOffline(true);
+  const offline = await page.evaluate(async () => {
+    const result = await fetch('/data/freq.tsv');
+    return { status: result.status, body: await result.text() };
+  });
+  expect(offline.status).toBe(200);
+  expect(offline.body).toContain('\t');
+  await context.close();
+});

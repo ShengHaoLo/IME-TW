@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -13,6 +13,17 @@ const STATIC_FILES = [
   'licenses.html',
   'icons/icon.svg',
 ];
+export const RUNTIME_DICTIONARIES = [
+  'data/freq.tsv', 'data/nan.tsv', 'data/hak.tsv',
+  'data/hak/nan-sixian.tsv', 'data/hak/hailu.tsv', 'data/hak/dapu.tsv',
+  'data/hak/raoping.tsv', 'data/hak/zhaoan.tsv',
+  'data/cmn.tsv', 'data/eng.tsv',
+  'data/ind/ami.tsv', 'data/ind/tay.tsv', 'data/ind/bnn.tsv', 'data/ind/pwn.tsv',
+  'data/ind/dru.tsv', 'data/ind/pyu.tsv', 'data/ind/tsu.tsv', 'data/ind/xsy.tsv',
+  'data/ind/tao.tsv', 'data/ind/ssf.tsv', 'data/ind/ckv.tsv', 'data/ind/trk.tsv',
+  'data/ind/szy.tsv', 'data/ind/xnb.tsv', 'data/ind/sxr.tsv', 'data/ind/trv.tsv',
+];
+
 const IMPORT_PATTERNS = [
   /\b(?:import|export)\s+(?:[^'"]*?\s+from\s*)?['"](\.{1,2}\/[^'"]+)['"]/g,
   /\bimport\s*\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g,
@@ -68,23 +79,6 @@ async function collectModuleGraph(root, entry) {
   return [...visited].sort();
 }
 
-async function walkFiles(directory) {
-  const files = [];
-  let entries;
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error.code === 'ENOENT') return files;
-    throw error;
-  }
-  for (const entry of entries) {
-    const path = resolve(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await walkFiles(path));
-    else if (entry.isFile()) files.push(path);
-  }
-  return files;
-}
-
 async function copyRelative(root, destination, relativePath) {
   const source = resolve(root, relativePath);
   assertInside(root, source, 'Source asset');
@@ -128,7 +122,7 @@ export async function buildCloudflareAssets({
   destination = resolve(destination);
   assertInside(root, destination, 'Output directory');
 
-  const required = [...STATIC_FILES, 'src/app.js', 'data/freq.tsv'];
+  const required = [...STATIC_FILES, 'src/app.js', ...RUNTIME_DICTIONARIES];
   for (const path of required) {
     if (!(await exists(resolve(root, path)))) throw new Error('Missing required runtime file: ' + path);
   }
@@ -151,14 +145,8 @@ export async function buildCloudflareAssets({
     copied.add(await copyRelative(root, destination, relative(root, absolutePath).split(sep).join('/')));
   }
 
-  const dataFiles = (await walkFiles(resolve(root, 'data')))
-    .filter((path) => path.endsWith('.tsv'))
-    .sort();
-  if (!dataFiles.some((path) => relative(root, path).split(sep).join('/') === 'data/freq.tsv')) {
-    throw new Error('The runtime frequency dictionary data/freq.tsv was not included');
-  }
-  for (const absolutePath of dataFiles) {
-    copied.add(await copyRelative(root, destination, relative(root, absolutePath).split(sep).join('/')));
+  for (const path of RUNTIME_DICTIONARIES) {
+    copied.add(await copyRelative(root, destination, path));
   }
 
   const headersPath = resolve(destination, '_headers');
