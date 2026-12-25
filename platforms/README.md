@@ -34,7 +34,7 @@ The existing PWA and Android host remain supported. Native system-wide input req
 - `src/app.js` (web / Android WebView) now uses the same façade. This prevents native hosts from growing a parallel candidate pipeline.
 - Dictionary loading, persistent user learning, and platform lifecycle are intentionally outside the engine service. A later lifecycle coordinator may compose these pieces, but must not move UI or storage concerns into the engine.
 
-Dependency direction: native host → platform bridge → engine service → shared engine. The browser / Android app can use the engine service directly while retaining its own UI and persistence.
+Intended dependency direction: native host → platform bridge → (future session/controller) → engine service → shared engine. The bridge and service are currently separate tested modules; a native lifecycle coordinator that dispatches validated bridge messages into the service has not yet been implemented. The browser / Android app uses the engine service directly while retaining its own UI and persistence.
 
 ## Native projects
 
