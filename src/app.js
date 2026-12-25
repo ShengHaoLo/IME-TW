@@ -38,9 +38,7 @@ const state = {
   get buffer() { return compositionState.buffer; },
   set buffer(value) { compositionState.setBuffer(value); },
   get dachenToneEntered() { return compositionState.toneEntered; },
-  set dachenToneEntered(value) { compositionState.setToneEntered(value); },
   get spacebarSelectionArmed() { return compositionState.selectionArmed; },
-  set spacebarSelectionArmed(value) { compositionState.setSelectionArmed(value); },
   cands: [],
   sel: 0,
   shift: false,   // on-screen Shift latch (variant cycling)
@@ -179,11 +177,11 @@ const BUFFERABLE = /^[\p{L}\p{M}\p{Sk}0-9'-]/u;
 // Returns true when the text went straight into the text area (needed to undo it when cycling).
 function emit(text) {
   if (state.on && BUFFERABLE.test(text)) {
-    state.spacebarSelectionArmed = false;
+    compositionState.setSelectionArmed(false);
     // First tone is implicit in the TPS/romanisation adapters. If the user
     // continues typing after marking it with space, the next syllable starts
     // a fresh tone state; do not serialize a made-up ˉ character.
-    if (state.dachenToneEntered) state.dachenToneEntered = false;
+    if (state.dachenToneEntered) compositionState.setToneEntered(false);
     compositionState.append(text);
     refresh();
     return false;
@@ -629,8 +627,8 @@ function learnWord(text) {
 }
 
 function commit(i = state.sel) {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   const c = state.cands[i];
@@ -663,8 +661,8 @@ function reorderCandidates(texts, picked) {
 }
 
 function commitRaw() {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.cycle = null;
   doubleTap.reset(); clearPreview();
   if (state.buffer) insert(state.buffer);
@@ -834,11 +832,11 @@ const tapSymbol = (c) => {
   if (r.action === 'convert') {
     // A variant edit changes the composing input, so any implicit tone
     // previously attached to the old syllable must be cleared.
-    state.dachenToneEntered = false;
+    compositionState.setToneEntered(false);
     const from = r.from || r.key;
     if (state.buffer.endsWith(from)) {
       state.buffer = state.buffer.slice(0, -from.length) + r.target;
-      state.spacebarSelectionArmed = true;
+      compositionState.setSelectionArmed(true);
       refresh();
     }
     clearPreview();
@@ -1287,10 +1285,10 @@ function spaceKey() {
         });
         if (action === 'first-tone') {
           // First tone is implicit in language adapters; never write ˉ to buffer.
-          state.dachenToneEntered = true;
+          compositionState.setToneEntered(true);
           refresh();
         } else if (action === 'commit') {
-          state.spacebarSelectionArmed = false;
+          compositionState.setSelectionArmed(false);
           commit();
         } else if (!press(' ')) insert(' ');
       }
@@ -1304,7 +1302,7 @@ function spaceKey() {
     if (wasHeld && drag.li) dragEnd(); // reorder survives even a system cancel
     // A Dachen spacebar swipe arms candidate-select mode, but release never commits.
     if (wasSliding && steps !== 0 && state.kbd === 'dachen' && state.buffer) {
-      state.spacebarSelectionArmed = true;
+      compositionState.setSelectionArmed(true);
       render();
     }
     // Long-press selection remains a separate popup interaction.
@@ -1323,8 +1321,8 @@ function row(...keys) {
 }
 
 function backspace() {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   doubleTap.reset(); clearPreview();
   if (!press('Backspace')) deleteBeforeCaret();
 }
@@ -1412,8 +1410,8 @@ function updateHint() {
 }
 
 function setOrder(list) {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.order = list;
   store.set('order', list);
   renderPriority();
@@ -1423,8 +1421,8 @@ function setOrder(list) {
 }
 
 function setActive(lang, on) {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   const off = new Set(state.off);
   if (on) off.delete(lang); else if (LANGS.length - off.size > 1) off.add(lang);
   state.off = [...off];
@@ -1441,8 +1439,8 @@ function setActive(lang, on) {
 // suggestions and clipboard recording, and drop the learning context so
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.buffer = '';
   state.cycle = null;
   refresh();
@@ -1452,8 +1450,8 @@ window.__imeSetSensitive = (on) => {
   const next = on === true;
   if (next === state.sensitive) return;
   state.sensitive = next;
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   lastWord = '';
   prevWord2 = '';
   state.buffer = '';
@@ -1480,8 +1478,8 @@ window.__imeReloadSettings = () => {
   const glide = bridgeGet('glide');
   if (typeof glide === 'boolean' && glide !== state.glide) setGlide(glide);
   if (order.join() === state.order.join() && off.join() === state.off.join()) return;
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.order = order;
   state.off = off;
   renderPriority();
@@ -1792,8 +1790,8 @@ function setFullwidth(on) {
 let indToken = 0;
 
 async function setInd(code) {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.ind = code;
   store.set('ind', code);
   $('ind-lang').value = code;
@@ -1813,8 +1811,8 @@ async function setInd(code) {
 let hakToken = 0;
 
 async function setHakDialect(id) {
-  state.dachenToneEntered = false;
-  state.spacebarSelectionArmed = false;
+  compositionState.setToneEntered(false);
+  compositionState.setSelectionArmed(false);
   state.hakDialect = normalizeHakDialect(id);
   store.set('hakDialect', state.hakDialect);
   const sel = $('hak-dialect');
@@ -1837,8 +1835,8 @@ async function setHakDialect(id) {
 
 function setKbd(k) {
   if (state.kbd !== k) {
-    state.dachenToneEntered = false;
-    state.spacebarSelectionArmed = false;
+    compositionState.setToneEntered(false);
+    compositionState.setSelectionArmed(false);
   }
   state.kbd = k;
   store.set('kbd', k);
@@ -1922,7 +1920,7 @@ document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListe
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
 $('copy').addEventListener('click', () => navigator.clipboard?.writeText(pad.value));
-$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; state.dachenToneEntered = false; state.cycle = null; refresh(); pad.focus(); });
+$('clear').addEventListener('click', () => { pad.value = ''; state.buffer = ''; compositionState.setToneEntered(false); state.cycle = null; refresh(); pad.focus(); });
 document.addEventListener('pointerdown', (e) => { if (!popup.hidden && !popup.contains(e.target)) hidePopup(); }, true);
 $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
