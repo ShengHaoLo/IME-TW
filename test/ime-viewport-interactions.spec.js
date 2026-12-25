@@ -645,7 +645,8 @@ test('candidate details stay hidden until a candidate is actively inspected', as
   await page.locator('#cands li').first().hover();
   await expect(detail).toBeVisible();
   await expect(detail).toContainText('語言');
-  await page.mouse.move(5, 5);
+  const keyboardKey = await page.locator('#kbd .key[data-key="a"]').boundingBox();
+  await page.mouse.move(keyboardKey.x + keyboardKey.width / 2, keyboardKey.y + keyboardKey.height / 2);
   await expect(detail).toBeHidden();
   await page.locator('#cands li').first().hover();
   await expect(detail).toBeVisible();
@@ -678,5 +679,5 @@ test('supplemental details list every language merged into one lexical candidate
   const detail = page.locator('#candidate-detail');
   await expect(detail).toBeVisible();
   await expect(detail).toContainText('客語');
-  await expect(detail).toContainText('臺灣台語');
+  await expect(detail).toContainText('臺語');
 });
