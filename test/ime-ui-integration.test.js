@@ -101,7 +101,7 @@ test('Dachen key cycles and spacebar swipes arm candidate selection without comm
   const app = await read('../src/app.js');
   const helper = await read('../src/ime-ui.js');
   assert.match(app, /get spacebarSelectionArmed\(\) \{ return compositionState\.selectionArmed; \}/);
-  assert.match(app, /compositionState\.setSelectionArmed\(true\);\s*render\(\);/);
+  assert.match(app, /compositionState\.setSelectionArmed\(true\);\s*refresh\(\);/);
   assert.match(app, /wasSliding && steps !== 0 && state\.kbd === 'dachen' && state\.buffer/);
   assert.match(app, /selectionArmed: state\.spacebarSelectionArmed/);
   assert.match(app, /dataset\.spacebarSelectionArmed/);
