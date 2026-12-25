@@ -56,7 +56,7 @@ function createHarness() {
     capabilities: ['marked-text', 'candidate-window'],
     send: (message) => sent.push(message),
   });
-  return { controller, state, sent, dispatched, committed, queries, contexts, get predictionCalls() { return predictionCalls; } };
+  return { controller, session, state, sent, dispatched, committed, queries, contexts, get predictionCalls() { return predictionCalls; } };
 }
 
 test('requires an engine service, a complete session adapter, transport, and platform', () => {
@@ -118,6 +118,7 @@ test('candidate selection commits only a candidate from the current engine resul
   ]);
   assert.equal(h.sent[0].payload.value, '台灣');
   assert.equal(h.sent.every((message) => message.requestId === 'select-1'), true);
+  assert.equal(h.queries.length, 1, 'selection must use the candidate list that was published to the host');
   assert.equal(h.sent.every((message) => validatePlatformMessage(message).valid), true);
 });
 
@@ -176,4 +177,26 @@ test('focus, language, candidate movement, delete, and cancel are coordinated', 
   assert.equal(h.state.buffer, '');
   assert.equal(h.sent.at(-1).type, 'candidate-window');
   assert.deepEqual(h.sent.at(-1).payload, { visible: false });
+});
+
+
+test('initialization rejects a mismatched platform identity before dispatch', async () => {
+  const h = createHarness();
+  const result = await h.controller.handle(createPlatformMessage('initialize', {
+    platform: 'ios', settings: {},
+  }));
+  assert.equal(result.handled, false);
+  assert.equal(result.error.code, 'platform-mismatch');
+  assert.deepEqual(h.dispatched, []);
+});
+
+test('failed secure-field disable remains fail-closed', async () => {
+  const h = createHarness();
+  await h.controller.handle(createPlatformMessage('secure-field', { secure: true }));
+  h.session.dispatch = () => { throw new Error('host refused secure-state update'); };
+
+  const result = await h.controller.handle(createPlatformMessage('secure-field', { secure: false }));
+
+  assert.equal(result.handled, false);
+  assert.deepEqual(h.controller.getState(), { focused: false, secure: true, initialized: false });
 });
