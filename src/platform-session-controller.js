@@ -9,7 +9,7 @@ import {
 
 const INPUT_TYPES = new Set([
   'initialize', 'key', 'text', 'spacebar', 'candidate-move',
-  'surrounding-text', 'delete-backward', 'move-caret',
+  'surrounding-text',
   'set-language', 'focus', 'blur', 'secure-field', 'cancel',
 ]);
 
