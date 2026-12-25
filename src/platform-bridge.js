@@ -5,9 +5,10 @@ export const PLATFORM_PROTOCOL_VERSION = 1;
 
 const TYPES = new Set([
   'initialize', 'key', 'text', 'spacebar', 'candidate-select',
-  'candidate-move', 'composition-update', 'commit', 'delete-backward',
-  'move-caret', 'set-language', 'focus', 'blur', 'secure-field',
-  'capabilities', 'cancel', 'error',
+  'candidate-move', 'composition-update', 'candidates-update', 'set-marked-text', 'clear-marked-text',
+  'candidate-window', 'surrounding-text', 'request-surrounding-text',
+  'commit', 'delete-backward', 'move-caret', 'set-language', 'focus', 'blur',
+  'secure-field', 'capabilities', 'cancel', 'error',
 ]);
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -49,8 +50,17 @@ export function validatePlatformMessage(message) {
     if (message.type === 'secure-field' && typeof p.secure !== 'boolean') {
       errors.push('secure-field.secure must be boolean');
     }
-    if (message.type === 'composition-update' && !isText(p.text)) {
-      errors.push('composition-update.text must be a string');
+    if (['composition-update', 'set-marked-text'].includes(message.type) && !isText(p.text)) {
+      errors.push(`${message.type}.text must be a string`);
+    }
+    if (message.type === 'candidates-update' && !Array.isArray(p.candidates)) {
+      errors.push('candidates-update.candidates must be an array');
+    }
+    if (message.type === 'candidate-window' && typeof p.visible !== 'boolean') {
+      errors.push('candidate-window.visible must be boolean');
+    }
+    if (message.type === 'surrounding-text' && !isText(p.text)) {
+      errors.push('surrounding-text.text must be a string');
     }
     if (message.type === 'capabilities' && !Array.isArray(p.features)) {
       errors.push('capabilities.features must be an array');
