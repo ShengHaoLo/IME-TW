@@ -69,6 +69,7 @@ export function createPlatformSessionController({
   let initialized = false;
   let lastCandidateBuffer = null;
   let lastCandidates = [];
+  let messageQueue = Promise.resolve();
 
   const context = () => Object.freeze({ platform, focused, secure });
   const emit = async (type, payload, requestId) => {
@@ -102,12 +103,7 @@ export function createPlatformSessionController({
     return { handled: false, error: { code, message } };
   };
 
-  return Object.freeze({
-    getState() {
-      return Object.freeze({ focused, secure, initialized });
-    },
-
-    async handle(message) {
+  const handleMessage = async (message) => {
       const validation = validatePlatformMessage(message);
       if (!validation.valid) {
         return reportError('invalid-message', validation.errors.join('; '), message?.requestId ?? null);
@@ -161,6 +157,16 @@ export function createPlatformSessionController({
       } catch (error) {
         return reportError('session-error', error instanceof Error ? error.message : String(error), requestId);
       }
+  };
+
+  return Object.freeze({
+    getState() {
+      return Object.freeze({ focused, secure, initialized });
+    },
+    handle(message) {
+      const pending = messageQueue.then(() => handleMessage(message), () => handleMessage(message));
+      messageQueue = pending.catch(() => undefined);
+      return pending;
     },
   });
 }
