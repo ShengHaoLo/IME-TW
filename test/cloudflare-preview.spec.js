@@ -54,12 +54,13 @@ test('Cloudflare Preview serves local PWA resources', async ({ page }) => {
 });
 
 
-test('Cloudflare Preview loads dictionaries and serves them from the service-worker cache offline', async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
+test('Cloudflare Preview loads dictionaries and serves them from the service-worker cache offline', async ({ page, context }) => {
   const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
   expect(response?.status()).toBe(200);
+  await expect(page).toHaveTitle(/IME-TW/);
+  await expect(page.locator('#kbd button').first()).toBeVisible();
 
+  await expect.poll(() => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()))).toBe(true);
   await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) throw new Error('Service Worker API is unavailable');
     await navigator.serviceWorker.ready;
@@ -91,5 +92,4 @@ test('Cloudflare Preview loads dictionaries and serves them from the service-wor
   });
   expect(offline.status).toBe(200);
   expect(offline.body).toContain('\t');
-  await context.close();
 });
