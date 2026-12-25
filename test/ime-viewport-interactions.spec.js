@@ -558,3 +558,52 @@ test('expanded candidate overlay remains above keys and accepts independent scro
   await page.locator('#candidate-page').evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect(panel).toBeVisible();
 });
+
+
+test('Dachen repeated-key variant cycle arms the next spacebar tap as candidate selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄅ"]'));
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await page.locator('#kbd .key[data-key="ㄅ"]').click();
+  await expect(page.locator('#buffer')).toHaveText('ㆠ');
+  await expect(page.locator('#buffer')).toHaveAttribute('data-spacebar-selection-armed', 'true');
+  const space = page.locator('#kbd button.key.wide');
+  const box = await space.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(70);
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toBeEmpty();
+});
+
+test('Dachen spacebar swipe arms candidate selection and requires a separate tap to commit', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.body.classList.contains('ime-mode') &&
+    document.querySelector('#kbd .key[data-key="ㄇ"]'));
+  await page.locator('#kbd .key[data-key="ㄇ"]').click();
+  await page.locator('#kbd .key[data-key="ㄚ"]').click();
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(1);
+  const initial = Number(await page.locator('#cands li.sel').getAttribute('data-index'));
+  const box = await page.locator('#kbd button.key.wide').boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 66, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toHaveAttribute('data-spacebar-selection-armed', 'true');
+  const selected = Number(await page.locator('#cands li.sel').getAttribute('data-index'));
+  expect(selected).toBeGreaterThan(initial);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(70);
+  await page.mouse.up();
+  await expect(page.locator('#buffer')).toBeEmpty();
+});

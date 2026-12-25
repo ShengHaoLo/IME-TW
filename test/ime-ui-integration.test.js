@@ -93,3 +93,16 @@ test('implicit Dachen tone metadata reaches candidate refresh without changing b
   assert.doesNotMatch(app, /r\.action === 'emit'/);
   assert.doesNotMatch(app, /vowel\+ㄇ\/ㄋ\/ㄦ for/);
 });
+
+
+test('Dachen key cycles and spacebar swipes arm candidate selection without committing on release', async () => {
+  const app = await read('../src/app.js');
+  const helper = await read('../src/ime-ui.js');
+  assert.match(app, /spacebarSelectionArmed: false/);
+  assert.match(app, /state\.spacebarSelectionArmed = true;\s*refresh\(\);/);
+  assert.match(app, /wasSliding && steps !== 0 && state\.kbd === 'dachen' && state\.buffer/);
+  assert.match(app, /selectionArmed: state\.spacebarSelectionArmed/);
+  assert.match(app, /data-spacebar-selection-armed/);
+  assert.match(helper, /selectionArmed \? 'commit' : 'first-tone'/);
+  assert.match(app, /state\.spacebarSelectionArmed = false/);
+});

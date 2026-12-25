@@ -17,3 +17,11 @@ export function candidateLanguage(candidate, fallbackLanguage, names) {
 export function shouldCommitSpaceTap({ held, sliding, systemPicker, cancelled, heldMs, minDuration, mouse }) {
   return !held && !sliding && !systemPicker && !cancelled && (mouse || heldMs >= minDuration);
 }
+
+// Dachen spacebar is a tone key first; it becomes candidate-select only after
+// a tone, an implicit first-tone event, a completed key cycle, or a swipe.
+// QWERTY and idle keyboards always retain ordinary space insertion.
+export function dachenSpacebarAction({ keyboardMode, composing, hasExplicitTone, firstToneEntered, selectionArmed }) {
+  if (keyboardMode !== 'dachen' || !composing) return 'space';
+  return hasExplicitTone || firstToneEntered || selectionArmed ? 'commit' : 'first-tone';
+}
