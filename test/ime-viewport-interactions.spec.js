@@ -645,6 +645,10 @@ test('candidate details stay hidden until a candidate is actively inspected', as
   await page.locator('#cands li').first().hover();
   await expect(detail).toBeVisible();
   await expect(detail).toContainText('語言');
+  await page.mouse.move(5, 5);
+  await expect(detail).toBeHidden();
+  await page.locator('#cands li').first().hover();
+  await expect(detail).toBeVisible();
   await page.locator('#kbd .key[data-key="a"]').click();
   await expect(detail).toBeHidden();
 });
@@ -662,4 +666,17 @@ test('candidate long press shows metadata without committing or opening native c
   await page.mouse.up();
   await expect(page.locator('#buffer')).toContainText('tai5');
   await expect(page.locator('#candidate-detail')).toBeVisible();
+});
+
+
+test('supplemental details list every language merged into one lexical candidate', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['s', 'u', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  const shared = page.locator('#cands li[data-languages*="hak"][data-languages*="nan"]').filter({ hasText: '水' }).first();
+  await expect(shared).toBeVisible();
+  await shared.hover();
+  const detail = page.locator('#candidate-detail');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('客語');
+  await expect(detail).toContainText('臺灣台語');
 });
