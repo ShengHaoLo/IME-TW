@@ -297,7 +297,7 @@ function refresh() {
     toneEntered: state.dachenToneEntered,
   });
   const candidateOptions = state.sensitive
-    ? { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
+    ? { typo: false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
     : { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
   const ranked = engineService.getCandidates({
     buffer: state.buffer,
@@ -669,7 +669,7 @@ function learnWord(text) {
 }
 
 function commitAtBoundary() {
-  const correction = autoCorrectionIndex(state.cands, state.autoCorrect);
+  const correction = autoCorrectionIndex(state.cands, state.autoCorrect && !state.sensitive);
   commit(correction === null ? state.sel : correction);
 }
 
