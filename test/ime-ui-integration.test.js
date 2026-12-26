@@ -9,7 +9,8 @@ test('IME app wires tested Shift, space, language and top-band helpers', async (
   assert.match(app, /shiftBehavior\(state\.kbd, state\.layer\)/);
   assert.match(app, /candidateLanguage\(candidate, activeOrder\(\)\[0\], LANG_NAME\)/);
   assert.match(app, /shouldCommitSpaceTap\(/);
-  assert.match(app, /classList\.toggle\('is-composing', Boolean\(state\.buffer\)\)/);\n  assert.match(app, /classList\.toggle\('has-suggestions', !state\.buffer && state\.sugg\.length > 0\)/);
+  assert.match(app, /classList\.toggle\('is-composing', Boolean\(state\.buffer\)\)/);
+  assert.match(app, /classList\.toggle\('has-suggestions', !state\.buffer && state\.sugg\.length > 0\)/);
   assert.doesNotMatch(app, /b\.textContent = 'English \(US\)'/);
 });
 
