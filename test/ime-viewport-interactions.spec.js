@@ -986,3 +986,23 @@ test('correction suggestions and conservative auto-correction are separately con
   await expect(page.locator('#toggle-autocorrect')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#toggle-typo')).toHaveAttribute('aria-pressed', 'false');
 });
+
+
+test('typo correction stays a suggestion by default and applies only when opted in', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#pad').focus();
+  await page.keyboard.type('tqi5');
+  await expect(page.locator('#cands')).toContainText('台');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#pad')).toHaveValue('tqi5');
+
+  await page.addInitScript(() => {
+    localStorage.setItem('ime-tw-autoCorrect', JSON.stringify(true));
+  });
+  await page.reload();
+  await page.locator('#pad').focus();
+  await page.keyboard.type('tqi5');
+  await expect(page.locator('#cands')).toContainText('台');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#pad')).toHaveValue('台');
+});
