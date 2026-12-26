@@ -1665,6 +1665,8 @@ function closeLanguagePanel() { languagePanel.hidden = true; }
 function openEmojiPanel() {
   closeSettings();
   closeMenu();
+  state.candidatePage = false;
+  render();
   emojiCategory = 'smileys';
   $('emoji-search').value = '';
   renderEmojiPicker();
