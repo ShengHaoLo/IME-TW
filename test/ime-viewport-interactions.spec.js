@@ -98,6 +98,10 @@ test('web Preview exposes both keyboard layouts and remembers 大千 selection',
   await picker.locator('[data-kbd="dachen"]').click();
   await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
   await expect(picker.locator('[data-kbd="dachen"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#toggle-number-row')).toBeDisabled();
+  await picker.locator('[data-kbd="qwerty"]').click();
+  await expect(page.locator('#toggle-number-row')).toBeEnabled();
+  await picker.locator('[data-kbd="dachen"]').click();
   await page.reload();
   await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
 });
@@ -119,6 +123,7 @@ test('optional QWERTY number row toggles and persists in web Preview', async ({ 
   await toggle.click();
   await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveText('隱藏數字列');
   await page.reload();
   await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
 });
