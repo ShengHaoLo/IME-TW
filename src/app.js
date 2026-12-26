@@ -80,7 +80,9 @@ const state = {
   candidateWordOnly: false,
   candidateDetailIndex: null,
   candidateDetailVisible: false,
-  candidateDetailPinned: false,\n  typoSuggestions: true,\n  autoCorrect: false,
+  candidateDetailPinned: false,
+  typoSuggestions: true,
+  autoCorrect: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -121,7 +123,9 @@ const store = {
   },
 };
 
-try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }\nstate.typoSuggestions = store.get('typo') !== false;\nstate.autoCorrect = store.get('autoCorrect') === true;
+try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }
+state.typoSuggestions = store.get('typo') !== false;
+state.autoCorrect = store.get('autoCorrect') === true;
 state.order = normalizeOrder(store.get('order'), LANGS);
 state.off = normalizeOff(store.get('off'), LANGS);
 // Migrate a keyboard-only order into shared storage so the app screen sees it.
@@ -333,7 +337,8 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) {
-    if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';\n    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
+    if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';
+    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
     return;
   }
   const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
@@ -1405,7 +1410,8 @@ function buildKeyboard() {
   // full-width/half-width policy rather than the phonological Dachen cycler.
   const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
-  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
+  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('
+'); });
   // Open the emoji panel on a completed click, not pointerdown: a finger
   // that starts on this key and drags away must not trigger the panel.
   const emoji = document.createElement('button');
@@ -2033,7 +2039,9 @@ $('toggle-ime').addEventListener('click', (e) => {
 });
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
-$('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));\n$('toggle-typo')?.addEventListener('click', () => setTypoSuggestions(!state.typoSuggestions));\n$('toggle-autocorrect')?.addEventListener('click', () => setAutoCorrect(!state.autoCorrect));
+$('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
+$('toggle-typo')?.addEventListener('click', () => setTypoSuggestions(!state.typoSuggestions));
+$('toggle-autocorrect')?.addEventListener('click', () => setAutoCorrect(!state.autoCorrect));
 document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
