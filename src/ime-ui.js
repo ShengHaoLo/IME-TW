@@ -66,3 +66,17 @@ export function autoCorrectionIndex(candidates, enabled) {
     candidate?.langs?.length > 0 && candidate.typo !== true);
   return corrections.length === 1 && !hasNormalLexical ? corrections[0].index : null;
 }
+
+
+// Keep the raw spelling selected by default when correction is not enabled.
+// With explicit opt-in, select only a unique correction and never override a
+// normal lexical candidate or an ambiguous correction set.
+export function defaultCandidateIndex(candidates, autoCorrect) {
+  const correction = autoCorrectionIndex(candidates, autoCorrect);
+  if (correction !== null) return correction;
+  if (Array.isArray(candidates) && candidates.some((candidate) => candidate?.typo === true)) {
+    const raw = candidates.findIndex((candidate) => candidate?.label === '原樣');
+    if (raw >= 0) return raw;
+  }
+  return 0;
+}
