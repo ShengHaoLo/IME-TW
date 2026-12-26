@@ -22,34 +22,6 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css">
-  <style>
-    /* Keyboard affordances stay above the key grid but below modal panels. */
-    body.ime-mode #candidate-strip { position:relative; z-index:2; gap:4px; }
-    body.ime-mode #candidate-strip #cands { flex:1 1 0; min-width:0; }
-    body.ime-mode #candidate-strip #candidate-expand {
-      position:relative; z-index:3; flex:0 0 44px; width:44px; min-width:44px;
-      height:44px; min-height:44px; margin:0; padding:0; touch-action:manipulation;
-      pointer-events:auto;
-    }
-    body.ime-mode #candidate-page { z-index:20; pointer-events:auto; }
-    body.ime-mode #kbd .emoji-key { min-width:44px; min-height:44px; touch-action:manipulation; }
-    /* Separate phonetic variants from numeric/symbol shortcuts instead of
-       stacking both legends in the same corner. */
-    body.ime-mode #kbd .key .hint {
-      top:3px; left:4px; right:auto; font-size:clamp(.56rem, 1.8vw, .66rem);
-      color:var(--accent); opacity:.92; line-height:1;
-    }
-    body.ime-mode #kbd .key.wide { position:relative; }
-    body.ime-mode #kbd .key.wide .space-tone {
-      position:absolute; top:3px; right:6px; display:block; font-size:.62rem;
-      line-height:1; color:var(--accent); opacity:.92; pointer-events:none;
-    }
-    body.ime-mode #kbd .key.wide .space-tone[hidden] { display:none; }
-    body.ime-mode #kbd .key .secondary-hint {
-      top:3px; right:4px; left:auto; font-size:clamp(.54rem, 1.7vw, .64rem);
-      color:var(--muted); opacity:.92; line-height:1;
-    }
-  </style>
 </head>
 <body>
   <header>
