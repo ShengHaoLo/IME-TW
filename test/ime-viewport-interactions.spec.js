@@ -13,6 +13,8 @@ const bridge = () => {
     getGlide: () => true,
     isSensitive: () => false,
     commit: () => {},
+    setComposingText: (text) => (window.__composingText ||= []).push(text),
+    finishComposingText: () => (window.__composingFinished = true),
     deleteBefore: () => {},
     moveCaret: () => {},
     showInputMethodPicker: () => {},
@@ -118,6 +120,37 @@ test('QWERTY matches Gboard three-letter-row geometry with number hints and comp
     expect(box.width).toBeGreaterThanOrEqual(40);
     expect(box.height).toBeGreaterThanOrEqual(38);
   }
+});
+
+test('Android IME sends the active input code as host composing text', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key[data-key="t"]').click();
+  await page.locator('#kbd .key[data-key="a"]').click();
+  await expect.poll(() => page.evaluate(() => window.__composingText || [])).toEqual(['t', 'ta']);
+});
+
+test('emoji panel does not open when a touch starts on the key and drags away', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const emoji = page.locator('#kbd .emoji-key');
+  const box = await emoji.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 55, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('#emoji-panel')).toBeHidden();
+});
+
+test('candidate expand hit target has a dedicated non-overlapping touch column', async ({ page }) => {
+  await openIme(page, 320, 740);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const list = await page.locator('#cands').boundingBox();
+  const expand = await page.locator('#candidate-expand').boundingBox();
+  expect(expand.width).toBeGreaterThanOrEqual(44);
+  expect(expand.height).toBeGreaterThanOrEqual(44);
+  expect(expand.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  await page.locator('#candidate-expand').click();
+  await expect(page.locator('#candidate-page')).toBeVisible();
 });
 
 test('QWERTY top-row number hints insert digits on long press', async ({ page }) => {
