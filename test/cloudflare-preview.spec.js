@@ -56,7 +56,7 @@ test('Cloudflare Preview serves protected PWA resources and dictionaries', async
   expect(resources.filter(resource => resource.status !== 200).map(resource => resource.path)).toEqual([]);
   expect(resources.find(resource => resource.path === '/manifest.webmanifest').contentType).toMatch(/json|manifest/i);
   expect(resources.find(resource => resource.path === '/style.css').contentType).toMatch(/css/i);
-  expect(resources.find(resource => resource.path === '/data/freq.tsv').body).toContain('\\t');
+  expect(resources.find(resource => resource.path === '/data/freq.tsv').body).toContain('\t');
 
   const serviceWorker = await page.request.get(new URL('/sw.js', process.env.IME_TW_PREVIEW_URL).toString(), { maxRedirects: 0 });
   expect(serviceWorker.status()).toBe(200);
@@ -88,7 +88,7 @@ test.describe('Built runtime bundle offline behavior', () => {
       return { status: response.status, body: await response.text() };
     });
     expect(online.status).toBe(200);
-    expect(online.body).toContain('\\t');
+    expect(online.body).toContain('\t');
 
     await expect.poll(() => page.evaluate(async () => {
       for (const name of await caches.keys()) {
@@ -104,7 +104,7 @@ test.describe('Built runtime bundle offline behavior', () => {
       return { status: response.status, body: await response.text() };
     });
     expect(offline.status).toBe(200);
-    expect(offline.body).toContain('\\t');
+    expect(offline.body).toContain('\t');
     await context.setOffline(false);
   });
 });
