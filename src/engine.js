@@ -418,11 +418,15 @@ export function candidates(buffer, dicts, order = LANGS, limit = 40, prefer = ()
     if ((lang === 'eng' || lang === 'ind') && /^[A-Z]/.test(buffer) && /^[a-z]/.test(text)) text = capitalise(text);
     let c = merged.get(text);
     if (!c) {
-      c = { text, label, src, latin, langs: [] };
+      c = { text, label, src, latin, langs: [], readings: [] };
       merged.set(text, c);
     }
     if (!c.langs.includes(lang)) c.langs.push(lang);
-    if (lang === 'hak') c.dialect = hakDialect(hakDialectId).name;
+    const dialect = lang === 'hak' ? hakDialect(hakDialectId).name : '';
+    if (latin && !c.readings.some((item) => item.lang === lang && item.reading === latin && item.dialect === dialect)) {
+      c.readings.push({ lang, reading: latin, ...(dialect ? { dialect } : {}) });
+    }
+    if (lang === 'hak') c.dialect = dialect;
   };
 
   const bpmfOnly = STD_BPMF.test(buffer) && !/[a-z]/i.test(buffer);
