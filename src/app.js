@@ -1160,14 +1160,17 @@ function updateSpaceLanguageLabel() {
       : '';
   const mainNode = spaceButton.querySelector('.space-language');
   const detailNode = spaceButton.querySelector('.space-detail');
+  const toneNode = spaceButton.querySelector('.space-tone');
   if (mainNode) mainNode.textContent = main;
   if (detailNode) {
     detailNode.textContent = detail;
     detailNode.hidden = !detail;
   }
+  if (toneNode) toneNode.hidden = state.kbd !== 'dachen';
   const label = detail ? `${main}（${detail}）` : main;
   spaceButton.title = resolved.title || label;
-  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}`);
+  const toneHint = state.kbd === 'dachen' ? '；組字時輸入高平／頂平調，未組字時輸入空白' : '';
+  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}${toneHint}`);
 }
 
 // ---- Space bar: tap = space / confirm highlighted candidate; swipe = move the highlight only.
@@ -1212,7 +1215,11 @@ function spaceKey() {
   const detailLabel = document.createElement('small');
   detailLabel.className = 'space-detail';
   detailLabel.hidden = true;
-  b.replaceChildren(mainLabel, detailLabel);
+  const toneLabel = document.createElement('small');
+  toneLabel.className = 'space-tone';
+  toneLabel.textContent = 'ˉ';
+  toneLabel.hidden = state.kbd !== 'dachen';
+  b.replaceChildren(mainLabel, detailLabel, toneLabel);
   spaceButton = b;
   let timer = null;
   let held = false;
