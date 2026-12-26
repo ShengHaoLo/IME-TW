@@ -1358,7 +1358,7 @@ function spaceKey() {
           refresh();
         } else if (action === 'commit') {
           compositionState.setSelectionArmed(false);
-          commit();
+          commitAtBoundary();
         } else if (!press(' ')) insert(' ');
       }
       return;
