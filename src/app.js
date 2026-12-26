@@ -1967,6 +1967,7 @@ function setAutoCorrect(on) {
   state.autoCorrect = on === true;
   store.set('autoCorrect', state.autoCorrect);
   $('toggle-autocorrect')?.setAttribute('aria-pressed', String(state.autoCorrect));
+  refresh();
 }
 function setNumSelect(on) {
   state.numSelect = on === true;
