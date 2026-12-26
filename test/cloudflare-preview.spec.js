@@ -60,6 +60,13 @@ test('Cloudflare Preview loads dictionaries and serves them from the service-wor
   await expect(page).toHaveTitle(/IME-TW/);
   await expect(page.locator('#kbd button').first()).toBeVisible();
 
+  const serviceWorkerHttp = await page.request.get(new URL('/sw.js', process.env.IME_TW_PREVIEW_URL).toString(), { maxRedirects: 0 });
+  console.log('Service Worker HTTP diagnostic:', JSON.stringify({
+    status: serviceWorkerHttp.status(),
+    url: serviceWorkerHttp.url(),
+    location: serviceWorkerHttp.headers()['location'] || null,
+    contentType: serviceWorkerHttp.headers()['content-type'] || null,
+  }));
   const registrationResult = await page.evaluate(async () => {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
