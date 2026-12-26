@@ -60,6 +60,8 @@ for (const [base, variants] of Object.entries(cycles)) {
       await expect(page.locator('#buffer')).toHaveText(variant);
     }
     await key.click();
-    await expect(page.locator('#buffer')).toHaveText(base);
+    // Once the final configured variant is reached, the next tap starts a
+    // fresh base symbol; it must not wrap or replace the terminal variant.
+    await expect(page.locator('#buffer')).toHaveText(`${variants.at(-1)}${base}`);
   });
 }
