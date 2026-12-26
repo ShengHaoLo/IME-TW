@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [cloudflare-assets]
     env:
-      IME_TW_PREVIEW_URL: https://chore-cloudflare-beta-preview-ime-tw.tight-band-1bd9.workers.dev
+      IME_TW_PREVIEW_URL: https://49dc6682-ime-tw.tight-band-1bd9.workers.dev
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
