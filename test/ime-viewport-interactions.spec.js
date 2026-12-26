@@ -907,7 +907,7 @@ test('candidate details occupy a fixed row above candidates without moving the s
   expect(stripAfter.height).toBeCloseTo(stripBefore.height, 0);
   expect(keyboardAfter.y).toBeCloseTo(keyboardBefore.y, 0);
   expect(keyboardAfter.height).toBeCloseTo(keyboardBefore.height, 0);
-  expect(detailAfter.bottom).toBeLessThanOrEqual(stripAfter.y + 1);
+  expect(detailAfter.y + detailAfter.height).toBeLessThanOrEqual(stripAfter.y + 1);
   expect((await first.boundingBox()).height).toBeGreaterThanOrEqual(48);
 });
 
