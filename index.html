@@ -39,6 +39,12 @@
       top:3px; left:4px; right:auto; font-size:clamp(.56rem, 1.8vw, .66rem);
       color:var(--accent); opacity:.92; line-height:1;
     }
+    body.ime-mode #kbd .key.wide { position:relative; }
+    body.ime-mode #kbd .key.wide .space-tone {
+      position:absolute; top:3px; right:6px; display:block; font-size:.62rem;
+      line-height:1; color:var(--accent); opacity:.92; pointer-events:none;
+    }
+    body.ime-mode #kbd .key.wide .space-tone[hidden] { display:none; }
     body.ime-mode #kbd .key .secondary-hint {
       top:3px; right:4px; left:auto; font-size:clamp(.54rem, 1.7vw, .64rem);
       color:var(--muted); opacity:.92; line-height:1;
