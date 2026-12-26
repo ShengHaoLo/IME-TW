@@ -54,3 +54,15 @@ export function candidateReadingGroups(candidate, order = [], names = {}) {
   return [...groups.values()].sort((a, b) =>
     (priority.get(a.code) ?? order.length) - (priority.get(b.code) ?? order.length));
 }
+
+
+// Only auto-apply a correction when the user opted in and exactly one
+// dictionary correction exists with no normal lexical candidate to prefer.
+export function autoCorrectionIndex(candidates, enabled) {
+  if (!enabled || !Array.isArray(candidates)) return null;
+  const corrections = candidates.map((candidate, index) => ({ candidate, index }))
+    .filter(({ candidate }) => candidate?.typo === true);
+  const hasNormalLexical = candidates.some((candidate) =>
+    candidate?.langs?.length > 0 && candidate.typo !== true);
+  return corrections.length === 1 && !hasNormalLexical ? corrections[0].index : null;
+}
