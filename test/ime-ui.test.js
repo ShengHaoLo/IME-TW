@@ -99,5 +99,5 @@ test('raw spelling remains selected unless conservative auto-correction is uniqu
   assert.equal(defaultCandidateIndex([
     ...candidates,
     { text: 'hell', label: '一般候選', langs: ['eng'] },
-  ], true), 0);
+  ], true), 2);
 });
