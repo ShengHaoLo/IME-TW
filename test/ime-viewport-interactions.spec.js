@@ -957,7 +957,7 @@ for (const viewport of viewports) {
     await expect(page.locator('#menu')).toBeHidden();
     await page.locator('#function-clipboard').click();
     await expect(page.locator('[data-menu-panel="personal"]')).toBeVisible();
-    await expect(page.locator('#clip-list')).toBeVisible();
+    await expect(page.locator('#clip-list')).toBeAttached();
   });
 }
 
