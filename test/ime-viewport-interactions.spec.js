@@ -958,14 +958,15 @@ test('function menu is divided into short pages with no duplicate privacy links'
 test('Android IME exposes local next-word predictions after committing a word', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.evaluate(() => { window.__commits = []; window.AndroidIME.commit = (text) => window.__commits.push(text); });
-  for (const ch of 'taiwan') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
-  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
-  await page.locator('#kbd .key.wide').click();
+  for (const ch of 'tai') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const taiCandidate = page.locator('#cands li').filter({ hasText: /^臺/ }).first();
+  await expect(taiCandidate).toBeVisible();
+  await taiCandidate.click();
   await expect(page.locator('body')).toHaveClass(/has-suggestions/);
   await expect(page.locator('#candidate-strip')).toBeVisible();
-  await expect(page.locator('#cands li').first()).toBeVisible();
-  await page.locator('#cands li').first().click();
-  await expect.poll(() => page.evaluate(() => window.__commits.length)).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('#cands')).toContainText('灣');
+  await expect.poll(() => page.evaluate(() => window.__commits.length)).toBeGreaterThan(0);
 });
 
 test('correction suggestions and conservative auto-correction are separately configurable', async ({ page }) => {
