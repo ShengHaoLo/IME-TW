@@ -137,6 +137,7 @@ test('number row routes composing digits to candidate selection when enabled', a
   await page.locator('[data-settings-tab="input"]').click();
   await page.locator('#toggle-numselect').click();
   await page.locator('[data-settings-tab="keyboard"]').click();
+  await page.locator('#settings-close').click();
   for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
   await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
   await page.locator('#kbd .number-row .key[data-key="1"]').click();
@@ -389,8 +390,8 @@ test('settings sheet exposes content instead of collapsing to a short strip', as
 test('spacebar keeps stable geometry with a long Indigenous-language label', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('order', JSON.stringify(['ind', 'hak', 'cmn', 'nan', 'eng']));
-    localStorage.setItem('ind', 'xnb');
+    localStorage.setItem('ime-tw-order', JSON.stringify(['ind', 'hak', 'cmn', 'nan', 'eng']));
+    localStorage.setItem('ime-tw-ind', JSON.stringify('xnb'));
   });
   await page.goto('/');
   const space = page.locator('#kbd .key.wide');
