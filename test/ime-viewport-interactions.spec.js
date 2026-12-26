@@ -381,6 +381,21 @@ test('settings sheet exposes content instead of collapsing to a short strip', as
   await page.locator('#settings-close').click();
 });
 
+test('Dachen tone key exposes mid and bottom level variants on long press', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('#kbd .key[data-key="ˇ"]'));
+  const key = page.locator('#kbd .key[data-key="ˇ"]');
+  await page.mouse.move((await key.boundingBox()).x + 15, (await key.boundingBox()).y + 15);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await expect(page.locator('#popup span').filter({ hasText: /^˫$/ })).toBeVisible();
+  await expect(page.locator('#popup span').filter({ hasText: /^˪$/ })).toBeVisible();
+  await page.mouse.up();
+});
+
 test('Dachen spacebar enters first tone before candidate commit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(bridge);
@@ -390,6 +405,7 @@ test('Dachen spacebar enters first tone before candidate commit', async ({ page 
     document.querySelector('#kbd .key[data-key="ㄅ"]'));
   const space = page.locator('#kbd .key.wide');
   await expect(space).toBeVisible();
+  await expect(space.locator('.space-tone')).toHaveText('ˉ');
   await page.locator('#kbd .key[data-key="ㄅ"]').click();
   await expect(page.locator('#buffer')).toContainText('ㄅ');
   await space.click();
