@@ -19,7 +19,6 @@ on:
       - 'privacy.html'
       - 'licenses.html'
       - 'icons/**'
-      - 'test/**'
       - 'playwright.cloudflare.config.js'
       - '.github/workflows/ci.yml'
   pull_request:
@@ -40,7 +39,6 @@ on:
       - 'privacy.html'
       - 'licenses.html'
       - 'icons/**'
-      - 'test/**'
       - 'playwright.cloudflare.config.js'
       - '.github/workflows/ci.yml'
 
@@ -103,7 +101,7 @@ jobs:
 
   cloudflare-preview-e2e:
     name: Authenticated Cloudflare Preview browser regression
-    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'chore/cloudflare-beta-preview' }}
+    if: ${{ github.ref == 'refs/heads/chore/cloudflare-beta-preview' || (github.event_name == 'pull_request' && github.head_ref == 'chore/cloudflare-beta-preview') }}
     runs-on: ubuntu-latest
     needs: [cloudflare-assets]
     env:
