@@ -46,7 +46,9 @@ test('candidates come from every language, primary first, with badges', () => {
   const find = (buf, order, text) => candidates(buf, dicts, order).find((c) => c.text === text);
 
   const sui = find('sui', ['hak', 'nan', 'cmn'], '水');
-  assert.deepEqual(sui.langs, ['hak', 'nan']);\n  assert.deepEqual(sui.readings.map((item) => item.lang), ['hak', 'nan']);\n  assert.ok(sui.readings.every((item) => item.reading));
+  assert.deepEqual(sui.langs, ['hak', 'nan']);
+  assert.deepEqual(sui.readings.map((item) => item.lang), ['hak', 'nan']);
+  assert.ok(sui.readings.every((item) => item.reading));
   assert.match(sui.src, /教育部/);
   // tone digits and hyphens are ignored; Hokkien readings keep their tone marks
   assert.equal(find('tsui2', ['nan', 'hak', 'cmn'], '水').label, 'tsuí');
