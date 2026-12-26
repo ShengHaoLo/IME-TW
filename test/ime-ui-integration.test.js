@@ -141,3 +141,9 @@ test('auto-correction is opt-in, non-sensitive, and preserves explicit candidate
   assert.match(app, /function commitAtBoundary\(\) \{\s*commit\(state\.sel\);\s*\}/);
   assert.match(app, /typo: false, hakDialect: state\.hakDialect/);
 });
+
+
+test('Android landscape IME reserves height for the compact candidate band and four key rows', async () => {
+  const service = await read('../android/app/src/main/java/org/shenghaolo/imetw/ImeService.kt');
+  assert.match(service, /minimumHeight = \(\(if \(landscape\) 180 else 344\) \* density\)\.toInt\(\)/);
+});
