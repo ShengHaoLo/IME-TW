@@ -933,3 +933,23 @@ test('Dachen Shift swaps primary and secondary key positions and stays active un
   await expect(key.locator('.lbl')).toHaveText('ㄅ');
   await expect(key.locator('.hint')).toHaveText('ㆠ');
 });
+
+
+test('function menu is divided into short pages with no duplicate privacy links', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#function-menu').click();
+  await expect(page.locator('#menu')).toBeVisible();
+  const sheet = await page.locator('#menu .sheet').boundingBox();
+  expect(sheet.height).toBeGreaterThanOrEqual(843);
+  for (const tab of ['language', 'personal', 'text', 'privacy']) {
+    await page.locator('[data-menu-tab="' + tab + '"]').click();
+    await expect(page.locator('[data-menu-panel="' + tab + '"]')).toBeVisible();
+    const active = await page.locator('[data-menu-panel="' + tab + '"]').boundingBox();
+    expect(active.y).toBeGreaterThanOrEqual(0);
+    expect(active.y + active.height).toBeLessThanOrEqual(844);
+  }
+  await page.locator('[data-menu-tab="privacy"]').click();
+  await expect(page.locator('[data-menu-panel="privacy"] a')).toHaveCount(2);
+  await page.locator('#menu-close').click();
+  await expect(page.locator('#menu')).toBeHidden();
+});
