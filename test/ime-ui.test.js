@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
 
 const names = { cmn: '華語', nan: '臺灣台語', hak: '客語', eng: '英語' };
 
@@ -64,4 +64,22 @@ test('candidate readings stay separated by language and follow user priority', (
   assert.deepEqual(groups.map((g) => g.code), ['hak', 'nan', 'cmn']);
   assert.deepEqual(groups[1].readings, ['tâi', 'tài']);
   assert.deepEqual(groups[0].dialects, ['四縣']);
+});
+
+
+test('automatic correction is opt-in and only selects a unique correction without normal lexical candidates', () => {
+  const candidates = [
+    { text: '原樣', langs: [] },
+    { text: 'hello', langs: ['eng'], typo: true },
+  ];
+  assert.equal(autoCorrectionIndex(candidates, false), null);
+  assert.equal(autoCorrectionIndex(candidates, true), 1);
+  assert.equal(autoCorrectionIndex([
+    ...candidates,
+    { text: 'help', langs: ['eng'], typo: true },
+  ], true), null);
+  assert.equal(autoCorrectionIndex([
+    ...candidates,
+    { text: 'hell', langs: ['eng'] },
+  ], true), null);
 });
