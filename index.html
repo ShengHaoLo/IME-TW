@@ -33,6 +33,16 @@
     }
     body.ime-mode #candidate-page { z-index:20; pointer-events:auto; }
     body.ime-mode #kbd .emoji-key { min-width:44px; min-height:44px; touch-action:manipulation; }
+    /* Separate phonetic variants from numeric/symbol shortcuts instead of
+       stacking both legends in the same corner. */
+    body.ime-mode #kbd .key .hint {
+      top:3px; left:4px; right:auto; font-size:clamp(.56rem, 1.8vw, .66rem);
+      color:var(--accent); opacity:.92; line-height:1;
+    }
+    body.ime-mode #kbd .key .secondary-hint {
+      top:3px; right:4px; left:auto; font-size:clamp(.54rem, 1.7vw, .64rem);
+      color:var(--muted); opacity:.92; line-height:1;
+    }
   </style>
 </head>
 <body>
