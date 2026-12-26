@@ -51,6 +51,13 @@
       </nav>
       <div data-settings-panel="keyboard">      <h3>鍵盤與輸出</h3>
       <div class="navrow" id="keyboard-mode-note">Android 系統輸入法清單可分別選擇 QWERTY 或改版大千；網頁版仍可在此切換。</div>
+      <div class="navrow seg" id="keyboard-layout-select" role="group" aria-label="鍵盤配置">
+        <button type="button" data-kbd="qwerty" aria-pressed="true">QWERTY</button>
+        <button type="button" data-kbd="dachen" aria-pressed="false">大千</button>
+      </div>
+      <p class="help">網頁預覽可在此切換鍵盤；Android 原生輸入法則由系統輸入法清單分別選擇 QWERTY 與改版大千。</p>
+      <div class="navrow"><button id="toggle-number-row" type="button" aria-pressed="false">顯示數字列</button></div>
+      <p class="help">數字列預設關閉。組字時依「數字選字 1–9」設定選字；關閉數字選字時可輸入羅馬字聲調數字，未組字時輸入一般數字。</p>
       <div class="navrow seg" role="group" aria-label="輸出文字">
         <button data-out="han" aria-pressed="true">全漢字</button>
         <button data-out="both" aria-pressed="false">漢字＋拼音</button>

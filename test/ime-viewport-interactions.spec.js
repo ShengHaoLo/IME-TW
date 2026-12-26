@@ -13,6 +13,8 @@ const bridge = () => {
     getGlide: () => true,
     isSensitive: () => false,
     commit: () => {},
+    setComposingText: (text) => (window.__composingText ||= []).push(text),
+    finishComposingText: () => (window.__composingFinished = true),
     deleteBefore: () => {},
     moveCaret: () => {},
     showInputMethodPicker: () => {},
@@ -20,6 +22,8 @@ const bridge = () => {
     setOff: () => {},
     setHakDialect: () => {},
     setNumSelect: () => {},
+    getNumberRow: () => false,
+    setNumberRow: (on) => { window.__numberRow = on; },
     setOneHand: () => {},
     setOneHandWidth: () => {},
     setGlide: () => {},
@@ -84,6 +88,77 @@ for (const viewport of viewports) {
   });
 }
 
+test('web Preview exposes both keyboard layouts and remembers 大千 selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  await expect(page.locator('#settings-panel')).toBeVisible();
+  const picker = page.locator('#keyboard-layout-select');
+  await expect(picker).toBeVisible();
+  await picker.locator('[data-kbd="dachen"]').click();
+  await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
+  await expect(picker.locator('[data-kbd="dachen"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#toggle-number-row')).toBeDisabled();
+  await picker.locator('[data-kbd="qwerty"]').click();
+  await expect(page.locator('#toggle-number-row')).toBeEnabled();
+  await picker.locator('[data-kbd="dachen"]').click();
+  await page.reload();
+  await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
+});
+
+test('native Android layout is selected by the system IME service, not the web picker', async ({ page }) => {
+  await openIme(page, 390, 844, 'qwerty');
+  await page.locator('#function-settings').click();
+  await expect(page.locator('#keyboard-layout-select')).toBeHidden();
+  await expect(page.locator('#kbd .key[data-key="q"]')).toBeVisible();
+});
+
+test('optional QWERTY number row toggles and persists in web Preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  const toggle = page.locator('#toggle-number-row');
+  await expect(toggle).toBeVisible();
+  await expect(page.locator('#kbd .number-row')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveText('隱藏數字列');
+  await page.reload();
+  await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
+});
+
+test('number row routes composing digits to candidate selection when enabled', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="keyboard"]').click();
+  await page.locator('#toggle-number-row').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  await page.locator('#toggle-numselect').click();
+  await page.locator('[data-settings-tab="keyboard"]').click();
+  await page.locator('#settings-close').click();
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  await page.locator('#kbd .number-row .key[data-key="1"]').click();
+  await expect(page.locator('#buffer')).toBeEmpty();
+  await expect.poll(() => page.locator('#pad').inputValue()).not.toBe('');
+});
+
+test('apostrophe is directly visible and exposes caret as a long-press variant', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key').filter({ hasText: '?123' }).click();
+  const apostrophe = page.locator('#kbd .key[data-key="' + "'" + '"]');
+  await expect(apostrophe).toBeVisible();
+  await expect(apostrophe.locator('.secondary-hint')).toHaveText('^');
+  const box = await apostrophe.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await expect(page.locator('#popup span').filter({ hasText: /^\^$/ }).first()).toBeVisible();
+  await page.mouse.up();
+});
+
 test('QWERTY matches Gboard three-letter-row geometry with number hints and compact toolbar', async ({ page }) => {
   await openIme(page, 390, 844);
   await expect(page.locator('#kbd .row')).toHaveCount(4);
@@ -97,6 +172,48 @@ test('QWERTY matches Gboard three-letter-row geometry with number hints and comp
     expect(box.width).toBeGreaterThanOrEqual(40);
     expect(box.height).toBeGreaterThanOrEqual(38);
   }
+});
+
+test('Android IME sends the active input code as host composing text', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key[data-key="t"]').click();
+  await page.locator('#kbd .key[data-key="a"]').click();
+  await expect.poll(() => page.evaluate(() => window.__composingText || [])).toEqual(['t', 'ta']);
+});
+
+test('emoji panel does not open when a touch starts on the key and drags away', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const emoji = page.locator('#kbd .emoji-key');
+  const box = await emoji.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 55, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator('#emoji-panel')).toBeHidden();
+});
+
+test('candidate expand hit target has a dedicated non-overlapping touch column', async ({ page }) => {
+  await openIme(page, 320, 740);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const list = await page.locator('#cands').boundingBox();
+  const expand = await page.locator('#candidate-expand').boundingBox();
+  expect(expand.width).toBeGreaterThanOrEqual(44);
+  expect(expand.height).toBeGreaterThanOrEqual(44);
+  expect(expand.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  await page.locator('#candidate-expand').click();
+  await expect(page.locator('#candidate-page')).toBeVisible();
+});
+
+test('QWERTY variant and number hints occupy separate keycap corners', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const key = page.locator('#kbd .key[data-key="q"]');
+  const variant = await key.locator('.hint').boundingBox();
+  const number = await key.locator('.secondary-hint').boundingBox();
+  expect(variant).not.toBeNull();
+  expect(number).not.toBeNull();
+  expect(variant.x + variant.width).toBeLessThan(number.x + 1);
+  expect(Math.abs(variant.y - number.y)).toBeLessThanOrEqual(2);
 });
 
 test('QWERTY top-row number hints insert digits on long press', async ({ page }) => {
@@ -270,6 +387,38 @@ test('settings sheet exposes content instead of collapsing to a short strip', as
   await page.locator('#settings-close').click();
 });
 
+test('spacebar keeps stable geometry with a long Indigenous-language label', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('ime-tw-order', JSON.stringify(['ind', 'hak', 'cmn', 'nan', 'eng']));
+    localStorage.setItem('ime-tw-ind', JSON.stringify('xnb'));
+  });
+  await page.goto('/');
+  const space = page.locator('#kbd .key.wide');
+  await expect(space.locator('.space-language')).toHaveText('族語');
+  await expect(space.locator('.space-detail')).toHaveText('卡那卡那富語');
+  const before = await space.boundingBox();
+  await expect(space.locator('.space-detail')).toBeVisible();
+  const after = await space.boundingBox();
+  expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+});
+
+test('Dachen tone key exposes mid and bottom level variants on long press', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('#kbd .key[data-key="ˇ"]'));
+  const key = page.locator('#kbd .key[data-key="ˇ"]');
+  await page.mouse.move((await key.boundingBox()).x + 15, (await key.boundingBox()).y + 15);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await expect(page.locator('#popup span').filter({ hasText: /^˫$/ })).toBeVisible();
+  await expect(page.locator('#popup span').filter({ hasText: /^˪$/ })).toBeVisible();
+  await page.mouse.up();
+});
+
 test('Dachen spacebar enters first tone before candidate commit', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(bridge);
@@ -279,6 +428,7 @@ test('Dachen spacebar enters first tone before candidate commit', async ({ page 
     document.querySelector('#kbd .key[data-key="ㄅ"]'));
   const space = page.locator('#kbd .key.wide');
   await expect(space).toBeVisible();
+  await expect(space.locator('.space-tone')).toHaveText('ˉ');
   await page.locator('#kbd .key[data-key="ㄅ"]').click();
   await expect(page.locator('#buffer')).toContainText('ㄅ');
   await space.click();

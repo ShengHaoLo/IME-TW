@@ -60,6 +60,7 @@ const state = {
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
   sugg: [],       // next-word suggestions shown while not composing
   numSelect: false, // digit keys 1-9 pick candidates while composing (#20); off by default so tone digits (tai5) keep working
+  numberRow: false, // optional dedicated QWERTY number row
   sensitive: false, // password / no-personalized-learning field: never learn (#22)
   oneHand: 'off',   // one-hand keyboard: 'off' | 'left' | 'right' (#44)
   oneHandWidth: 80, // one-hand width, percent of the full width (#44)
@@ -81,6 +82,7 @@ const bridgeGet = (k) => {
   try {
     if (k === 'hakDialect') return IME?.getHakDialect?.() || null;
     if (k === 'numSelect') { const v = IME?.getNumSelect?.(); return typeof v === 'boolean' ? v : null; }
+    if (k === 'numberRow') { const v = IME?.getNumberRow?.(); return typeof v === 'boolean' ? v : null; }
     if (k === 'oneHand') return IME?.getOneHand?.() || null;
     if (k === 'oneHandWidth') { const v = IME?.getOneHandWidth?.(); return typeof v === 'number' && v > 0 ? v : null; }
     if (k === 'glide') { const v = IME?.getGlide?.(); return typeof v === 'boolean' ? v : null; }
@@ -102,6 +104,7 @@ const store = {
       if (k === 'off') IME?.setOff?.(JSON.stringify(v));
       if (k === 'hakDialect') IME?.setHakDialect?.(v);
       if (k === 'numSelect') IME?.setNumSelect?.(v === true);
+      if (k === 'numberRow') IME?.setNumberRow?.(v === true);
       if (k === 'oneHand') IME?.setOneHand?.(v);
       if (k === 'oneHandWidth') IME?.setOneHandWidth?.(v);
       if (k === 'glide') IME?.setGlide?.(v === true);
@@ -120,8 +123,17 @@ state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
 const imeMode = IME?.getKbdMode?.();
 state.kbd = ['qwerty', 'dachen'].includes(imeMode) ? imeMode : (['qwerty', 'dachen'].includes(store.get('kbd')) ? store.get('kbd') : 'qwerty');
+// Native Android exposes two separately selectable IME services; the web Preview
+// has no native mode bridge, so its settings control selects either layout.
+if (IME) {
+  const layoutPicker = $('keyboard-layout-select');
+  if (layoutPicker) { layoutPicker.hidden = true; layoutPicker.style.display = 'none'; }
+  const modeNote = $('keyboard-mode-note');
+  if (modeNote) modeNote.textContent = 'Android 系統輸入法清單可分別選擇「IME-TW QWERTY」或「IME-TW 改版大千」。';
+}
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
+if (store.get('numberRow') === true) state.numberRow = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
 state.oneHandWidth = normalizeOneHandWidth(store.get('oneHandWidth'));
 state.glide = normalizeGlide(store.get('glide'));
@@ -1148,14 +1160,17 @@ function updateSpaceLanguageLabel() {
       : '';
   const mainNode = spaceButton.querySelector('.space-language');
   const detailNode = spaceButton.querySelector('.space-detail');
+  const toneNode = spaceButton.querySelector('.space-tone');
   if (mainNode) mainNode.textContent = main;
   if (detailNode) {
     detailNode.textContent = detail;
     detailNode.hidden = !detail;
   }
+  if (toneNode) toneNode.hidden = state.kbd !== 'dachen';
   const label = detail ? `${main}（${detail}）` : main;
   spaceButton.title = resolved.title || label;
-  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}`);
+  const toneHint = state.kbd === 'dachen' ? '；組字時輸入高平／頂平調，未組字時輸入空白' : '';
+  spaceButton.setAttribute('aria-label', `空白鍵；目前語言：${label}${toneHint}`);
 }
 
 // ---- Space bar: tap = space / confirm highlighted candidate; swipe = move the highlight only.
@@ -1200,7 +1215,11 @@ function spaceKey() {
   const detailLabel = document.createElement('small');
   detailLabel.className = 'space-detail';
   detailLabel.hidden = true;
-  b.replaceChildren(mainLabel, detailLabel);
+  const toneLabel = document.createElement('small');
+  toneLabel.className = 'space-tone';
+  toneLabel.textContent = 'ˉ';
+  toneLabel.hidden = state.kbd !== 'dachen';
+  b.replaceChildren(mainLabel, detailLabel, toneLabel);
   spaceButton = b;
   let timer = null;
   let held = false;
@@ -1338,7 +1357,18 @@ function buildKeyboard() {
   const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
   const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
-  const emoji = actionKey('😊', 'fn', openEmojiPanel);
+  // Open the emoji panel on a completed click, not pointerdown: a finger
+  // that starts on this key and drags away must not trigger the panel.
+  const emoji = document.createElement('button');
+  emoji.type = 'button';
+  emoji.className = 'key fn emoji-key';
+  emoji.textContent = '😊';
+  emoji.setAttribute('aria-label', '開啟 Emoji 面板');
+  emoji.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openEmojiPanel();
+  });
   const space = spaceKey();
   const back = actionKey('⌫', 'fn', backspace, { repeat: true });
   const bottomRow = (toggleLabel, toggleAction) => row(
@@ -1360,7 +1390,7 @@ function buildKeyboard() {
         ]
       : [
           row(...chars(SYM_ROWS[0], symbolTap)),
-          row(shiftBtn, ...chars(SYM_ROWS[1], symbolTap), back),
+          row(shiftBtn, ...chars(SYM_ROWS[1], symbolTap, {"'": "^"}), back),
         ];
     $('kbd').replaceChildren(
       row(...chars('1234567890')),
@@ -1382,12 +1412,22 @@ function buildKeyboard() {
   const numberHints = Object.fromEntries([...ROWS[1]].map((key, index) => [key, String((index + 1) % 10)]));
   const homeHints = Object.fromEntries([...ROWS[2]].map((key, index) => [key, '@#$_&-+()'[index]]));
   const bottomHints = Object.fromEntries([...ROWS[3]].map((key, index) => [key, `*\"':;!?`[index]]));
-  $('kbd').replaceChildren(
-    row(...chars(ROWS[1], typePlain, numberHints)),
+  const qwertyRows = [];
+  if (state.numberRow) {
+    const numberRow = row(...chars('1234567890', (digit) => {
+      if (state.numSelect && state.buffer && pickByDigit(digit)) return;
+      typePlain(digit);
+    }));
+    numberRow.classList.add('number-row');
+    qwertyRows.push(numberRow);
+  }
+  qwertyRows.push(
+    row(...chars(ROWS[1], typePlain, state.numberRow ? {} : numberHints)),
     row(...chars(ROWS[2], typePlain, homeHints)),
     row(shiftBtn, ...chars(ROWS[3], typePlain, bottomHints), back),
     bottomRow('?123', layer('sym')),
   );
+  $('kbd').replaceChildren(...qwertyRows);
 }
 
 // ---- Settings ----
@@ -1635,6 +1675,8 @@ function closeLanguagePanel() { languagePanel.hidden = true; }
 function openEmojiPanel() {
   closeSettings();
   closeMenu();
+  state.candidatePage = false;
+  render();
   emojiCategory = 'smileys';
   $('emoji-search').value = '';
   renderEmojiPicker();
@@ -1832,6 +1874,11 @@ function setKbd(k) {
   state.layer = 'abc';
   state.cycle = null;
   document.querySelectorAll('[data-kbd]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kbd === k)));
+  const numberRowToggle = $('toggle-number-row');
+  if (numberRowToggle) {
+    numberRowToggle.disabled = k === 'dachen';
+    numberRowToggle.title = k === 'dachen' ? '數字列僅適用 QWERTY 鍵盤' : '';
+  }
   buildKeyboard();
   refresh();
 }
@@ -1848,6 +1895,20 @@ function setNumSelect(on) {
   store.set('numSelect', state.numSelect);
   $('toggle-numselect')?.setAttribute('aria-pressed', String(state.numSelect));
   render();
+}
+
+function setNumberRow(on) {
+  state.numberRow = on === true;
+  store.set('numberRow', state.numberRow);
+  const toggle = $('toggle-number-row');
+  if (toggle) {
+    toggle.setAttribute('aria-pressed', String(state.numberRow));
+    toggle.classList.toggle('active', state.numberRow);
+    toggle.textContent = state.numberRow ? '隱藏數字列' : '顯示數字列';
+    toggle.disabled = state.kbd === 'dachen';
+    toggle.title = state.kbd === 'dachen' ? '數字列僅適用 QWERTY 鍵盤' : '';
+  }
+  buildKeyboard();
 }
 
 // One-hand mode (#44): shrink the composer + keyboard to one side.
@@ -1915,9 +1976,11 @@ $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.querySelectorAll('[data-kbd]').forEach((b) => b.addEventListener('click', () => setKbd(b.dataset.kbd)));
 document.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => setOut(b.dataset.out)));
+$('toggle-number-row')?.addEventListener('click', () => setNumberRow(!state.numberRow));
 setKbd(state.kbd);
 setOut(state.out);
 setNumSelect(state.numSelect);
+setNumberRow(state.numberRow);
 applyOneHand();
 setGlide(state.glide);
 setNative(false);

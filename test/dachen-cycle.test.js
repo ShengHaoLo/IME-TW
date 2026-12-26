@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONSONANT_SEQUENCES, RIME_SEQUENCES, FULLWIDTH, createDoubleTap } from '../src/layout.js';
+import { CONSONANT_SEQUENCES, RIME_SEQUENCES, FULLWIDTH, createDoubleTap, variantsFor } from '../src/layout.js';
 import { resolveSpacebarAction, languageSpacebarLabel, outputCandidate, spacebarToneMetadata } from '../src/phonology.js';
+
+test('Dachen tone key exposes the two additional Taiwanese tone levels in order', () => {
+  assert.deepEqual(variantsFor('ˇ', ['nan', 'cmn']).map((item) => item.text), ['˫', '˪']);
+});
 
 test('all user-specified consonant sequences preserve their exact order', () => {
   assert.deepEqual(CONSONANT_SEQUENCES, {

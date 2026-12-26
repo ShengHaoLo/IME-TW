@@ -81,6 +81,8 @@ open class ImeService : InputMethodService() {
         @JavascriptInterface fun setHakDialect(id: String) = SettingsStore.saveHakDialect(this@ImeService, id)
         @JavascriptInterface fun getNumSelect(): Boolean = SettingsStore.numSelect(this@ImeService)
         @JavascriptInterface fun setNumSelect(on: Boolean) = SettingsStore.saveNumSelect(this@ImeService, on)
+        @JavascriptInterface fun getNumberRow(): Boolean = SettingsStore.numberRow(this@ImeService)
+        @JavascriptInterface fun setNumberRow(on: Boolean) = SettingsStore.saveNumberRow(this@ImeService, on)
         @JavascriptInterface fun getOneHand(): String = SettingsStore.oneHand(this@ImeService)
         @JavascriptInterface fun setOneHand(mode: String) = SettingsStore.saveOneHand(this@ImeService, mode)
         @JavascriptInterface fun getOneHandWidth(): Int = SettingsStore.oneHandWidth(this@ImeService)

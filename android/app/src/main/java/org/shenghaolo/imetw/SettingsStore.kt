@@ -63,6 +63,11 @@ object SettingsStore {
     fun saveNumSelect(ctx: Context, on: Boolean) =
         prefs(ctx).edit().putBoolean("num_select", on).apply()
 
+    // Optional QWERTY number row (#141), shared by both native IME services.
+    fun numberRow(ctx: Context): Boolean = prefs(ctx).getBoolean("number_row", false)
+    fun saveNumberRow(ctx: Context, on: Boolean) =
+        prefs(ctx).edit().putBoolean("number_row", on).apply()
+
     // One-hand keyboard (#44): "off" | "left" | "right", width percent
     // 60-95. Shared with the keyboard menu (src/glide.js normalises too).
     fun oneHand(ctx: Context): String =
