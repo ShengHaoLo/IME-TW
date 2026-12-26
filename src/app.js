@@ -26,7 +26,16 @@ const $ = (id) => document.getElementById(id);
 const pad = $('pad');
 // Android IME shell injects window.AndroidIME (commit/deleteBefore/moveCaret).
 // When present this page is the system keyboard: no pad, text goes to the host app.
-const IME = typeof window !== 'undefined' ? window.AndroidIME : null;
+const androidBridge = typeof window !== 'undefined' ? window.AndroidIME : null;
+// Do not treat a partial Android/browser integration object as the native IME.
+// Browser previews, including Android Chrome, must retain the web layout picker.
+const IME = androidBridge &&
+  typeof androidBridge.commit === 'function' &&
+  typeof androidBridge.setComposingText === 'function' &&
+  typeof androidBridge.finishComposingText === 'function' &&
+  typeof androidBridge.getKbdMode === 'function'
+  ? androidBridge
+  : null;
 const hostInput = createHostTextInputAdapter({
   androidBridge: IME,
   textarea: IME ? null : pad,
