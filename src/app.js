@@ -127,7 +127,7 @@ state.kbd = ['qwerty', 'dachen'].includes(imeMode) ? imeMode : (['qwerty', 'dach
 // has no native mode bridge, so its settings control selects either layout.
 if (IME) {
   const layoutPicker = $('keyboard-layout-select');
-  if (layoutPicker) layoutPicker.hidden = true;
+  if (layoutPicker) { layoutPicker.hidden = true; layoutPicker.style.display = 'none'; }
   const modeNote = $('keyboard-mode-note');
   if (modeNote) modeNote.textContent = 'Android 系統輸入法清單可分別選擇「IME-TW QWERTY」或「IME-TW 改版大千」。';
 }
