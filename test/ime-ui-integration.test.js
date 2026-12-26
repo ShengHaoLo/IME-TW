@@ -9,7 +9,8 @@ test('IME app wires tested Shift, space, language and top-band helpers', async (
   assert.match(app, /shiftBehavior\(state\.kbd, state\.layer\)/);
   assert.match(app, /candidateLanguage\(candidate, activeOrder\(\)\[0\], LANG_NAME\)/);
   assert.match(app, /shouldCommitSpaceTap\(/);
-  assert.match(app, /topBandMode\(state\.buffer\)/);
+  assert.match(app, /classList\.toggle\('is-composing', Boolean\(state\.buffer\)\)/);
+  assert.match(app, /classList\.toggle\('has-suggestions', !state\.buffer && state\.sugg\.length > 0\)/);
   assert.doesNotMatch(app, /b\.textContent = 'English \(US\)'/);
 });
 
@@ -120,4 +121,29 @@ test('HanaMin CJK fallback is embedded, offline, and license-attributed', async 
   assert.ok(licenses.includes('HanaMinB CJK Extension B'));
   assert.ok(licenses.includes('SIL OPEN FONT LICENSE Version 1.1'));
   assert.ok(builder.includes('CJK_VISIBLE_REQUIRED = [0x2725F, 0x29E19]'));
+});
+
+
+test('offline cache includes every shared IME module used by the Android/web shell', async () => {
+  const sw = await read('../sw.js');
+  for (const path of [
+    'src/app.js', 'src/engine.js', 'src/engine-service.js',
+    'src/composition-state.js', 'src/host-text-input.js',
+    'src/ime-ui.js', 'src/phonology.js', 'src/glide.js',
+  ]) assert.ok(sw.includes(path), path + ' must be precached');
+  assert.match(sw, /ime-tw-v24/);
+});
+
+
+test('auto-correction is opt-in, non-sensitive, and preserves explicit candidate selection', async () => {
+  const app = await read('../src/app.js');
+  assert.match(app, /state\.sel = defaultCandidateIndex\(state\.cands, state\.autoCorrect && !state\.sensitive\)/);
+  assert.match(app, /function commitAtBoundary\(\) \{\s*commit\(state\.sel\);\s*\}/);
+  assert.match(app, /typo: false, hakDialect: state\.hakDialect/);
+});
+
+
+test('Android landscape IME reserves height for the compact candidate band and four key rows', async () => {
+  const service = await read('../android/app/src/main/java/org/shenghaolo/imetw/ImeService.kt');
+  assert.match(service, /minimumHeight = \(\(if \(landscape\) 180 else 344\) \* density\)\.toInt\(\)/);
 });

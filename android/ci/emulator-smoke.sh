@@ -116,8 +116,15 @@ snap ime-candidates
 dump ime-ui-composing
 # The unconfirmed romanisation must already be visible in the host EditText,
 # before the candidate is committed (the screenshot captures the underline).
-grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
-echo 'SMOKE PASS: composing text tai5 visible before commit'
+python3 - "$OUT/ime-ui-composing.xml" <<'PY' || fail "composing text tai5 not visible in host input field"
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+field = next((n for n in root.iter('node') if n.attrib.get('resource-id') == 'org.shenghaolo.imetw:id/test_input'), None)
+assert field is not None, 'test_input node missing'
+assert field.attrib.get('text', '') == 'tai5', f"expected actual composing text 'tai5', got {field.attrib.get('text')!r}"
+PY
+echo 'SMOKE PASS: actual composing text tai5 visible before commit'
 # Space uses a deliberate-touch duration floor in the web IME. A zero-distance
 # swipe generates a press/release with enough duration while keeping the
 # pointer stationary; a very short adb tap is intentionally ignored as a graze.
@@ -133,7 +140,14 @@ press_frac 0.50 0.875  # space / commit (bottom row)
 sleep 1
 snap ime-committed
 dump ime-ui-after
-grep -q '台' "$OUT/ime-ui-after.xml" || fail "committed text not found"
+python3 - "$OUT/ime-ui-after.xml" <<'PY' || fail "committed text not found"
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+field = next((n for n in root.iter('node') if n.attrib.get('resource-id') == 'org.shenghaolo.imetw:id/test_input'), None)
+assert field is not None, 'test_input node missing'
+assert '台' in field.attrib.get('text', ''), f"expected committed 台, got {field.attrib.get('text')!r}"
+PY
 echo 'SMOKE PASS: 台 committed into input field'
 # Switch to the separately registered revised Dachen IME and capture its
 # keyboard surface; this verifies both entries can be selected by Android.

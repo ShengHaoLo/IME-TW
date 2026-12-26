@@ -1034,3 +1034,312 @@ body.ime-mode #kbd .key.wide .space-tone {
   line-height:1; color:var(--accent); opacity:.92; pointer-events:none;
 }
 body.ime-mode #kbd .key.wide .space-tone[hidden] { display:none; }
+
+
+/* 2026-12 Android acceptance: the settings page must own the entire IME
+   viewport while open. Keys remain mounted underneath but cannot overlap or
+   intercept any panel controls. */
+body.ime-mode #settings-panel {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:flex;
+  align-items:stretch;
+  justify-content:stretch;
+  margin:0;
+  padding:0;
+  background:var(--bg);
+  pointer-events:auto;
+}
+body.ime-mode #settings-panel[hidden] { display:none; }
+body.ime-mode #settings-panel .settings-sheet {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  min-height:0;
+  max-height:100dvh;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  padding:6px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-shadow:none;
+}
+body.ime-mode #settings-panel .sheet-head,
+body.ime-mode #settings-panel .settings-tabs {
+  position:relative;
+  top:auto;
+  flex:0 0 auto;
+}
+body.ime-mode #settings-panel .sheet-head { min-height:44px; }
+body.ime-mode #settings-panel .sheet-head h2 { display:block; }
+body.ime-mode #settings-panel .settings-tabs { padding:.25rem 0 .55rem; }
+body.ime-mode #settings-panel [data-settings-panel] {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  padding-bottom:1rem;
+}
+body.ime-mode.settings-open #settings-panel .settings-sheet {
+  height:100dvh;
+  max-height:100dvh;
+  min-height:0;
+}
+body.ime-mode.settings-open #settings-panel .help { display:block; }
+
+/* Shift swaps the primary and secondary keycap positions on Dachen only. */
+body.ime-mode #kbd .key.dachen-shifted .lbl {
+  position:absolute;
+  top:3px;
+  left:4px;
+  right:auto;
+  transform:none;
+  max-width:calc(100% - 8px);
+  font-size:clamp(.5rem, 1.8vw, .62rem);
+  font-weight:500;
+  color:var(--muted);
+  opacity:.92;
+}
+body.ime-mode #kbd .key.dachen-shifted .hint {
+  position:absolute;
+  top:50%;
+  left:50%;
+  right:auto;
+  transform:translate(-50%, -50%);
+  max-width:calc(100% - 8px);
+  font-size:clamp(.95rem, 3.5vw, 1.08rem);
+  font-weight:650;
+  line-height:1.15;
+  color:var(--fg);
+  opacity:1;
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode.is-composing #composer { flex-basis:88px; height:88px; min-height:88px; max-height:88px; }
+  body.ime-mode.is-composing #candidate-detail { flex-basis:36px; height:36px; min-height:36px; max-height:36px; }
+  body.ime-mode.is-composing #candidate-strip,
+  body.ime-mode.is-composing #candidate-strip #cands { flex-basis:52px; height:52px; min-height:52px; max-height:52px; }
+}
+
+
+/* The long function menu is divided into focused pages. Only the selected
+   category scrolls; its navigation and close control stay reachable. */
+#menu .sheet {
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#menu .sheet-head { flex:0 0 auto; min-height:44px; }
+.menu-tabs {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  flex:0 0 auto;
+  padding:.4rem 0 .6rem;
+  background:var(--bg);
+}
+.menu-tabs button {
+  min-width:0;
+  min-height:40px;
+  padding:.3rem .2rem;
+  font-size:.82rem;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.menu-tabs button[aria-pressed="true"] {
+  background:var(--accent);
+  color:var(--accent-fg);
+}
+#menu [data-menu-panel] {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  padding-bottom:1rem;
+}
+body.ime-mode #menu {
+  align-items:stretch;
+  justify-content:stretch;
+  background:var(--bg);
+  z-index:100;
+}
+body.ime-mode #menu .sheet {
+  width:100%;
+  max-width:none;
+  height:100dvh;
+  max-height:100dvh;
+  border-radius:0;
+  padding:6px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+body.ime-mode #menu .menu-tabs { position:relative; top:auto; }
+
+
+/* Keep the Android top band invariant in every state: idle shortcuts + help,
+   or language detail + candidates. The keyboard's first key never moves when
+   details are opened, dismissed, or predictions appear. */
+body.ime-mode #composer {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:0;
+  flex:0 0 80px;
+  height:80px;
+  min-height:80px;
+  max-height:80px;
+  overflow:visible;
+}
+body.ime-mode:not(.is-composing):not(.has-suggestions) #function-row {
+  display:flex;
+  order:0;
+  flex:0 0 44px;
+  height:44px;
+  min-height:44px;
+  max-height:44px;
+}
+body.ime-mode:not(.is-composing):not(.has-suggestions) #candidate-detail {
+  display:flex;
+  order:1;
+  flex:0 0 36px;
+  height:36px;
+  min-height:36px;
+  max-height:36px;
+  box-sizing:border-box;
+  align-items:center;
+  margin:0;
+  padding:2px 8px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  border-top:1px solid var(--key-border);
+  font-size:.7rem;
+  opacity:.75;
+  overflow:hidden;
+}
+body.ime-mode.is-composing #composer,
+body.ime-mode.has-suggestions:not(.is-composing) #composer {
+  flex-basis:80px;
+  height:80px;
+  min-height:80px;
+  max-height:80px;
+}
+body.ime-mode.is-composing #candidate-detail,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
+  display:flex;
+  order:0;
+  flex:0 0 32px;
+  height:32px;
+  min-height:32px;
+  max-height:32px;
+  box-sizing:border-box;
+  align-items:center;
+  margin:0;
+  padding:2px 8px;
+  border:0;
+  border-bottom:1px solid var(--key-border);
+  border-radius:0;
+  background:transparent;
+  overflow-x:auto;
+  overflow-y:hidden;
+  white-space:nowrap;
+}
+body.ime-mode.is-composing #candidate-strip,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip {
+  display:flex;
+  order:1;
+  flex:0 0 48px;
+  height:48px;
+  min-height:48px;
+  max-height:48px;
+  box-sizing:border-box;
+  align-items:center;
+  overflow:hidden;
+}
+body.ime-mode.is-composing #candidate-strip #cands,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
+  height:48px;
+  min-height:48px;
+  max-height:48px;
+  align-items:center;
+  overflow-y:hidden;
+}
+body.ime-mode.is-composing #cands li,
+body.ime-mode.has-suggestions:not(.is-composing) #cands li {
+  height:48px;
+  min-height:48px;
+  padding:3px 7px;
+}
+body.ime-mode.is-composing #candidate-strip #candidate-expand,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
+  height:44px;
+  min-height:44px;
+}
+
+
+.candidate-detail-language {
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  flex:0 0 auto;
+  padding:2px 7px;
+  border-radius:7px;
+  background:var(--key, var(--bg));
+  font-size:.72rem;
+}
+.candidate-detail-language b { color:var(--fg); font-weight:650; }
+.candidate-detail-language span,
+.candidate-detail-language small { color:var(--muted); }
+.candidate-detail-meaning,
+.candidate-detail-source {
+  flex:0 0 auto;
+  padding:2px 6px;
+  font-size:.7rem;
+  color:var(--muted);
+}
+
+
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode #composer {
+    flex-basis:64px;
+    height:64px;
+    min-height:64px;
+    max-height:64px;
+  }
+  body.ime-mode:not(.is-composing):not(.has-suggestions) #function-row {
+    flex-basis:36px;
+    height:36px;
+    min-height:36px;
+    max-height:36px;
+  }
+  body.ime-mode:not(.is-composing):not(.has-suggestions) #candidate-detail,
+  body.ime-mode.is-composing #candidate-detail,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
+    flex-basis:24px;
+    height:24px;
+    min-height:24px;
+    max-height:24px;
+  }
+  body.ime-mode.is-composing #candidate-strip,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip,
+  body.ime-mode.is-composing #candidate-strip #cands,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
+    flex-basis:40px;
+    height:40px;
+    min-height:40px;
+    max-height:40px;
+  }
+  body.ime-mode.is-composing #cands li,
+  body.ime-mode.has-suggestions:not(.is-composing) #cands li {
+    height:40px;
+    min-height:40px;
+    padding:2px 5px;
+  }
+  body.ime-mode.is-composing #candidate-strip #candidate-expand,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
+    height:36px;
+    min-height:36px;
+  }
+  .candidate-detail-language { font-size:.64rem; padding:1px 4px; }
+}
