@@ -12,7 +12,7 @@ import { isLearningAllowed, buildLearningExport, clearLearningData } from './pri
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
-import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -327,26 +327,44 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   const panel = $('candidate-detail');
   if (!panel) return;
   const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
+  const composing = Boolean(state.buffer);
   panel.replaceChildren();
-  panel.hidden = !candidate;
+  panel.hidden = !candidate && !composing;
+  panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
-  if (!candidate) return;
-  const languages = (candidate.langs || []).map((code) => LANG_NAME[code] || code);
-  const addLine = (label, value) => {
-    if (!value) return;
-    const line = document.createElement('span');
-    line.className = 'candidate-detail-line';
-    const strong = document.createElement('b');
-    strong.textContent = label;
-    const text = document.createElement('span');
-    text.textContent = value;
-    line.append(strong, text);
+  if (!candidate) {
+    if (composing) panel.textContent = '長按候選查看語言、讀音與意義';
+    return;
+  }
+  const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
+  for (const group of groups) {
+    const line = document.createElement('div');
+    line.className = 'candidate-detail-language';
+    line.dataset.language = group.code;
+    const name = document.createElement('b');
+    name.textContent = group.label;
+    const reading = document.createElement('span');
+    reading.textContent = group.readings.join('、') || '讀音未提供';
+    line.append(name, reading);
+    if (group.dialects.length) {
+      const dialect = document.createElement('small');
+      dialect.textContent = group.dialects.join('、');
+      line.append(dialect);
+    }
     panel.append(line);
-  };
-  addLine('語言', languages.join('、'));
-  addLine('讀音', candidate.latin || '');
-  addLine('腔調', candidate.dialect || '');
-  addLine('來源', candidate.src || '');
+  }
+  if (candidate.meaning) {
+    const meaning = document.createElement('div');
+    meaning.className = 'candidate-detail-meaning';
+    meaning.textContent = candidate.meaning;
+    panel.append(meaning);
+  }
+  if (candidate.label) {
+    const label = document.createElement('span');
+    label.className = 'candidate-detail-source';
+    label.textContent = candidate.label;
+    panel.append(label);
+  }
 }
 
 function showCandidateDetail(index, pinned = false) {
@@ -780,9 +798,23 @@ document.addEventListener('selectionchange', () => { if (document.activeElement 
 let shiftBtn;
 let capsBtn;
 
+function syncDachenShiftLegends() {
+  const shifted = state.kbd === 'dachen' && state.layer === 'abc' && state.shift;
+  document.querySelectorAll('#kbd .key[data-key]').forEach((key) => {
+    const base = key.dataset.key;
+    const next = variantsFor(base, state.order)[0]?.text || '';
+    const labels = dachenKeyLabels(base, next, shifted);
+    const primary = key.querySelector('.lbl');
+    const secondary = key.querySelector('.hint');
+    if (primary) primary.textContent = labels.primary;
+    if (secondary) secondary.textContent = labels.secondary;
+    key.classList.toggle('dachen-shifted', shifted && Boolean(next));
+  });
+}
 function setShift(on) {
   state.shift = on;
   shiftBtn?.setAttribute('aria-pressed', String(on));
+  syncDachenShiftLegends();
 }
 
 function setCaps(on) {
@@ -1024,15 +1056,17 @@ function characterKey(base, tap = typePlain, longPressText = '') {
   b.dataset.key = base;
   const lbl = document.createElement('span');
   lbl.className = 'lbl';
-  lbl.textContent = base;
-  b.append(lbl);
   const top = variantsFor(base, state.order)[0];
+  const labels = dachenKeyLabels(base, top?.text || '', state.kbd === 'dachen' && state.layer === 'abc' && state.shift);
+  lbl.textContent = labels.primary;
+  b.append(lbl);
   if (top) {
     const h = document.createElement('span');
     h.className = 'hint';
-    h.textContent = top.text;
+    h.textContent = labels.secondary;
     b.append(h);
   }
+  b.classList.toggle('dachen-shifted', state.kbd === 'dachen' && state.layer === 'abc' && state.shift && Boolean(top));
   if (longPressText) {
     const number = document.createElement('span');
     number.className = 'secondary-hint';
