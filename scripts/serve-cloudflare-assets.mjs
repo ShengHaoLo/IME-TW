@@ -22,10 +22,9 @@ const server = createServer(async (request, response) => {
 
   try {
     const pathname = decodeURIComponent(new URL(request.url || '/', 'http://localhost').pathname);
-    const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\\/+/, '');
+    const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const target = resolve(root, relativePath);
-    const relative = target.slice(root.length);
-    if (relative.startsWith(sep + '..') || target === root || !target.startsWith(root + sep)) {
+    if (target === root || !target.startsWith(root + sep)) {
       response.writeHead(403).end();
       return;
     }
@@ -36,7 +35,7 @@ const server = createServer(async (request, response) => {
     response.writeHead(200, {
       'Content-Type': mime.get(extname(target)) || 'application/octet-stream',
       'Content-Length': body.length,
-      'Cache-Control': target.endsWith('/sw.js') ? 'no-cache' : 'no-store',
+      'Cache-Control': target.endsWith(sep + 'sw.js') ? 'no-cache' : 'no-store',
       'X-Content-Type-Options': 'nosniff',
     });
     response.end(request.method === 'HEAD' ? undefined : body);
@@ -46,5 +45,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  process.stdout.write('Serving Cloudflare runtime assets from ' + root + ' on http://127.0.0.1:' + port + '\\n');
+  process.stdout.write('Serving Cloudflare runtime assets from ' + root + ' on http://127.0.0.1:' + port + '\n');
 });
