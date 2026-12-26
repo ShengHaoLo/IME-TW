@@ -972,3 +972,15 @@ test('correction suggestions and conservative auto-correction are separately con
   await expect(page.locator('#toggle-typo')).toHaveAttribute('aria-pressed', 'false');
 });
 
+
+
+test('Android IME offers and commits a whole sentence from one continuous unbroken key sequence', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.evaluate(() => { window.__commits = []; window.AndroidIME.commit = (text) => window.__commits.push(text); });
+  for (const ch of 'woaini') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await expect(page.locator('#cands')).toContainText('我愛你');
+  const sentence = page.locator('#cands li').filter({ hasText: '我愛你' }).first();
+  await expect(sentence).toBeVisible();
+  await sentence.click();
+  await expect.poll(() => page.evaluate(() => window.__commits.some((text) => text.includes('我愛你')))).toBe(true);
+});
