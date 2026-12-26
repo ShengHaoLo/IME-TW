@@ -133,3 +133,11 @@ test('offline cache includes every shared IME module used by the Android/web she
   ]) assert.ok(sw.includes(path), path + ' must be precached');
   assert.match(sw, /ime-tw-v24/);
 });
+
+
+test('auto-correction is opt-in, non-sensitive, and preserves explicit candidate selection', async () => {
+  const app = await read('../src/app.js');
+  assert.match(app, /state\.sel = defaultCandidateIndex\(state\.cands, state\.autoCorrect && !state\.sensitive\)/);
+  assert.match(app, /function commitAtBoundary\(\) \{\s*commit\(state\.sel\);\s*\}/);
+  assert.match(app, /typo: false, hakDialect: state\.hakDialect/);
+});
