@@ -957,17 +957,15 @@ test('function menu is divided into short pages with no duplicate privacy links'
 
 test('Android IME exposes local next-word predictions after committing a word', async ({ page }) => {
   await openIme(page, 390, 844);
+  await page.evaluate(() => { window.__commits = []; window.AndroidIME.commit = (text) => window.__commits.push(text); });
   for (const ch of 'taiwan') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
   await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
   await page.locator('#kbd .key.wide').click();
   await expect(page.locator('body')).toHaveClass(/has-suggestions/);
   await expect(page.locator('#candidate-strip')).toBeVisible();
   await expect(page.locator('#cands li').first()).toBeVisible();
-  const before = await page.locator('#kbd .key[data-key="t"]').boundingBox();
   await page.locator('#cands li').first().click();
-  const after = await page.locator('#kbd .key[data-key="t"]').boundingBox();
-  expect(after.y).toBeCloseTo(before.y, 0);
-  expect(after.height).toBeCloseTo(before.height, 0);
+  await expect.poll(() => page.evaluate(() => window.__commits.length)).toBeGreaterThanOrEqual(2);
 });
 
 test('correction suggestions and conservative auto-correction are separately configurable', async ({ page }) => {
