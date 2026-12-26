@@ -332,14 +332,14 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   const panel = $('candidate-detail');
   if (!panel) return;
   const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
-  const hasCandidateBand = Boolean(state.buffer) || state.sugg.length > 0;
+  const hasCandidateBand = Boolean(IME) || Boolean(state.buffer) || state.sugg.length > 0;
   panel.replaceChildren();
   panel.hidden = !candidate && !hasCandidateBand;
   panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) {
     if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';
-    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
+    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';\n    else if (IME) panel.textContent = '長按候選可查看語言、讀音與意義';
     return;
   }
   const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
