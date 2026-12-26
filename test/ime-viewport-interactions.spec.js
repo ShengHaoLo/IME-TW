@@ -22,6 +22,8 @@ const bridge = () => {
     setOff: () => {},
     setHakDialect: () => {},
     setNumSelect: () => {},
+    getNumberRow: () => false,
+    setNumberRow: (on) => { window.__numberRow = on; },
     setOneHand: () => {},
     setOneHandWidth: () => {},
     setGlide: () => {},
@@ -105,6 +107,34 @@ test('native Android layout is selected by the system IME service, not the web p
   await page.locator('#function-settings').click();
   await expect(page.locator('#keyboard-layout-select')).toBeHidden();
   await expect(page.locator('#kbd .key[data-key="q"]')).toBeVisible();
+});
+
+test('optional QWERTY number row toggles and persists in web Preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  const toggle = page.locator('#toggle-number-row');
+  await expect(toggle).toBeVisible();
+  await expect(page.locator('#kbd .number-row')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
+});
+
+test('apostrophe is directly visible and exposes caret as a long-press variant', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#kbd .key').filter({ hasText: '?123' }).click();
+  const apostrophe = page.locator('#kbd .key[data-key="' + "'" + '"]');
+  await expect(apostrophe).toBeVisible();
+  await expect(apostrophe.locator('.secondary-hint')).toHaveText('^');
+  const box = await apostrophe.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(450);
+  await expect(page.locator('#popup span').filter({ hasText: /^\^$/ })).toBeVisible();
+  await page.mouse.up();
 });
 
 test('QWERTY matches Gboard three-letter-row geometry with number hints and compact toolbar', async ({ page }) => {
