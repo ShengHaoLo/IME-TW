@@ -74,9 +74,13 @@ export function autoCorrectionIndex(candidates, enabled) {
 export function defaultCandidateIndex(candidates, autoCorrect) {
   const correction = autoCorrectionIndex(candidates, autoCorrect);
   if (correction !== null) return correction;
-  if (Array.isArray(candidates) && candidates.some((candidate) => candidate?.typo === true)) {
-    const raw = candidates.findIndex((candidate) => candidate?.label === '原樣');
-    if (raw >= 0) return raw;
+  if (Array.isArray(candidates)) {
+    const normal = candidates.findIndex((candidate) => candidate?.langs?.length > 0 && candidate.typo !== true);
+    if (normal >= 0) return normal;
+    if (candidates.some((candidate) => candidate?.typo === true)) {
+      const raw = candidates.findIndex((candidate) => candidate?.label === '原樣');
+      if (raw >= 0) return raw;
+    }
   }
   return 0;
 }
