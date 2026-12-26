@@ -597,7 +597,7 @@ document.addEventListener('selectstart', (e) => {
 $('function-menu')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(); });
 $('function-settings')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openSettings(); });
 $('function-clipboard')?.addEventListener('click', () => {
-  openMenu();
+  openMenu('personal');
   $('clip-list')?.scrollIntoView({block:'center'});
 });
 $('function-language')?.addEventListener('click', (e) => {
