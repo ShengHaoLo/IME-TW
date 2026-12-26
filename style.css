@@ -1009,39 +1009,3 @@ body.ime-mode.has-candidate-detail #composer {
   max-height:none;
   flex:0 0 auto;
 }
-
-
-/* Keep the candidate-list affordance independently tappable on narrow phones.
-   It reserves its own 44px column and never overlays the horizontally scrolling
-   candidate list or neighbouring controls. */
-body.ime-mode #candidate-strip {
-  position: relative;
-  z-index: 101;
-  gap: 4px;
-}
-body.ime-mode #candidate-strip #cands {
-  flex: 1 1 0;
-  min-width: 0;
-}
-body.ime-mode #candidate-strip #candidate-expand {
-  position: relative;
-  z-index: 102;
-  flex: 0 0 44px;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  touch-action: manipulation;
-  pointer-events: auto;
-}
-body.ime-mode #candidate-page {
-  z-index: 120;
-  pointer-events: auto;
-}
-body.ime-mode #kbd .emoji-key {
-  min-width: 44px;
-  min-height: 44px;
-  touch-action: manipulation;
-}
