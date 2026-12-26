@@ -60,7 +60,7 @@ test('candidate readings stay separated by language and follow user priority', (
       { lang: 'nan', reading: 'tài' },
     ],
   };
-  const groups = candidateReadingGroups(candidate, ['hak', 'nan', 'cmn'], names);
+  const groups = candidateReadingGroups(candidate, ['hak', 'nan', 'cmn'], { nan: '臺語', hak: '客語', cmn: '華語' });
   assert.deepEqual(groups.map((g) => g.code), ['hak', 'nan', 'cmn']);
   assert.deepEqual(groups[1].readings, ['tâi', 'tài']);
   assert.deepEqual(groups[0].dialects, ['四縣']);
