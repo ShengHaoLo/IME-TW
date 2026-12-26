@@ -1282,3 +1282,57 @@ body.ime-mode #menu .sheet {
   padding:6px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
 body.ime-mode #menu .menu-tabs { position:relative; top:auto; }
+
+
+/* Show local next-word predictions in the top band when composition is idle.
+   The metadata row is reserved just like the composing state, so the keyboard
+   does not jump when predictions or their details appear. */
+body.ime-mode.has-suggestions:not(.is-composing) #function-row { display:none; }
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip { display:flex; }
+body.ime-mode.has-suggestions:not(.is-composing) #composer {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  flex:0 0 104px;
+  height:104px;
+  min-height:104px;
+  max-height:104px;
+}
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
+  order:0;
+  display:flex;
+  align-items:center;
+  flex:0 0 44px;
+  height:44px;
+  min-height:44px;
+  max-height:44px;
+  box-sizing:border-box;
+  overflow-x:auto;
+  overflow-y:hidden;
+  margin:0;
+  padding:3px 8px;
+  border:0;
+  border-bottom:1px solid var(--key-border);
+  border-radius:0;
+  background:transparent;
+}
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail[hidden] { display:none; }
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip {
+  order:1;
+  flex:0 0 56px;
+  height:56px;
+  min-height:56px;
+  max-height:56px;
+  overflow:hidden;
+}
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
+  height:56px;
+  min-height:56px;
+  max-height:56px;
+  overflow-y:hidden;
+  align-items:center;
+}
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
+  height:48px;
+  min-height:48px;
+}
