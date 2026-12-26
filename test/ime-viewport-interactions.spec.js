@@ -84,6 +84,27 @@ for (const viewport of viewports) {
   });
 }
 
+test('web Preview exposes both keyboard layouts and remembers 大千 selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  await expect(page.locator('#settings-panel')).toBeVisible();
+  const picker = page.locator('#keyboard-layout-select');
+  await expect(picker).toBeVisible();
+  await picker.locator('[data-kbd="dachen"]').click();
+  await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
+  await expect(picker.locator('[data-kbd="dachen"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
+});
+
+test('native Android layout is selected by the system IME service, not the web picker', async ({ page }) => {
+  await openIme(page, 390, 844, 'qwerty');
+  await page.locator('#function-settings').click();
+  await expect(page.locator('#keyboard-layout-select')).toBeHidden();
+  await expect(page.locator('#kbd .key[data-key="q"]')).toBeVisible();
+});
+
 test('QWERTY matches Gboard three-letter-row geometry with number hints and compact toolbar', async ({ page }) => {
   await openIme(page, 390, 844);
   await expect(page.locator('#kbd .row')).toHaveCount(4);
