@@ -339,7 +339,8 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) {
     if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';
-    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';\n    else if (IME) panel.textContent = '長按候選可查看語言、讀音與意義';
+    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
+    else if (IME) panel.textContent = '長按候選可查看語言、讀音與意義';
     return;
   }
   const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
