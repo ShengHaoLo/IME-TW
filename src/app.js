@@ -298,7 +298,7 @@ function refresh() {
   });
   const candidateOptions = state.sensitive
     ? { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
-    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
+    : { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
   const ranked = engineService.getCandidates({
     buffer: state.buffer,
     order: activeOrder(),
