@@ -183,6 +183,17 @@ test('candidate expand hit target has a dedicated non-overlapping touch column',
   await expect(page.locator('#candidate-page')).toBeVisible();
 });
 
+test('QWERTY variant and number hints occupy separate keycap corners', async ({ page }) => {
+  await openIme(page, 390, 844);
+  const key = page.locator('#kbd .key[data-key="q"]');
+  const variant = await key.locator('.hint').boundingBox();
+  const number = await key.locator('.secondary-hint').boundingBox();
+  expect(variant).not.toBeNull();
+  expect(number).not.toBeNull();
+  expect(variant.x + variant.width).toBeLessThan(number.x + 1);
+  expect(Math.abs(variant.y - number.y)).toBeLessThanOrEqual(2);
+});
+
 test('QWERTY top-row number hints insert digits on long press', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.evaluate(() => {
