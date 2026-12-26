@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
 
 const names = { cmn: '華語', nan: '臺灣台語', hak: '客語', eng: '英語' };
 
@@ -39,4 +39,29 @@ test('Dachen spacebar is space while idle, tone on first composing tap, then can
   assert.equal(dachenSpacebarAction({ keyboardMode: 'dachen', composing: true, firstToneEntered: true }), 'commit');
   assert.equal(dachenSpacebarAction({ keyboardMode: 'dachen', composing: true, hasExplicitTone: true }), 'commit');
   assert.equal(dachenSpacebarAction({ keyboardMode: 'dachen', composing: true, selectionArmed: true }), 'commit');
+});
+
+
+test('Dachen Shift swaps primary and secondary key legends without changing QWERTY', () => {
+  assert.deepEqual(dachenKeyLabels('ㄅ', 'ㆠ', false), { primary: 'ㄅ', secondary: 'ㆠ' });
+  assert.deepEqual(dachenKeyLabels('ㄅ', 'ㆠ', true), { primary: 'ㆠ', secondary: 'ㄅ' });
+  assert.deepEqual(dachenKeyLabels('a', 'ㆩ', false), { primary: 'a', secondary: 'ㆩ' });
+  assert.deepEqual(dachenKeyLabels('a', 'ㆩ', false), { primary: 'a', secondary: 'ㆩ' });
+  assert.deepEqual(dachenKeyLabels('ㄦ', '', true), { primary: 'ㄦ', secondary: '' });
+});
+
+test('candidate readings stay separated by language and follow user priority', () => {
+  const candidate = {
+    langs: ['nan', 'cmn', 'hak'],
+    readings: [
+      { lang: 'nan', reading: 'tâi' },
+      { lang: 'cmn', reading: 'tái' },
+      { lang: 'hak', reading: 'thoi', dialect: '四縣' },
+      { lang: 'nan', reading: 'tài' },
+    ],
+  };
+  const groups = candidateReadingGroups(candidate, ['hak', 'nan', 'cmn'], names);
+  assert.deepEqual(groups.map((g) => g.code), ['hak', 'nan', 'cmn']);
+  assert.deepEqual(groups[1].readings, ['tâi', 'tài']);
+  assert.deepEqual(groups[0].dialects, ['四縣']);
 });
