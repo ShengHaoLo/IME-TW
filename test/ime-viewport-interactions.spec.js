@@ -857,35 +857,37 @@ test('supplemental details list every language merged into one lexical candidate
 });
 
 
-test('Android settings page fully covers the keyboard and keeps every tab usable', async ({ page }) => {
-  await openIme(page, 390, 844);
-  await page.locator('#function-settings').click();
-  const panel = await page.locator('#settings-panel').boundingBox();
-  const sheet = await page.locator('#settings-panel .settings-sheet').boundingBox();
-  expect(panel.x).toBeLessThanOrEqual(1);
-  expect(panel.y).toBeLessThanOrEqual(1);
-  expect(panel.width).toBeGreaterThanOrEqual(389);
-  expect(panel.height).toBeGreaterThanOrEqual(843);
-  expect(sheet.height).toBeGreaterThanOrEqual(843);
-  const key = await page.locator('#kbd .key[data-key="q"]').boundingBox();
-  const hit = await page.evaluate(({ x, y }) => {
-    const el = document.elementFromPoint(x, y);
-    return Boolean(el?.closest('#settings-panel'));
-  }, { x: key.x + key.width / 2, y: key.y + key.height / 2 });
-  expect(hit).toBe(true);
-  for (const tab of ['keyboard', 'input', 'layout']) {
-    await page.locator('[data-settings-tab="' + tab + '"]').click();
-    await expect(page.locator('[data-settings-panel="' + tab + '"]')).toBeVisible();
-  }
-  await page.locator('[data-settings-tab="layout"]').click();
-  await page.locator('#toggle-autocap').scrollIntoViewIfNeeded();
-  await expect(page.locator('#toggle-autocap')).toBeVisible();
-  const close = await page.locator('#settings-close').boundingBox();
-  expect(close.y).toBeGreaterThanOrEqual(0);
-  expect(close.y + close.height).toBeLessThanOrEqual(844);
-  await page.locator('#settings-close').click();
-  await expect(page.locator('#settings-panel')).toBeHidden();
-});
+for (const viewport of viewports) {
+  test(`Android settings page fully covers the keyboard at ${viewport.name}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    await page.locator('#function-settings').click();
+    const panel = await page.locator('#settings-panel').boundingBox();
+    const sheet = await page.locator('#settings-panel .settings-sheet').boundingBox();
+    expect(panel.x).toBeLessThanOrEqual(1);
+    expect(panel.y).toBeLessThanOrEqual(1);
+    expect(panel.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(panel.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    expect(sheet.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    const key = await page.locator('#kbd .key[data-key="q"]').boundingBox();
+    const hit = await page.evaluate(({ x, y }) => {
+      const el = document.elementFromPoint(x, y);
+      return Boolean(el?.closest('#settings-panel'));
+    }, { x: key.x + key.width / 2, y: key.y + key.height / 2 });
+    expect(hit).toBe(true);
+    for (const tab of ['keyboard', 'input', 'layout']) {
+      await page.locator('[data-settings-tab="' + tab + '"]').click();
+      await expect(page.locator('[data-settings-panel="' + tab + '"]')).toBeVisible();
+    }
+    await page.locator('[data-settings-tab="layout"]').click();
+    await page.locator('#toggle-autocap').scrollIntoViewIfNeeded();
+    await expect(page.locator('#toggle-autocap')).toBeVisible();
+    const close = await page.locator('#settings-close').boundingBox();
+    expect(close.y).toBeGreaterThanOrEqual(0);
+    expect(close.y + close.height).toBeLessThanOrEqual(viewport.height);
+    await page.locator('#settings-close').click();
+    await expect(page.locator('#settings-panel')).toBeHidden();
+  });
+}
 
 test('candidate details occupy a fixed row above candidates without moving the strip or keyboard', async ({ page }) => {
   await openIme(page, 390, 844);
