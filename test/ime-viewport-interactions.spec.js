@@ -381,6 +381,23 @@ test('settings sheet exposes content instead of collapsing to a short strip', as
   await page.locator('#settings-close').click();
 });
 
+test('spacebar keeps stable geometry with a long Indigenous-language label', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('order', JSON.stringify(['ind', 'hak', 'cmn', 'nan', 'eng']));
+    localStorage.setItem('ind', 'xnb');
+  });
+  await page.goto('/');
+  const space = page.locator('#kbd .key.wide');
+  await expect(space.locator('.space-language')).toHaveText('族語');
+  await expect(space.locator('.space-detail')).toHaveText('卡那卡那富語');
+  const before = await space.boundingBox();
+  await expect(space.locator('.space-detail')).toBeVisible();
+  const after = await space.boundingBox();
+  expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+});
+
 test('Dachen tone key exposes mid and bottom level variants on long press', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(bridge);
