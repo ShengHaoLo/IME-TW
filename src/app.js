@@ -1765,12 +1765,20 @@ settingsPanel?.addEventListener('pointerdown', (e) => {
   if (e.target === settingsPanel) closeSettings();
 });
 
-function openMenu() {
+function openMenu(section = 'language') {
   closeSettings();
   renderPriority();
   menu.hidden = false;
+  menu.querySelectorAll('[data-menu-tab]').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.menuTab === section)));
+  menu.querySelectorAll('[data-menu-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.menuPanel !== section;
+  });
   prioList.firstElementChild?.focus();
 }
+menu?.querySelectorAll('[data-menu-tab]').forEach((button) => {
+  button.addEventListener('click', () => openMenu(button.dataset.menuTab));
+});
 
 function closeMenu() {
   grabbed = null;
