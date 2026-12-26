@@ -1090,113 +1090,6 @@ body.ime-mode.settings-open #settings-panel .settings-sheet {
 }
 body.ime-mode.settings-open #settings-panel .help { display:block; }
 
-/* Candidate metadata gets its own reserved row above candidates. Its slot is
-   present throughout composition so details never push the strip or keys. */
-body.ime-mode.is-composing #composer,
-body.ime-mode.is-composing.has-candidate-detail #composer {
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
-  gap:0;
-  flex:0 0 104px;
-  width:100%;
-  height:104px;
-  min-height:104px;
-  max-height:104px;
-  overflow:visible;
-}
-body.ime-mode.is-composing #candidate-detail {
-  order:0;
-  display:flex;
-  align-items:center;
-  flex:0 0 44px;
-  width:100%;
-  height:44px;
-  min-height:44px;
-  max-height:44px;
-  box-sizing:border-box;
-  overflow-x:auto;
-  overflow-y:hidden;
-  white-space:nowrap;
-  margin:0;
-  padding:3px 8px;
-  border:0;
-  border-bottom:1px solid var(--key-border);
-  border-radius:0;
-  background:transparent;
-  line-height:1.2;
-}
-body.ime-mode.is-composing #candidate-detail[hidden] { display:none; }
-body.ime-mode.is-composing #candidate-detail[aria-hidden="true"] {
-  display:flex;
-  color:var(--muted);
-  opacity:.65;
-  font-size:.72rem;
-}
-body.ime-mode.is-composing #candidate-strip {
-  order:1;
-  flex:0 0 56px;
-  height:56px;
-  min-height:56px;
-  max-height:56px;
-  box-sizing:border-box;
-  align-items:center;
-  overflow:hidden;
-}
-body.ime-mode.is-composing #candidate-strip #cands {
-  height:56px;
-  min-height:56px;
-  max-height:56px;
-  overflow-y:hidden;
-  align-items:center;
-}
-body.ime-mode.is-composing #cands li {
-  min-height:50px;
-  height:50px;
-  box-sizing:border-box;
-  padding:4px 8px;
-  line-height:1.2;
-  justify-content:center;
-}
-body.ime-mode.is-composing #cands li small {
-  display:block;
-  max-width:100%;
-  line-height:1.2;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-body.ime-mode.is-composing #candidate-strip #candidate-expand {
-  height:48px;
-  min-height:48px;
-  flex-basis:44px;
-  width:44px;
-  min-width:44px;
-}
-.candidate-detail-language {
-  display:inline-flex;
-  align-items:baseline;
-  gap:5px;
-  flex:0 0 auto;
-  padding:3px 7px;
-  border-radius:7px;
-  background:var(--key, var(--bg));
-  font-size:.75rem;
-}
-.candidate-detail-language b { color:var(--fg); font-weight:650; }
-.candidate-detail-language span { color:var(--muted); }
-.candidate-detail-language small { color:var(--muted); opacity:.8; }
-.candidate-detail-meaning {
-  flex:0 0 auto;
-  padding:3px 7px;
-  font-size:.75rem;
-}
-.candidate-detail-source {
-  flex:0 0 auto;
-  color:var(--muted);
-  font-size:.68rem;
-}
-
 /* Shift swaps the primary and secondary keycap positions on Dachen only. */
 body.ime-mode #kbd .key.dachen-shifted .lbl {
   position:absolute;
@@ -1282,60 +1175,6 @@ body.ime-mode #menu .sheet {
   padding:6px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
 body.ime-mode #menu .menu-tabs { position:relative; top:auto; }
-
-
-/* Show local next-word predictions in the top band when composition is idle.
-   The metadata row is reserved just like the composing state, so the keyboard
-   does not jump when predictions or their details appear. */
-body.ime-mode.has-suggestions:not(.is-composing) #function-row { display:none; }
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip { display:flex; }
-body.ime-mode.has-suggestions:not(.is-composing) #composer {
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
-  flex:0 0 104px;
-  height:104px;
-  min-height:104px;
-  max-height:104px;
-}
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
-  order:0;
-  display:flex;
-  align-items:center;
-  flex:0 0 44px;
-  height:44px;
-  min-height:44px;
-  max-height:44px;
-  box-sizing:border-box;
-  overflow-x:auto;
-  overflow-y:hidden;
-  margin:0;
-  padding:3px 8px;
-  border:0;
-  border-bottom:1px solid var(--key-border);
-  border-radius:0;
-  background:transparent;
-}
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail[hidden] { display:none; }
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip {
-  order:1;
-  flex:0 0 56px;
-  height:56px;
-  min-height:56px;
-  max-height:56px;
-  overflow:hidden;
-}
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
-  height:56px;
-  min-height:56px;
-  max-height:56px;
-  overflow-y:hidden;
-  align-items:center;
-}
-body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
-  height:48px;
-  min-height:48px;
-}
 
 
 /* Keep the Android top band invariant in every state: idle shortcuts + help,
@@ -1436,4 +1275,26 @@ body.ime-mode.is-composing #candidate-strip #candidate-expand,
 body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
   height:44px;
   min-height:44px;
+}
+
+
+.candidate-detail-language {
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  flex:0 0 auto;
+  padding:2px 7px;
+  border-radius:7px;
+  background:var(--key, var(--bg));
+  font-size:.72rem;
+}
+.candidate-detail-language b { color:var(--fg); font-weight:650; }
+.candidate-detail-language span,
+.candidate-detail-language small { color:var(--muted); }
+.candidate-detail-meaning,
+.candidate-detail-source {
+  flex:0 0 auto;
+  padding:2px 6px;
+  font-size:.7rem;
+  color:var(--muted);
 }
