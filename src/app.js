@@ -120,6 +120,14 @@ state.hakDialect = normalizeHakDialect(store.get('hakDialect'));
 if (store.get('fullwidth') === false) state.fullwidth = false;
 const imeMode = IME?.getKbdMode?.();
 state.kbd = ['qwerty', 'dachen'].includes(imeMode) ? imeMode : (['qwerty', 'dachen'].includes(store.get('kbd')) ? store.get('kbd') : 'qwerty');
+// Native Android exposes two separately selectable IME services; the web Preview
+// has no native mode bridge, so its settings control selects either layout.
+if (IME) {
+  const layoutPicker = $('keyboard-layout-select');
+  if (layoutPicker) layoutPicker.hidden = true;
+  const modeNote = $('keyboard-mode-note');
+  if (modeNote) modeNote.textContent = 'Android 系統輸入法清單可分別選擇「IME-TW QWERTY」或「IME-TW 改版大千」。';
+}
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
