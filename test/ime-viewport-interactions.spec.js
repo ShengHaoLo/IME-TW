@@ -106,6 +106,22 @@ test('web Preview exposes both keyboard layouts and remembers 大千 selection',
   await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
 });
 
+test('Android browser with a partial theme bridge keeps the web layout picker', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    // Browser wrappers may expose theme integration without the native IME
+    // host-editing API. This must not switch the page into native IME mode.
+    window.AndroidIME = { getTheme: () => 'dark' };
+  });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  const picker = page.locator('#keyboard-layout-select');
+  await expect(picker).toBeVisible();
+  await picker.locator('[data-kbd="dachen"]').click();
+  await expect(page.locator('#kbd .key[data-key="ㄅ"]')).toBeVisible();
+  await expect(picker.locator('[data-kbd="dachen"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('native Android layout is selected by the system IME service, not the web picker', async ({ page }) => {
   await openIme(page, 390, 844, 'qwerty');
   await page.locator('#function-settings').click();
