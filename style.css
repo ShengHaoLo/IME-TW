@@ -1298,3 +1298,48 @@ body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-exp
   font-size:.7rem;
   color:var(--muted);
 }
+
+
+@media (orientation:landscape) and (max-height:500px) {
+  body.ime-mode #composer {
+    flex-basis:64px;
+    height:64px;
+    min-height:64px;
+    max-height:64px;
+  }
+  body.ime-mode:not(.is-composing):not(.has-suggestions) #function-row {
+    flex-basis:36px;
+    height:36px;
+    min-height:36px;
+    max-height:36px;
+  }
+  body.ime-mode:not(.is-composing):not(.has-suggestions) #candidate-detail,
+  body.ime-mode.is-composing #candidate-detail,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
+    flex-basis:24px;
+    height:24px;
+    min-height:24px;
+    max-height:24px;
+  }
+  body.ime-mode.is-composing #candidate-strip,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip,
+  body.ime-mode.is-composing #candidate-strip #cands,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
+    flex-basis:40px;
+    height:40px;
+    min-height:40px;
+    max-height:40px;
+  }
+  body.ime-mode.is-composing #cands li,
+  body.ime-mode.has-suggestions:not(.is-composing) #cands li {
+    height:40px;
+    min-height:40px;
+    padding:2px 5px;
+  }
+  body.ime-mode.is-composing #candidate-strip #candidate-expand,
+  body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
+    height:36px;
+    min-height:36px;
+  }
+  .candidate-detail-language { font-size:.64rem; padding:1px 4px; }
+}
