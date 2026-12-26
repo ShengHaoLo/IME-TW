@@ -1874,6 +1874,11 @@ function setKbd(k) {
   state.layer = 'abc';
   state.cycle = null;
   document.querySelectorAll('[data-kbd]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kbd === k)));
+  const numberRowToggle = $('toggle-number-row');
+  if (numberRowToggle) {
+    numberRowToggle.disabled = k === 'dachen';
+    numberRowToggle.title = k === 'dachen' ? '數字列僅適用 QWERTY 鍵盤' : '';
+  }
   buildKeyboard();
   refresh();
 }
@@ -1895,8 +1900,14 @@ function setNumSelect(on) {
 function setNumberRow(on) {
   state.numberRow = on === true;
   store.set('numberRow', state.numberRow);
-  $('toggle-number-row')?.setAttribute('aria-pressed', String(state.numberRow));
-  $('toggle-number-row')?.classList.toggle('active', state.numberRow);
+  const toggle = $('toggle-number-row');
+  if (toggle) {
+    toggle.setAttribute('aria-pressed', String(state.numberRow));
+    toggle.classList.toggle('active', state.numberRow);
+    toggle.textContent = state.numberRow ? '隱藏數字列' : '顯示數字列';
+    toggle.disabled = state.kbd === 'dachen';
+    toggle.title = state.kbd === 'dachen' ? '數字列僅適用 QWERTY 鍵盤' : '';
+  }
   buildKeyboard();
 }
 
