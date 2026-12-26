@@ -327,9 +327,9 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   const panel = $('candidate-detail');
   if (!panel) return;
   const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
-  const composing = Boolean(state.buffer);
+  const hasCandidateBand = Boolean(state.buffer) || state.sugg.length > 0;
   panel.replaceChildren();
-  panel.hidden = !candidate && !composing;
+  panel.hidden = !candidate && !hasCandidateBand;
   panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) {
@@ -377,12 +377,13 @@ function showCandidateDetail(index, pinned = false) {
 }
 
 function render() {
-  document.body.classList.toggle('is-composing', topBandMode(state.buffer) === 'candidates');
+  document.body.classList.toggle('is-composing', Boolean(state.buffer));
   $('buffer').textContent = state.buffer;
   $('buffer').dataset.dachenToneEntered = String(state.dachenToneEntered);
   $('buffer').dataset.spacebarSelectionArmed = String(state.spacebarSelectionArmed);
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
+  document.body.classList.toggle('has-suggestions', !state.buffer && state.sugg.length > 0);
   const shown = state.buffer ? state.cands : state.sugg;
   list.replaceChildren(...shown.map((c, i) => {
     const li = document.createElement('li');
@@ -2047,6 +2048,8 @@ $('toggle-number-row')?.addEventListener('click', () => setNumberRow(!state.numb
 setKbd(state.kbd);
 setOut(state.out);
 setNumSelect(state.numSelect);
+setTypoSuggestions(state.typoSuggestions);
+setAutoCorrect(state.autoCorrect);
 setNumberRow(state.numberRow);
 applyOneHand();
 setGlide(state.glide);
