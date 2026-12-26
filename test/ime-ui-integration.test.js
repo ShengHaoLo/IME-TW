@@ -122,3 +122,14 @@ test('HanaMin CJK fallback is embedded, offline, and license-attributed', async 
   assert.ok(licenses.includes('SIL OPEN FONT LICENSE Version 1.1'));
   assert.ok(builder.includes('CJK_VISIBLE_REQUIRED = [0x2725F, 0x29E19]'));
 });
+
+
+test('offline cache includes every shared IME module used by the Android/web shell', async () => {
+  const sw = await read('../sw.js');
+  for (const path of [
+    'src/app.js', 'src/engine.js', 'src/engine-service.js',
+    'src/composition-state.js', 'src/host-text-input.js',
+    'src/ime-ui.js', 'src/phonology.js', 'src/glide.js',
+  ]) assert.ok(sw.includes(path), path + ' must be precached');
+  assert.match(sw, /ime-tw-v24/);
+});
