@@ -69,6 +69,8 @@ const DACHEN_EXTRA = {
   'ㄣ': ['ㆬ'], 'ㄤ': ['ㆭ'], 'ㄥ': ['ㆲ'], 'ㄦ': ['ㄭ'],
 };
 for (const [key, list] of Object.entries(DACHEN_EXTRA)) EXTRA[key] = list.map((c) => [c, 'nan']);
+// The two additional Taiwanese tone levels share the low-tone key's long-press/Shift cycle.
+EXTRA['ˇ'] = [['˫', 'nan'], ['˪', 'nan']];
 
 // Punctuation and symbols: the key shown is the base; the variants are its width forms and relatives.
 const PUNCT = {
