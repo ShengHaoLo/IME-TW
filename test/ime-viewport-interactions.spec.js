@@ -952,6 +952,9 @@ test('function menu is divided into short pages with no duplicate privacy links'
   await expect(page.locator('[data-menu-panel="privacy"] a')).toHaveCount(2);
   await page.locator('#menu-close').click();
   await expect(page.locator('#menu')).toBeHidden();
+  await page.locator('#function-clipboard').click();
+  await expect(page.locator('[data-menu-panel="personal"]')).toBeVisible();
+  await expect(page.locator('#clip-list')).toBeVisible();
 });
 
 
