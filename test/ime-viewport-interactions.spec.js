@@ -123,6 +123,22 @@ test('optional QWERTY number row toggles and persists in web Preview', async ({ 
   await expect(page.locator('#kbd .number-row .key')).toHaveCount(10);
 });
 
+test('number row routes composing digits to candidate selection when enabled', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="keyboard"]').click();
+  await page.locator('#toggle-number-row').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  await page.locator('#toggle-numselect').click();
+  await page.locator('[data-settings-tab="keyboard"]').click();
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  await page.locator('#kbd .number-row .key[data-key="1"]').click();
+  await expect(page.locator('#buffer')).toBeEmpty();
+  await expect.poll(() => page.locator('#pad').inputValue()).not.toBe('');
+});
+
 test('apostrophe is directly visible and exposes caret as a long-press variant', async ({ page }) => {
   await openIme(page, 390, 844);
   await page.locator('#kbd .key').filter({ hasText: '?123' }).click();
