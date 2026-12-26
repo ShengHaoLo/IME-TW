@@ -50,6 +50,12 @@ export function candidateReadingGroups(candidate, order = [], names = {}) {
     const code = candidate.langs?.[0] || order[0] || '';
     groups.set(code, { code, label: names[code] || code || '讀音', readings: [candidate.latin], dialects: candidate.dialect ? [candidate.dialect] : [] });
   }
+  for (const code of candidate?.langs || []) {
+    if (!groups.has(code)) groups.set(code, {
+      code, label: names[code] || code, readings: [],
+      dialects: code === 'hak' && candidate.dialect ? [candidate.dialect] : [],
+    });
+  }
   const priority = new Map(order.map((code, index) => [code, index]));
   return [...groups.values()].sort((a, b) =>
     (priority.get(a.code) ?? order.length) - (priority.get(b.code) ?? order.length));
