@@ -12,7 +12,7 @@ import { isLearningAllowed, buildLearningExport, clearLearningData } from './pri
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
-import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction } from './ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, defaultCandidateIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -309,7 +309,7 @@ function refresh() {
   // Preserve phonological tone ordering while an explicit tone event is active;
   // personal preferences resume on the next composition update.
   state.cands = toneInput ? ranked : personalise(ranked);
-  state.sel = 0;
+  state.sel = defaultCandidateIndex(state.cands, state.autoCorrect && !state.sensitive);
   render();
 }
 
@@ -669,8 +669,7 @@ function learnWord(text) {
 }
 
 function commitAtBoundary() {
-  const correction = autoCorrectionIndex(state.cands, state.autoCorrect && !state.sensitive);
-  commit(correction === null ? state.sel : correction);
+  commit(state.sel);
 }
 
 function commit(i = state.sel) {
