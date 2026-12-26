@@ -1336,3 +1336,104 @@ body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-exp
   height:48px;
   min-height:48px;
 }
+
+
+/* Keep the Android top band invariant in every state: idle shortcuts + help,
+   or language detail + candidates. The keyboard's first key never moves when
+   details are opened, dismissed, or predictions appear. */
+body.ime-mode #composer {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:0;
+  flex:0 0 80px;
+  height:80px;
+  min-height:80px;
+  max-height:80px;
+  overflow:visible;
+}
+body.ime-mode:not(.is-composing):not(.has-suggestions) #function-row {
+  display:flex;
+  order:0;
+  flex:0 0 44px;
+  height:44px;
+  min-height:44px;
+  max-height:44px;
+}
+body.ime-mode:not(.is-composing):not(.has-suggestions) #candidate-detail {
+  display:flex;
+  order:1;
+  flex:0 0 36px;
+  height:36px;
+  min-height:36px;
+  max-height:36px;
+  box-sizing:border-box;
+  align-items:center;
+  margin:0;
+  padding:2px 8px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  border-top:1px solid var(--key-border);
+  font-size:.7rem;
+  opacity:.75;
+  overflow:hidden;
+}
+body.ime-mode.is-composing #composer,
+body.ime-mode.has-suggestions:not(.is-composing) #composer {
+  flex-basis:80px;
+  height:80px;
+  min-height:80px;
+  max-height:80px;
+}
+body.ime-mode.is-composing #candidate-detail,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-detail {
+  display:flex;
+  order:0;
+  flex:0 0 32px;
+  height:32px;
+  min-height:32px;
+  max-height:32px;
+  box-sizing:border-box;
+  align-items:center;
+  margin:0;
+  padding:2px 8px;
+  border:0;
+  border-bottom:1px solid var(--key-border);
+  border-radius:0;
+  background:transparent;
+  overflow-x:auto;
+  overflow-y:hidden;
+  white-space:nowrap;
+}
+body.ime-mode.is-composing #candidate-strip,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip {
+  display:flex;
+  order:1;
+  flex:0 0 48px;
+  height:48px;
+  min-height:48px;
+  max-height:48px;
+  box-sizing:border-box;
+  align-items:center;
+  overflow:hidden;
+}
+body.ime-mode.is-composing #candidate-strip #cands,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #cands {
+  height:48px;
+  min-height:48px;
+  max-height:48px;
+  align-items:center;
+  overflow-y:hidden;
+}
+body.ime-mode.is-composing #cands li,
+body.ime-mode.has-suggestions:not(.is-composing) #cands li {
+  height:44px;
+  min-height:44px;
+  padding:3px 7px;
+}
+body.ime-mode.is-composing #candidate-strip #candidate-expand,
+body.ime-mode.has-suggestions:not(.is-composing) #candidate-strip #candidate-expand {
+  height:44px;
+  min-height:44px;
+}
