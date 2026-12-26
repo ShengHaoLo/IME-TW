@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, defaultCandidateIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from '../src/ime-ui.js';
 
 const names = { cmn: '華語', nan: '臺灣台語', hak: '客語', eng: '英語' };
 
@@ -82,4 +82,22 @@ test('automatic correction is opt-in and only selects a unique correction withou
     ...candidates,
     { text: 'hell', langs: ['eng'] },
   ], true), null);
+});
+
+
+test('raw spelling remains selected unless conservative auto-correction is uniquely safe', () => {
+  const candidates = [
+    { text: 'hello', label: '校正 hell', langs: ['eng'], typo: true },
+    { text: 'hellp', label: '原樣', langs: [] },
+  ];
+  assert.equal(defaultCandidateIndex(candidates, false), 1);
+  assert.equal(defaultCandidateIndex(candidates, true), 0);
+  assert.equal(defaultCandidateIndex([
+    ...candidates,
+    { text: 'help', label: '校正 help', langs: ['eng'], typo: true },
+  ], true), 1);
+  assert.equal(defaultCandidateIndex([
+    ...candidates,
+    { text: 'hell', label: '一般候選', langs: ['eng'] },
+  ], true), 0);
 });
