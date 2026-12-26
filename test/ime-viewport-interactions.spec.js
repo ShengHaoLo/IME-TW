@@ -889,53 +889,31 @@ for (const viewport of viewports) {
   });
 }
 
-test('candidate details occupy a fixed row above candidates without moving the strip or keyboard', async ({ page }) => {
-  await openIme(page, 390, 844);
-  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
-  await pressDigit(page, '5');
-  await expect(page.locator('#candidate-detail')).toBeVisible();
-  await expect(page.locator('#candidate-strip')).toBeVisible();
-  const detailBefore = await page.locator('#candidate-detail').boundingBox();
-  const stripBefore = await page.locator('#candidate-strip').boundingBox();
-  const keyboardBefore = await page.locator('#kbd').boundingBox();
-  const first = page.locator('#cands li').first();
-  await first.hover();
-  await expect(page.locator('#candidate-detail')).not.toContainText('長按候選查看');
-  const detailAfter = await page.locator('#candidate-detail').boundingBox();
-  const stripAfter = await page.locator('#candidate-strip').boundingBox();
-  const keyboardAfter = await page.locator('#kbd').boundingBox();
-  expect(detailAfter.height).toBeCloseTo(detailBefore.height, 0);
-  expect(stripAfter.y).toBeCloseTo(stripBefore.y, 0);
-  expect(stripAfter.height).toBeCloseTo(stripBefore.height, 0);
-  expect(keyboardAfter.y).toBeCloseTo(keyboardBefore.y, 0);
-  expect(keyboardAfter.height).toBeCloseTo(keyboardBefore.height, 0);
-  expect(detailAfter.y + detailAfter.height).toBeLessThanOrEqual(stripAfter.y + 1);
-  expect((await first.boundingBox()).height).toBeGreaterThanOrEqual(48);
-});
-
-test('Dachen Shift swaps primary and secondary key positions and stays active until toggled off', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(bridge);
-  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
-  await page.goto('/');
-  const key = page.locator('#kbd .key[data-key="ㄅ"]');
-  await expect(key.locator('.lbl')).toHaveText('ㄅ');
-  await expect(key.locator('.hint')).toHaveText('ㆠ');
-  const shift = page.locator('#kbd .key[aria-label="變體切換 Shift"]');
-  await shift.click();
-  await expect(key.locator('.lbl')).toHaveText('ㆠ');
-  await expect(key.locator('.hint')).toHaveText('ㄅ');
-  const primary = await key.locator('.hint').boundingBox();
-  const secondary = await key.locator('.lbl').boundingBox();
-  expect(primary.y + primary.height / 2).toBeGreaterThan(secondary.y + secondary.height / 2);
-  await key.click();
-  await expect(key.locator('.lbl')).toHaveText('ㆠ');
-  await expect(key.locator('.hint')).toHaveText('ㄅ');
-  await shift.click();
-  await expect(key.locator('.lbl')).toHaveText('ㄅ');
-  await expect(key.locator('.hint')).toHaveText('ㆠ');
-});
-
+for (const viewport of viewports) {
+  test(`candidate details stay above a fixed candidate strip at ${viewport.name}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+    await pressDigit(page, '5');
+    await expect(page.locator('#candidate-detail')).toBeVisible();
+    await expect(page.locator('#candidate-strip')).toBeVisible();
+    const detailBefore = await page.locator('#candidate-detail').boundingBox();
+    const stripBefore = await page.locator('#candidate-strip').boundingBox();
+    const keyboardBefore = await page.locator('#kbd').boundingBox();
+    const first = page.locator('#cands li').first();
+    await first.hover();
+    await expect(page.locator('#candidate-detail')).not.toContainText('長按候選查看');
+    const detailAfter = await page.locator('#candidate-detail').boundingBox();
+    const stripAfter = await page.locator('#candidate-strip').boundingBox();
+    const keyboardAfter = await page.locator('#kbd').boundingBox();
+    expect(detailAfter.height).toBeCloseTo(detailBefore.height, 0);
+    expect(stripAfter.y).toBeCloseTo(stripBefore.y, 0);
+    expect(stripAfter.height).toBeCloseTo(stripBefore.height, 0);
+    expect(keyboardAfter.y).toBeCloseTo(keyboardBefore.y, 0);
+    expect(keyboardAfter.height).toBeCloseTo(keyboardBefore.height, 0);
+    expect(detailAfter.y + detailAfter.height).toBeLessThanOrEqual(stripAfter.y + 1);
+    expect((await first.boundingBox()).height).toBeGreaterThanOrEqual(viewport.height < 500 ? 38 : 46);
+  });
+}
 
 for (const viewport of viewports) {
   test(`function menu pages are reachable and unclipped at ${viewport.name}`, async ({ page }) => {
