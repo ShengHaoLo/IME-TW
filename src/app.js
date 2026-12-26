@@ -1346,7 +1346,18 @@ function buildKeyboard() {
   const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
   const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
-  const emoji = actionKey('😊', 'fn', openEmojiPanel);
+  // Open the emoji panel on a completed click, not pointerdown: a finger
+  // that starts on this key and drags away must not trigger the panel.
+  const emoji = document.createElement('button');
+  emoji.type = 'button';
+  emoji.className = 'key fn emoji-key';
+  emoji.textContent = '😊';
+  emoji.setAttribute('aria-label', '開啟 Emoji 面板');
+  emoji.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openEmojiPanel();
+  });
   const space = spaceKey();
   const back = actionKey('⌫', 'fn', backspace, { repeat: true });
   const bottomRow = (toggleLabel, toggleAction) => row(
