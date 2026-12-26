@@ -25,3 +25,32 @@ export function dachenSpacebarAction({ keyboardMode, composing, hasExplicitTone,
   if (keyboardMode !== 'dachen' || !composing) return 'space';
   return hasExplicitTone || firstToneEntered || selectionArmed ? 'commit' : 'first-tone';
 }
+
+
+// Dachen Shift changes which legend is visually primary without changing the
+// underlying key identity or the language-prioritized variant sequence.
+export function dachenKeyLabels(base, nextVariant, shifted) {
+  if (!shifted || !nextVariant) return { primary: base, secondary: nextVariant || '' };
+  return { primary: nextVariant, secondary: base };
+}
+
+// Keep pronunciation metadata separated by language and follow the user's
+// active language priority. Multiple readings in one language remain visible.
+export function candidateReadingGroups(candidate, order = [], names = {}) {
+  const groups = new Map();
+  const readings = Array.isArray(candidate?.readings) ? candidate.readings : [];
+  for (const item of readings) {
+    if (!item?.lang) continue;
+    const group = groups.get(item.lang) || { code: item.lang, label: names[item.lang] || item.lang, readings: [], dialects: [] };
+    if (item.reading && !group.readings.includes(item.reading)) group.readings.push(item.reading);
+    if (item.dialect && !group.dialects.includes(item.dialect)) group.dialects.push(item.dialect);
+    groups.set(item.lang, group);
+  }
+  if (!groups.size && candidate?.latin) {
+    const code = candidate.langs?.[0] || order[0] || '';
+    groups.set(code, { code, label: names[code] || code || '讀音', readings: [candidate.latin], dialects: candidate.dialect ? [candidate.dialect] : [] });
+  }
+  const priority = new Map(order.map((code, index) => [code, index]));
+  return [...groups.values()].sort((a, b) =>
+    (priority.get(a.code) ?? order.length) - (priority.get(b.code) ?? order.length));
+}
