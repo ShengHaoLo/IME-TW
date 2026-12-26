@@ -1407,7 +1407,10 @@ function buildKeyboard() {
   const bottomHints = Object.fromEntries([...ROWS[3]].map((key, index) => [key, `*\"':;!?`[index]]));
   const qwertyRows = [];
   if (state.numberRow) {
-    const numberRow = row(...chars('1234567890', typePlain));
+    const numberRow = row(...chars('1234567890', (digit) => {
+      if (state.numSelect && state.buffer && pickByDigit(digit)) return;
+      typePlain(digit);
+    }));
     numberRow.classList.add('number-row');
     qwertyRows.push(numberRow);
   }
