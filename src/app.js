@@ -12,7 +12,7 @@ import { isLearningAllowed, buildLearningExport, clearLearningData } from './pri
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
-import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -80,7 +80,7 @@ const state = {
   candidateWordOnly: false,
   candidateDetailIndex: null,
   candidateDetailVisible: false,
-  candidateDetailPinned: false,
+  candidateDetailPinned: false,\n  typoSuggestions: true,\n  autoCorrect: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -121,7 +121,7 @@ const store = {
   },
 };
 
-try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }
+try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }\nstate.typoSuggestions = store.get('typo') !== false;\nstate.autoCorrect = store.get('autoCorrect') === true;
 state.order = normalizeOrder(store.get('order'), LANGS);
 state.off = normalizeOff(store.get('off'), LANGS);
 // Migrate a keyboard-only order into shared storage so the app screen sees it.
@@ -292,7 +292,7 @@ function refresh() {
     toneEntered: state.dachenToneEntered,
   });
   const candidateOptions = state.sensitive
-    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
+    ? { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
     : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
   const ranked = engineService.getCandidates({
     buffer: state.buffer,
@@ -333,7 +333,7 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
   if (!candidate) {
-    if (composing) panel.textContent = '長按候選查看語言、讀音與意義';
+    if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';\n    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
     return;
   }
   const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
@@ -658,6 +658,11 @@ function learnWord(text) {
   saveLearn();
 }
 
+function commitAtBoundary() {
+  const correction = autoCorrectionIndex(state.cands, state.autoCorrect);
+  commit(correction === null ? state.sel : correction);
+}
+
 function commit(i = state.sel) {
   compositionState.setToneEntered(false);
   compositionState.setSelectionArmed(false);
@@ -761,7 +766,7 @@ function press(key) {
       // Escape cancels rather than commits the host editor's composing span.
       compositionState.setBuffer(''); refresh(); return true;
     case 'Enter': commitRaw(); return true;
-    case ' ': commit(); return true;
+    case ' ': commitAtBoundary(); return true;
     case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
     case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
     default: return false;
@@ -1941,6 +1946,17 @@ function setOut(o) {
   render();
 }
 
+function setTypoSuggestions(on) {
+  state.typoSuggestions = on === true;
+  store.set('typo', state.typoSuggestions);
+  $('toggle-typo')?.setAttribute('aria-pressed', String(state.typoSuggestions));
+  refresh();
+}
+function setAutoCorrect(on) {
+  state.autoCorrect = on === true;
+  store.set('autoCorrect', state.autoCorrect);
+  $('toggle-autocorrect')?.setAttribute('aria-pressed', String(state.autoCorrect));
+}
 function setNumSelect(on) {
   state.numSelect = on === true;
   store.set('numSelect', state.numSelect);
@@ -2016,7 +2032,7 @@ $('toggle-ime').addEventListener('click', (e) => {
 });
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
-$('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
+$('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));\n$('toggle-typo')?.addEventListener('click', () => setTypoSuggestions(!state.typoSuggestions));\n$('toggle-autocorrect')?.addEventListener('click', () => setAutoCorrect(!state.autoCorrect));
 document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
