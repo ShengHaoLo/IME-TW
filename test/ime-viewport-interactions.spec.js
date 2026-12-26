@@ -855,3 +855,81 @@ test('supplemental details list every language merged into one lexical candidate
   await expect(detail).toContainText('客語');
   await expect(detail).toContainText('臺語');
 });
+
+
+test('Android settings page fully covers the keyboard and keeps every tab usable', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#function-settings').click();
+  const panel = await page.locator('#settings-panel').boundingBox();
+  const sheet = await page.locator('#settings-panel .settings-sheet').boundingBox();
+  expect(panel.x).toBeLessThanOrEqual(1);
+  expect(panel.y).toBeLessThanOrEqual(1);
+  expect(panel.width).toBeGreaterThanOrEqual(389);
+  expect(panel.height).toBeGreaterThanOrEqual(843);
+  expect(sheet.height).toBeGreaterThanOrEqual(843);
+  const key = await page.locator('#kbd .key[data-key="q"]').boundingBox();
+  const hit = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return Boolean(el?.closest('#settings-panel'));
+  }, { x: key.x + key.width / 2, y: key.y + key.height / 2 });
+  expect(hit).toBe(true);
+  for (const tab of ['keyboard', 'input', 'layout']) {
+    await page.locator('[data-settings-tab="' + tab + '"]').click();
+    await expect(page.locator('[data-settings-panel="' + tab + '"]')).toBeVisible();
+  }
+  await page.locator('[data-settings-tab="layout"]').click();
+  await page.locator('#toggle-autocap').scrollIntoViewIfNeeded();
+  await expect(page.locator('#toggle-autocap')).toBeVisible();
+  const close = await page.locator('#settings-close').boundingBox();
+  expect(close.y).toBeGreaterThanOrEqual(0);
+  expect(close.y + close.height).toBeLessThanOrEqual(844);
+  await page.locator('#settings-close').click();
+  await expect(page.locator('#settings-panel')).toBeHidden();
+});
+
+test('candidate details occupy a fixed row above candidates without moving the strip or keyboard', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  await expect(page.locator('#candidate-detail')).toBeVisible();
+  await expect(page.locator('#candidate-strip')).toBeVisible();
+  const detailBefore = await page.locator('#candidate-detail').boundingBox();
+  const stripBefore = await page.locator('#candidate-strip').boundingBox();
+  const keyboardBefore = await page.locator('#kbd').boundingBox();
+  const first = page.locator('#cands li').first();
+  await first.hover();
+  await expect(page.locator('#candidate-detail')).not.toContainText('長按候選查看');
+  const detailAfter = await page.locator('#candidate-detail').boundingBox();
+  const stripAfter = await page.locator('#candidate-strip').boundingBox();
+  const keyboardAfter = await page.locator('#kbd').boundingBox();
+  expect(detailAfter.height).toBeCloseTo(detailBefore.height, 0);
+  expect(stripAfter.y).toBeCloseTo(stripBefore.y, 0);
+  expect(stripAfter.height).toBeCloseTo(stripBefore.height, 0);
+  expect(keyboardAfter.y).toBeCloseTo(keyboardBefore.y, 0);
+  expect(keyboardAfter.height).toBeCloseTo(keyboardBefore.height, 0);
+  expect(detailAfter.bottom).toBeLessThanOrEqual(stripAfter.y + 1);
+  expect((await first.boundingBox()).height).toBeGreaterThanOrEqual(48);
+});
+
+test('Dachen Shift swaps primary and secondary key positions and stays active until toggled off', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(bridge);
+  await page.addInitScript(() => { window.AndroidIME.getKbdMode = () => 'dachen'; });
+  await page.goto('/');
+  const key = page.locator('#kbd .key[data-key="ㄅ"]');
+  await expect(key.locator('.lbl')).toHaveText('ㄅ');
+  await expect(key.locator('.hint')).toHaveText('ㆠ');
+  const shift = page.locator('#kbd .key[aria-label="變體切換 Shift"]');
+  await shift.click();
+  await expect(key.locator('.lbl')).toHaveText('ㆠ');
+  await expect(key.locator('.hint')).toHaveText('ㄅ');
+  const primary = await key.locator('.hint').boundingBox();
+  const secondary = await key.locator('.lbl').boundingBox();
+  expect(primary.y + primary.height / 2).toBeGreaterThan(secondary.y + secondary.height / 2);
+  await key.click();
+  await expect(key.locator('.lbl')).toHaveText('ㆠ');
+  await expect(key.locator('.hint')).toHaveText('ㄅ');
+  await shift.click();
+  await expect(key.locator('.lbl')).toHaveText('ㄅ');
+  await expect(key.locator('.hint')).toHaveText('ㆠ');
+});
