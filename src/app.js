@@ -1790,7 +1790,9 @@ function openMenu(section = 'language') {
   menu.querySelectorAll('[data-menu-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.menuPanel !== section;
   });
-  prioList.firstElementChild?.focus();
+  const target = menu.querySelector(`[data-menu-panel="${section}"]`);
+  const firstControl = target?.querySelector('button, select, [tabindex="0"]');
+  (firstControl || menu.querySelector(`[data-menu-tab="${section}"]`))?.focus({ preventScroll: true });
 }
 menu?.querySelectorAll('[data-menu-tab]').forEach((button) => {
   button.addEventListener('click', () => openMenu(button.dataset.menuTab));
