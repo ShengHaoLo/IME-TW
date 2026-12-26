@@ -133,7 +133,7 @@ test('apostrophe is directly visible and exposes caret as a long-press variant',
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(450);
-  await expect(page.locator('#popup span').filter({ hasText: /^\^$/ })).toBeVisible();
+  await expect(page.locator('#popup span').filter({ hasText: /^\^$/ }).first()).toBeVisible();
   await page.mouse.up();
 });
 
