@@ -12,7 +12,7 @@ import { isLearningAllowed, buildLearningExport, clearLearningData } from './pri
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
-import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, autoCorrectionIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -240,6 +240,7 @@ function typePunct(ch) {
 function moveCaret(d) {
   state.cycle = null;
   if (state.buffer) commit();
+  lastWord = ''; prevWord2 = '';
   hostInput.moveCaret(d);
 }
 
@@ -649,17 +650,19 @@ $('candidate-words')?.addEventListener('click', () => {
 
 function learnWord(text) {
   if (!isLearningAllowed(state.sensitive)) return;
-  if (lastWord && pad.value.slice(0, pad.selectionStart).endsWith(lastWord)) {
+  const before = hostInput.textBeforeCaret();
+  const adjacent = Boolean(lastWord) && (hostInput.kind === 'android' || (before || '').endsWith(lastWord));
+  if (adjacent) {
     learn.bi[lastWord] = learn.bi[lastWord] || {};
     bump(learn.bi[lastWord], text);
   }
-  if (prevWord2 && lastWord) {
+  if (adjacent && prevWord2 && lastWord) {
     const key = `${prevWord2} ${lastWord}`;
     learn.tri[key] = learn.tri[key] || {};
     bump(learn.tri[key], text);
   }
   bump(learn.uni, text);
-  prevWord2 = lastWord;
+  prevWord2 = adjacent ? lastWord : '';
   lastWord = text;
   saveLearn();
 }
@@ -736,7 +739,7 @@ function typePlain(c) {
     capNext = false;
     compositionState.append(c); refresh(); return;
   }
-  if (state.buffer) commit();
+  if (state.buffer) commitAtBoundary();
   insert(c);
 }
 
@@ -1528,6 +1531,7 @@ function setActive(lang, on) {
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
   compositionState.clear();
+  lastWord = ''; prevWord2 = '';
   state.cycle = null;
   refresh();
 };
