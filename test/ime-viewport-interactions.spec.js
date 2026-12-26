@@ -953,3 +953,38 @@ test('function menu is divided into short pages with no duplicate privacy links'
   await page.locator('#menu-close').click();
   await expect(page.locator('#menu')).toBeHidden();
 });
+
+
+test('Android IME exposes local next-word predictions after committing a word', async ({ page }) => {
+  await openIme(page, 390, 844);
+  for (const ch of 'taiwan') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await expect.poll(() => page.locator('#cands li').count()).toBeGreaterThan(0);
+  await page.locator('#kbd .key.wide').click();
+  await expect(page.locator('body')).toHaveClass(/has-suggestions/);
+  await expect(page.locator('#candidate-strip')).toBeVisible();
+  await expect(page.locator('#cands li').first()).toBeVisible();
+  const before = await page.locator('#kbd .key[data-key="t"]').boundingBox();
+  await page.locator('#cands li').first().click();
+  const after = await page.locator('#kbd .key[data-key="t"]').boundingBox();
+  expect(after.y).toBeCloseTo(before.y, 0);
+  expect(after.height).toBeCloseTo(before.height, 0);
+});
+
+test('correction suggestions and conservative auto-correction are separately configurable', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  const typo = page.locator('#toggle-typo');
+  const automatic = page.locator('#toggle-autocorrect');
+  await expect(typo).toHaveAttribute('aria-pressed', 'true');
+  await expect(automatic).toHaveAttribute('aria-pressed', 'false');
+  await automatic.click();
+  await typo.click();
+  await expect(automatic).toHaveAttribute('aria-pressed', 'true');
+  await expect(typo).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  await expect(page.locator('#toggle-autocorrect')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#toggle-typo')).toHaveAttribute('aria-pressed', 'false');
+});
