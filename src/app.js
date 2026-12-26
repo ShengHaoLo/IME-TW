@@ -60,6 +60,7 @@ const state = {
   out: 'han',     // output script: 'han' | 'both' (漢字(拼音)) | 'latin'
   sugg: [],       // next-word suggestions shown while not composing
   numSelect: false, // digit keys 1-9 pick candidates while composing (#20); off by default so tone digits (tai5) keep working
+  numberRow: false, // optional dedicated QWERTY number row
   sensitive: false, // password / no-personalized-learning field: never learn (#22)
   oneHand: 'off',   // one-hand keyboard: 'off' | 'left' | 'right' (#44)
   oneHandWidth: 80, // one-hand width, percent of the full width (#44)
@@ -81,6 +82,7 @@ const bridgeGet = (k) => {
   try {
     if (k === 'hakDialect') return IME?.getHakDialect?.() || null;
     if (k === 'numSelect') { const v = IME?.getNumSelect?.(); return typeof v === 'boolean' ? v : null; }
+    if (k === 'numberRow') { const v = IME?.getNumberRow?.(); return typeof v === 'boolean' ? v : null; }
     if (k === 'oneHand') return IME?.getOneHand?.() || null;
     if (k === 'oneHandWidth') { const v = IME?.getOneHandWidth?.(); return typeof v === 'number' && v > 0 ? v : null; }
     if (k === 'glide') { const v = IME?.getGlide?.(); return typeof v === 'boolean' ? v : null; }
@@ -102,6 +104,7 @@ const store = {
       if (k === 'off') IME?.setOff?.(JSON.stringify(v));
       if (k === 'hakDialect') IME?.setHakDialect?.(v);
       if (k === 'numSelect') IME?.setNumSelect?.(v === true);
+      if (k === 'numberRow') IME?.setNumberRow?.(v === true);
       if (k === 'oneHand') IME?.setOneHand?.(v);
       if (k === 'oneHandWidth') IME?.setOneHandWidth?.(v);
       if (k === 'glide') IME?.setGlide?.(v === true);
@@ -130,6 +133,7 @@ if (IME) {
 }
 if (['han', 'both', 'latin'].includes(store.get('out'))) state.out = store.get('out');
 if (store.get('numSelect') === true) state.numSelect = true;
+if (store.get('numberRow') === true) state.numberRow = true;
 state.oneHand = normalizeOneHand(store.get('oneHand'));
 state.oneHandWidth = normalizeOneHandWidth(store.get('oneHandWidth'));
 state.glide = normalizeGlide(store.get('glide'));
@@ -1379,7 +1383,7 @@ function buildKeyboard() {
         ]
       : [
           row(...chars(SYM_ROWS[0], symbolTap)),
-          row(shiftBtn, ...chars(SYM_ROWS[1], symbolTap), back),
+          row(shiftBtn, ...chars(SYM_ROWS[1], symbolTap, {"'": "^"}), back),
         ];
     $('kbd').replaceChildren(
       row(...chars('1234567890')),
@@ -1401,12 +1405,19 @@ function buildKeyboard() {
   const numberHints = Object.fromEntries([...ROWS[1]].map((key, index) => [key, String((index + 1) % 10)]));
   const homeHints = Object.fromEntries([...ROWS[2]].map((key, index) => [key, '@#$_&-+()'[index]]));
   const bottomHints = Object.fromEntries([...ROWS[3]].map((key, index) => [key, `*\"':;!?`[index]]));
-  $('kbd').replaceChildren(
-    row(...chars(ROWS[1], typePlain, numberHints)),
+  const qwertyRows = [];
+  if (state.numberRow) {
+    const numberRow = row(...chars('1234567890', typePlain));
+    numberRow.classList.add('number-row');
+    qwertyRows.push(numberRow);
+  }
+  qwertyRows.push(
+    row(...chars(ROWS[1], typePlain, state.numberRow ? {} : numberHints)),
     row(...chars(ROWS[2], typePlain, homeHints)),
     row(shiftBtn, ...chars(ROWS[3], typePlain, bottomHints), back),
     bottomRow('?123', layer('sym')),
   );
+  $('kbd').replaceChildren(...qwertyRows);
 }
 
 // ---- Settings ----
@@ -1869,6 +1880,14 @@ function setNumSelect(on) {
   render();
 }
 
+function setNumberRow(on) {
+  state.numberRow = on === true;
+  store.set('numberRow', state.numberRow);
+  $('toggle-number-row')?.setAttribute('aria-pressed', String(state.numberRow));
+  $('toggle-number-row')?.classList.toggle('active', state.numberRow);
+  buildKeyboard();
+}
+
 // One-hand mode (#44): shrink the composer + keyboard to one side.
 // The choice and width are remembered (localStorage, and SharedPreferences
 // via the bridge on Android, so the app settings screen agrees).
@@ -1934,9 +1953,11 @@ $('kbd').addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.querySelectorAll('[data-kbd]').forEach((b) => b.addEventListener('click', () => setKbd(b.dataset.kbd)));
 document.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => setOut(b.dataset.out)));
+$('toggle-number-row')?.addEventListener('click', () => setNumberRow(!state.numberRow));
 setKbd(state.kbd);
 setOut(state.out);
 setNumSelect(state.numSelect);
+setNumberRow(state.numberRow);
 applyOneHand();
 setGlide(state.glide);
 setNative(false);
