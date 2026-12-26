@@ -1413,8 +1413,7 @@ function buildKeyboard() {
   // full-width/half-width policy rather than the phonological Dachen cycler.
   const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
-  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('
-'); });
+  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\\n'); });
   // Open the emoji panel on a completed click, not pointerdown: a finger
   // that starts on this key and drags away must not trigger the panel.
   const emoji = document.createElement('button');
