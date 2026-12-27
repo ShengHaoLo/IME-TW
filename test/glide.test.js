@@ -136,19 +136,19 @@ test('app wires glide without breaking long-press, candidate strip or space', ()
   }
 });
 
-test('menu, styles and SW cover one-hand + glide; version is v23', () => {
+test('menu, styles and SW cover one-hand + glide; version is v24', () => {
   const index = read('index.html');
   assert.match(index, /data-onehand="left"/);
   assert.match(index, /data-onehand="right"/);
   assert.match(index, /id="onehand-width" type="range" min="60" max="95"/);
   assert.match(index, /id="toggle-glide" aria-pressed="true">滑行輸入</);
-  assert.match(index, /id="version">v23</);
+  assert.match(index, /id="version">v24</);
   const css = read('style.css');
   assert.match(css, /body\[data-onehand="left"\][\s\S]*?margin-right: auto/);
   assert.match(css, /body\[data-onehand="right"\][\s\S]*?margin-left: auto/);
   assert.match(css, /#glide-trail \{/);
   const sw = read('sw.js');
-  assert.match(sw, /ime-tw-v23/);
+  assert.match(sw, /ime-tw-v24/);
   assert.ok(sw.includes("'src/glide.js'"), 'service worker precaches glide.js');
 });
 
