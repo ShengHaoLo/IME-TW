@@ -168,7 +168,7 @@ open class ImeService : InputMethodService() {
             // The IME input frame measures this root as wrap-content. A
             // weighted WebView without a minimum could collapse to the
             // spacer height, or be remeasured on every composing-row change.
-            minimumHeight = ((if (landscape) 156 else 344) * density).toInt()
+            minimumHeight = ((if (landscape) 180 else 344) * density).toInt()
             addView(wv, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,

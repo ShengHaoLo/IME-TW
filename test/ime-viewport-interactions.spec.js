@@ -855,3 +855,132 @@ test('supplemental details list every language merged into one lexical candidate
   await expect(detail).toContainText('客語');
   await expect(detail).toContainText('臺語');
 });
+
+
+for (const viewport of viewports) {
+  test(`Android settings page fully covers the keyboard at ${viewport.name}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    await page.locator('#function-settings').click();
+    const panel = await page.locator('#settings-panel').boundingBox();
+    const sheet = await page.locator('#settings-panel .settings-sheet').boundingBox();
+    expect(panel.x).toBeLessThanOrEqual(1);
+    expect(panel.y).toBeLessThanOrEqual(1);
+    expect(panel.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(panel.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    expect(sheet.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    const key = await page.locator('#kbd .key[data-key="q"]').boundingBox();
+    const hit = await page.evaluate(({ x, y }) => {
+      const el = document.elementFromPoint(x, y);
+      return Boolean(el?.closest('#settings-panel'));
+    }, { x: key.x + key.width / 2, y: key.y + key.height / 2 });
+    expect(hit).toBe(true);
+    for (const tab of ['keyboard', 'input', 'layout']) {
+      await page.locator('[data-settings-tab="' + tab + '"]').click();
+      await expect(page.locator('[data-settings-panel="' + tab + '"]')).toBeVisible();
+    }
+    await page.locator('[data-settings-tab="layout"]').click();
+    await page.locator('#toggle-autocap').scrollIntoViewIfNeeded();
+    await expect(page.locator('#toggle-autocap')).toBeVisible();
+    const close = await page.locator('#settings-close').boundingBox();
+    expect(close.y).toBeGreaterThanOrEqual(0);
+    expect(close.y + close.height).toBeLessThanOrEqual(viewport.height);
+    await page.locator('#settings-close').click();
+    await expect(page.locator('#settings-panel')).toBeHidden();
+  });
+}
+
+for (const viewport of viewports) {
+  test(`candidate details stay above a fixed candidate strip at ${viewport.name}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    for (const ch of ['t', 'a', 'i']) await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+    await pressDigit(page, '5');
+    await expect(page.locator('#candidate-detail')).toBeVisible();
+    await expect(page.locator('#candidate-strip')).toBeVisible();
+    const detailBefore = await page.locator('#candidate-detail').boundingBox();
+    const stripBefore = await page.locator('#candidate-strip').boundingBox();
+    const keyboardBefore = await page.locator('#kbd').boundingBox();
+    const first = page.locator('#cands li').first();
+    await first.hover();
+    await expect(page.locator('#candidate-detail')).not.toContainText('長按候選查看');
+    const detailAfter = await page.locator('#candidate-detail').boundingBox();
+    const stripAfter = await page.locator('#candidate-strip').boundingBox();
+    const keyboardAfter = await page.locator('#kbd').boundingBox();
+    expect(detailAfter.height).toBeCloseTo(detailBefore.height, 0);
+    expect(stripAfter.y).toBeCloseTo(stripBefore.y, 0);
+    expect(stripAfter.height).toBeCloseTo(stripBefore.height, 0);
+    expect(keyboardAfter.y).toBeCloseTo(keyboardBefore.y, 0);
+    expect(keyboardAfter.height).toBeCloseTo(keyboardBefore.height, 0);
+    expect(detailAfter.y + detailAfter.height).toBeLessThanOrEqual(stripAfter.y + 1);
+    expect((await first.boundingBox()).height).toBeGreaterThanOrEqual(viewport.height < 500 ? 38 : 46);
+  });
+}
+
+for (const viewport of viewports) {
+  test(`function menu pages are reachable and unclipped at ${viewport.name}`, async ({ page }) => {
+    await openIme(page, viewport.width, viewport.height);
+    await page.locator('#function-menu').click();
+    await expect(page.locator('#menu')).toBeVisible();
+    const sheet = await page.locator('#menu .sheet').boundingBox();
+    expect(sheet.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    for (const tab of ['language', 'personal', 'text', 'privacy']) {
+      await page.locator('[data-menu-tab="' + tab + '"]').click();
+      await expect(page.locator('[data-menu-panel="' + tab + '"]')).toBeVisible();
+      const active = await page.locator('[data-menu-panel="' + tab + '"]').boundingBox();
+      expect(active.y).toBeGreaterThanOrEqual(0);
+      expect(active.y + active.height).toBeLessThanOrEqual(viewport.height);
+    }
+    await page.locator('[data-menu-tab="privacy"]').click();
+    await expect(page.locator('[data-menu-panel="privacy"] a')).toHaveCount(2);
+    await page.locator('#menu-close').click();
+    await expect(page.locator('#menu')).toBeHidden();
+    await page.locator('#function-clipboard').click();
+    await expect(page.locator('[data-menu-panel="personal"]')).toBeVisible();
+    await expect(page.locator('#clip-list')).toBeAttached();
+  });
+}
+
+test('Android IME exposes local next-word predictions after committing a word', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.evaluate(() => { window.__commits = []; window.AndroidIME.commit = (text) => window.__commits.push(text); });
+  for (const ch of 'tai') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await pressDigit(page, '5');
+  const taiCandidate = page.locator('#cands li').filter({ hasText: /^臺/ }).first();
+  await expect(taiCandidate).toBeVisible();
+  await taiCandidate.click();
+  await expect(page.locator('body')).toHaveClass(/has-suggestions/);
+  await expect(page.locator('#candidate-strip')).toBeVisible();
+  await expect(page.locator('#cands')).toContainText('灣');
+  await expect.poll(() => page.evaluate(() => window.__commits.length)).toBeGreaterThan(0);
+});
+
+test('correction suggestions and conservative auto-correction are separately configurable', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  const typo = page.locator('#toggle-typo');
+  const automatic = page.locator('#toggle-autocorrect');
+  await expect(typo).toHaveAttribute('aria-pressed', 'true');
+  await expect(automatic).toHaveAttribute('aria-pressed', 'false');
+  await automatic.click();
+  await typo.click();
+  await expect(automatic).toHaveAttribute('aria-pressed', 'true');
+  await expect(typo).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await page.locator('#function-settings').click();
+  await page.locator('[data-settings-tab="input"]').click();
+  await expect(page.locator('#toggle-autocorrect')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#toggle-typo')).toHaveAttribute('aria-pressed', 'false');
+});
+
+
+
+test('Android IME offers and commits a whole sentence from one continuous unbroken key sequence', async ({ page }) => {
+  await openIme(page, 390, 844);
+  await page.evaluate(() => { window.__commits = []; window.AndroidIME.commit = (text) => window.__commits.push(text); });
+  for (const ch of 'woaini') await page.locator('#kbd .key[data-key="' + ch + '"]').click();
+  await expect(page.locator('#cands')).toContainText('我愛你');
+  const sentence = page.locator('#cands li').filter({ hasText: '我愛你' }).first();
+  await expect(sentence).toBeVisible();
+  await sentence.click();
+  await expect.poll(() => page.evaluate(() => window.__commits.some((text) => text.includes('我愛你')))).toBe(true);
+});

@@ -84,6 +84,12 @@ snap ime-keyboard
 dump ime-ui-keyboard
 
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
+# Close any retained IME settings sheet before coordinate-based typing.
+# Otherwise the taps hit settings controls and the host EditText keeps its hint.
+adb shell input tap "$(python3 -c "print(int($W*0.86))")" "$(python3 -c "print(int($H*0.60))")"
+sleep 1
+snap ime-keyboard-ready
+echo "screen ${W}x${H}"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
 long_press_frac() {
@@ -107,17 +113,24 @@ long_press_frac() {
 # Coordinates are normalized against the full emulator display. QWERTY follows
 # Gboard's three-letter-row layout: digits are secondary legends and are
 # entered by long-pressing the corresponding letter key.
-tap_frac 0.45 0.662  # t (top alphabet row; number row is now a hint row)
-tap_frac 0.08 0.737  # a (home row)
-tap_frac 0.73 0.662  # i (top alphabet row)
-long_press_frac 0.45 0.662  # long-press t to enter tone digit 5
+tap_frac 0.45 0.72  # t (top alphabet row; number row is now a hint row)
+tap_frac 0.08 0.80  # a (home row)
+tap_frac 0.73 0.72  # i (top alphabet row)
+long_press_frac 0.45 0.72  # long-press t to enter tone digit 5
 sleep 1
 snap ime-candidates
 dump ime-ui-composing
 # The unconfirmed romanisation must already be visible in the host EditText,
 # before the candidate is committed (the screenshot captures the underline).
-grep -q 'tai5' "$OUT/ime-ui-composing.xml" || fail "composing text tai5 not visible in host input field"
-echo 'SMOKE PASS: composing text tai5 visible before commit'
+python3 - "$OUT/ime-ui-composing.xml" <<'PY' || fail "composing text tai5 not visible in host input field"
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+field = next((n for n in root.iter('node') if n.attrib.get('resource-id') == 'org.shenghaolo.imetw:id/test_input'), None)
+assert field is not None, 'test_input node missing'
+assert field.attrib.get('text', '') == 'tai5', f"expected actual composing text 'tai5', got {field.attrib.get('text')!r}"
+PY
+echo 'SMOKE PASS: actual composing text tai5 visible before commit'
 # Space uses a deliberate-touch duration floor in the web IME. A zero-distance
 # swipe generates a press/release with enough duration while keeping the
 # pointer stationary; a very short adb tap is intentionally ignored as a graze.
@@ -133,7 +146,14 @@ press_frac 0.50 0.875  # space / commit (bottom row)
 sleep 1
 snap ime-committed
 dump ime-ui-after
-grep -q '台' "$OUT/ime-ui-after.xml" || fail "committed text not found"
+python3 - "$OUT/ime-ui-after.xml" <<'PY' || fail "committed text not found"
+import sys
+import xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+field = next((n for n in root.iter('node') if n.attrib.get('resource-id') == 'org.shenghaolo.imetw:id/test_input'), None)
+assert field is not None, 'test_input node missing'
+assert '台' in field.attrib.get('text', ''), f"expected committed 台, got {field.attrib.get('text')!r}"
+PY
 echo 'SMOKE PASS: 台 committed into input field'
 # Switch to the separately registered revised Dachen IME and capture its
 # keyboard surface; this verifies both entries can be selected by Android.

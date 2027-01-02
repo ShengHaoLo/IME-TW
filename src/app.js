@@ -12,7 +12,7 @@ import { isLearningAllowed, buildLearningExport, clearLearningData } from './pri
 import { isTap, isScrollDrag, scrollVelocity, FLING_MIN_VELOCITY, COMMIT_KEY_MIN_DURATION_MS } from './gesture.js';
 import { candidateIndexForDigit, candidateNumber } from './selectkeys.js';
 import { spacebarToneMetadata } from './phonology.js';
-import { candidateLanguage, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction, topBandMode } from './ime-ui.js';
+import { candidateLanguage, candidateReadingGroups, dachenKeyLabels, defaultCandidateIndex, shiftBehavior, shouldCommitSpaceTap, dachenSpacebarAction } from './ime-ui.js';
 import {
   normalizeOneHand, normalizeOneHandWidth, normalizeGlide,
   isGlideStart, pathLetters, decodeGlide,
@@ -81,6 +81,8 @@ const state = {
   candidateDetailIndex: null,
   candidateDetailVisible: false,
   candidateDetailPinned: false,
+  typoSuggestions: true,
+  autoCorrect: false,
 };
 
 // On Android the app settings screen and this keyboard share one source of
@@ -122,6 +124,8 @@ const store = {
 };
 
 try { state.sensitive = IME?.isSensitive?.() === true; } catch { /* web */ }
+state.typoSuggestions = store.get('typo') !== false;
+state.autoCorrect = store.get('autoCorrect') === true;
 state.order = normalizeOrder(store.get('order'), LANGS);
 state.off = normalizeOff(store.get('off'), LANGS);
 // Migrate a keyboard-only order into shared storage so the app screen sees it.
@@ -236,6 +240,7 @@ function typePunct(ch) {
 function moveCaret(d) {
   state.cycle = null;
   if (state.buffer) commit();
+  lastWord = ''; prevWord2 = '';
   hostInput.moveCaret(d);
 }
 
@@ -292,8 +297,8 @@ function refresh() {
     toneEntered: state.dachenToneEntered,
   });
   const candidateOptions = state.sensitive
-    ? { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
-    : { typo: store.get('typo') !== false, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
+    ? { typo: false, hakDialect: state.hakDialect, context: '', prev2: '', bigram: {}, trigram: {}, toneInput }
+    : { typo: state.typoSuggestions, hakDialect: state.hakDialect, context: lastWord, prev2: prevWord2 && lastWord ? `${prevWord2} ${lastWord}` : '', bigram: learn.bi, trigram: learn.tri, toneInput };
   const ranked = engineService.getCandidates({
     buffer: state.buffer,
     order: activeOrder(),
@@ -304,7 +309,7 @@ function refresh() {
   // Preserve phonological tone ordering while an explicit tone event is active;
   // personal preferences resume on the next composition update.
   state.cands = toneInput ? ranked : personalise(ranked);
-  state.sel = 0;
+  state.sel = defaultCandidateIndex(state.cands, state.autoCorrect && !state.sensitive);
   render();
 }
 
@@ -327,26 +332,46 @@ function renderCandidateDetail(source = state.buffer ? state.cands : state.sugg)
   const panel = $('candidate-detail');
   if (!panel) return;
   const candidate = state.candidateDetailVisible ? source[state.candidateDetailIndex] : null;
+  const hasCandidateBand = Boolean(IME) || Boolean(state.buffer) || state.sugg.length > 0;
   panel.replaceChildren();
-  panel.hidden = !candidate;
+  panel.hidden = !candidate && !hasCandidateBand;
+  panel.setAttribute('aria-hidden', String(!candidate));
   document.body.classList.toggle('has-candidate-detail', Boolean(candidate));
-  if (!candidate) return;
-  const languages = (candidate.langs || []).map((code) => LANG_NAME[code] || code);
-  const addLine = (label, value) => {
-    if (!value) return;
-    const line = document.createElement('span');
-    line.className = 'candidate-detail-line';
-    const strong = document.createElement('b');
-    strong.textContent = label;
-    const text = document.createElement('span');
-    text.textContent = value;
-    line.append(strong, text);
+  if (!candidate) {
+    if (state.buffer) panel.textContent = '長按候選查看語言、讀音與意義';
+    else if (state.sugg.length) panel.textContent = '下一詞建議 · 點選候選插入';
+    else if (IME) panel.textContent = '長按候選可查看語言、讀音與意義';
+    return;
+  }
+  const groups = candidateReadingGroups(candidate, activeOrder(), LANG_NAME);
+  for (const group of groups) {
+    const line = document.createElement('div');
+    line.className = 'candidate-detail-language';
+    line.dataset.language = group.code;
+    const name = document.createElement('b');
+    name.textContent = group.label;
+    const reading = document.createElement('span');
+    reading.textContent = group.readings.join('、') || '讀音未提供';
+    line.append(name, reading);
+    if (group.dialects.length) {
+      const dialect = document.createElement('small');
+      dialect.textContent = group.dialects.join('、');
+      line.append(dialect);
+    }
     panel.append(line);
-  };
-  addLine('語言', languages.join('、'));
-  addLine('讀音', candidate.latin || '');
-  addLine('腔調', candidate.dialect || '');
-  addLine('來源', candidate.src || '');
+  }
+  if (candidate.meaning) {
+    const meaning = document.createElement('div');
+    meaning.className = 'candidate-detail-meaning';
+    meaning.textContent = candidate.meaning;
+    panel.append(meaning);
+  }
+  if (candidate.label) {
+    const label = document.createElement('span');
+    label.className = 'candidate-detail-source';
+    label.textContent = candidate.label;
+    panel.append(label);
+  }
 }
 
 function showCandidateDetail(index, pinned = false) {
@@ -359,12 +384,13 @@ function showCandidateDetail(index, pinned = false) {
 }
 
 function render() {
-  document.body.classList.toggle('is-composing', topBandMode(state.buffer) === 'candidates');
+  document.body.classList.toggle('is-composing', Boolean(state.buffer));
   $('buffer').textContent = state.buffer;
   $('buffer').dataset.dachenToneEntered = String(state.dachenToneEntered);
   $('buffer').dataset.spacebarSelectionArmed = String(state.spacebarSelectionArmed);
   const list = $('cands');
   state.sugg = state.buffer ? [] : suggest();
+  document.body.classList.toggle('has-suggestions', !state.buffer && state.sugg.length > 0);
   const shown = state.buffer ? state.cands : state.sugg;
   list.replaceChildren(...shown.map((c, i) => {
     const li = document.createElement('li');
@@ -571,7 +597,7 @@ document.addEventListener('selectstart', (e) => {
 $('function-menu')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openMenu(); });
 $('function-settings')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); openSettings(); });
 $('function-clipboard')?.addEventListener('click', () => {
-  openMenu();
+  openMenu('personal');
   $('clip-list')?.scrollIntoView({block:'center'});
 });
 $('function-language')?.addEventListener('click', (e) => {
@@ -625,19 +651,25 @@ $('candidate-words')?.addEventListener('click', () => {
 
 function learnWord(text) {
   if (!isLearningAllowed(state.sensitive)) return;
-  if (lastWord && pad.value.slice(0, pad.selectionStart).endsWith(lastWord)) {
+  const before = hostInput.textBeforeCaret();
+  const adjacent = Boolean(lastWord) && (hostInput.kind === 'android' || (before || '').endsWith(lastWord));
+  if (adjacent) {
     learn.bi[lastWord] = learn.bi[lastWord] || {};
     bump(learn.bi[lastWord], text);
   }
-  if (prevWord2 && lastWord) {
+  if (adjacent && prevWord2 && lastWord) {
     const key = `${prevWord2} ${lastWord}`;
     learn.tri[key] = learn.tri[key] || {};
     bump(learn.tri[key], text);
   }
   bump(learn.uni, text);
-  prevWord2 = lastWord;
+  prevWord2 = adjacent ? lastWord : '';
   lastWord = text;
   saveLearn();
+}
+
+function commitAtBoundary() {
+  commit(state.sel);
 }
 
 function commit(i = state.sel) {
@@ -707,7 +739,7 @@ function typePlain(c) {
     capNext = false;
     compositionState.append(c); refresh(); return;
   }
-  if (state.buffer) commit();
+  if (state.buffer) commitAtBoundary();
   insert(c);
 }
 
@@ -743,7 +775,7 @@ function press(key) {
       // Escape cancels rather than commits the host editor's composing span.
       compositionState.setBuffer(''); refresh(); return true;
     case 'Enter': commitRaw(); return true;
-    case ' ': commit(); return true;
+    case ' ': commitAtBoundary(); return true;
     case 'ArrowRight': case 'ArrowDown': state.sel = (state.sel + 1) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
     case 'ArrowLeft': case 'ArrowUp': state.sel = (state.sel - 1 + n) % n; state.candidateDetailIndex = state.sel; state.candidateDetailVisible = true; state.candidateDetailPinned = true; render(); return true;
     default: return false;
@@ -780,9 +812,23 @@ document.addEventListener('selectionchange', () => { if (document.activeElement 
 let shiftBtn;
 let capsBtn;
 
+function syncDachenShiftLegends() {
+  const shifted = state.kbd === 'dachen' && state.layer === 'abc' && state.shift;
+  document.querySelectorAll('#kbd .key[data-key]').forEach((key) => {
+    const base = key.dataset.key;
+    const next = variantsFor(base, state.order)[0]?.text || '';
+    const labels = dachenKeyLabels(base, next, shifted);
+    const primary = key.querySelector('.lbl');
+    const secondary = key.querySelector('.hint');
+    if (primary) primary.textContent = labels.primary;
+    if (secondary) secondary.textContent = labels.secondary;
+    key.classList.toggle('dachen-shifted', shifted && Boolean(next));
+  });
+}
 function setShift(on) {
   state.shift = on;
   shiftBtn?.setAttribute('aria-pressed', String(on));
+  syncDachenShiftLegends();
 }
 
 function setCaps(on) {
@@ -1024,15 +1070,17 @@ function characterKey(base, tap = typePlain, longPressText = '') {
   b.dataset.key = base;
   const lbl = document.createElement('span');
   lbl.className = 'lbl';
-  lbl.textContent = base;
-  b.append(lbl);
   const top = variantsFor(base, state.order)[0];
+  const labels = dachenKeyLabels(base, top?.text || '', state.kbd === 'dachen' && state.layer === 'abc' && state.shift);
+  lbl.textContent = labels.primary;
+  b.append(lbl);
   if (top) {
     const h = document.createElement('span');
     h.className = 'hint';
-    h.textContent = top.text;
+    h.textContent = labels.secondary;
     b.append(h);
   }
+  b.classList.toggle('dachen-shifted', state.kbd === 'dachen' && state.layer === 'abc' && state.shift && Boolean(top));
   if (longPressText) {
     const number = document.createElement('span');
     number.className = 'secondary-hint';
@@ -1310,7 +1358,7 @@ function spaceKey() {
           refresh();
         } else if (action === 'commit') {
           compositionState.setSelectionArmed(false);
-          commit();
+          commitAtBoundary();
         } else if (!press(' ')) insert(' ');
       }
       return;
@@ -1365,7 +1413,7 @@ function buildKeyboard() {
   // full-width/half-width policy rather than the phonological Dachen cycler.
   const symbolTap = (c) => typePunct(c);
   const layer = (name) => () => { state.layer = name; state.cycle = null; setShift(false); buildKeyboard(); };
-  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\n'); });
+  const enter = actionKey('↵', 'fn', () => { if (!press('Enter')) insert('\\n'); });
   // Open the emoji panel on a completed click, not pointerdown: a finger
   // that starts on this key and drags away must not trigger the panel.
   const emoji = document.createElement('button');
@@ -1482,6 +1530,7 @@ function setActive(lang, on) {
 // nothing typed before/after leaks across the boundary.
 window.__imeResetComposition = () => {
   compositionState.clear();
+  lastWord = ''; prevWord2 = '';
   state.cycle = null;
   refresh();
 };
@@ -1731,12 +1780,22 @@ settingsPanel?.addEventListener('pointerdown', (e) => {
   if (e.target === settingsPanel) closeSettings();
 });
 
-function openMenu() {
+function openMenu(section = 'language') {
   closeSettings();
   renderPriority();
   menu.hidden = false;
-  prioList.firstElementChild?.focus();
+  menu.querySelectorAll('[data-menu-tab]').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.menuTab === section)));
+  menu.querySelectorAll('[data-menu-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.menuPanel !== section;
+  });
+  const target = menu.querySelector(`[data-menu-panel="${section}"]`);
+  const firstControl = target?.querySelector('button, select, [tabindex="0"]');
+  (firstControl || menu.querySelector(`[data-menu-tab="${section}"]`))?.focus({ preventScroll: true });
 }
+menu?.querySelectorAll('[data-menu-tab]').forEach((button) => {
+  button.addEventListener('click', () => openMenu(button.dataset.menuTab));
+});
 
 function closeMenu() {
   grabbed = null;
@@ -1899,6 +1958,18 @@ function setOut(o) {
   render();
 }
 
+function setTypoSuggestions(on) {
+  state.typoSuggestions = on === true;
+  store.set('typo', state.typoSuggestions);
+  $('toggle-typo')?.setAttribute('aria-pressed', String(state.typoSuggestions));
+  refresh();
+}
+function setAutoCorrect(on) {
+  state.autoCorrect = on === true;
+  store.set('autoCorrect', state.autoCorrect);
+  $('toggle-autocorrect')?.setAttribute('aria-pressed', String(state.autoCorrect));
+  refresh();
+}
 function setNumSelect(on) {
   state.numSelect = on === true;
   store.set('numSelect', state.numSelect);
@@ -1975,6 +2046,8 @@ $('toggle-ime').addEventListener('click', (e) => {
 $('toggle-fw').addEventListener('click', () => setFullwidth(!state.fullwidth));
 $('toggle-native').addEventListener('click', () => setNative(!state.native));
 $('toggle-numselect').addEventListener('click', () => setNumSelect(!state.numSelect));
+$('toggle-typo')?.addEventListener('click', () => setTypoSuggestions(!state.typoSuggestions));
+$('toggle-autocorrect')?.addEventListener('click', () => setAutoCorrect(!state.autoCorrect));
 document.querySelectorAll('button[data-onehand]').forEach((b) => b.addEventListener('click', () => setOneHand(b.dataset.onehand)));
 $('onehand-width').addEventListener('input', (e) => setOneHandWidth(e.target.value));
 $('toggle-glide').addEventListener('click', () => setGlide(!state.glide));
@@ -1989,6 +2062,8 @@ $('toggle-number-row')?.addEventListener('click', () => setNumberRow(!state.numb
 setKbd(state.kbd);
 setOut(state.out);
 setNumSelect(state.numSelect);
+setTypoSuggestions(state.typoSuggestions);
+setAutoCorrect(state.autoCorrect);
 setNumberRow(state.numberRow);
 applyOneHand();
 setGlide(state.glide);
