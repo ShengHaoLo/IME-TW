@@ -84,6 +84,12 @@ snap ime-keyboard
 dump ime-ui-keyboard
 
 read -r W H <<<"$(adb shell wm size | sed -E 's/.*: ([0-9]+)x([0-9]+)/\1 \2/')"
+# Close any retained IME settings sheet before coordinate-based typing.
+# Otherwise the taps hit settings controls and the host EditText keeps its hint.
+adb shell input tap "$(python3 -c "print(int($W*0.86))")" "$(python3 -c "print(int($H*0.60))")"
+sleep 1
+snap ime-keyboard-ready
+echo "screen ${W}x${H}"
 echo "screen ${W}x${H}"
 tap_frac() { local x y; x=$(python3 -c "print(int($W*$1))"); y=$(python3 -c "print(int($H*$2))"); echo "tap $1,$2 -> $x,$y"; adb shell input tap "$x" "$y"; sleep 0.8; }
 long_press_frac() {
@@ -107,10 +113,10 @@ long_press_frac() {
 # Coordinates are normalized against the full emulator display. QWERTY follows
 # Gboard's three-letter-row layout: digits are secondary legends and are
 # entered by long-pressing the corresponding letter key.
-tap_frac 0.45 0.662  # t (top alphabet row; number row is now a hint row)
-tap_frac 0.08 0.737  # a (home row)
-tap_frac 0.73 0.662  # i (top alphabet row)
-long_press_frac 0.45 0.662  # long-press t to enter tone digit 5
+tap_frac 0.45 0.72  # t (top alphabet row; number row is now a hint row)
+tap_frac 0.08 0.80  # a (home row)
+tap_frac 0.73 0.72  # i (top alphabet row)
+long_press_frac 0.45 0.72  # long-press t to enter tone digit 5
 sleep 1
 snap ime-candidates
 dump ime-ui-composing
